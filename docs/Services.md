@@ -16,7 +16,7 @@ Client built-in: **RemoteClient** (`src/client/Core`), enabled by default.
 
 ### PlayerManager
 
-Events: `Player.Joined(player, record)`, `Player.Leaving(player, record)`,
+Events: `Player.Joined(player, record)`, `Player.CharacterAdded(player, character)`, `Player.Leaving(player, record)`,
 `Player.Left(userId)`. Existing players are processed in Start, so modules
 that subscribe in Init see them.
 

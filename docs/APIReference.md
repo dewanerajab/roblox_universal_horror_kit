@@ -1,4 +1,4 @@
-# API Reference (v0.3.0)
+# API Reference (v0.4.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -154,7 +154,27 @@ returned by `context.GetModule(name)`.
 | Atmosphere | `SetPreset(name, transition?) -> (ok, reason?)`, `GetPreset()`, `HasPreset(name)` |
 | Entities | `Spawn(type, at?) -> (Entity?, reason?)`, `Despawn(entity)`, `DespawnAll(type?) -> number`, `Get(id)`, `GetByModel(model)`, `GetAll(type?)`, `SetState(entity, state) -> (ok, reason?)`, `ValidateTemplates() -> {string}` |
 | AI | `RegisterBehavior(name, {Update, Start?})`, `GetBrain(entity)`, `GetRoot(entity)`, `CanSee(entity, player)`, `FindTarget(entity, range, requireSight?)`, `DistanceTo(entity, position)`, `MoveTo(entity, position, speed?)`, `AddVisibilityFilter(fn) -> remove`, `Tick(dt)` |
+| AI (Phase 4 additions) | `Stun(entity, seconds) -> boolean`, `Alert(entity, position, searchTime?) -> boolean`, `IsHidden(entity, player)` |
 | EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
+
+## Gameplay (server, opt-in modules)
+
+Full settings and behaviour: Gameplay.md.
+
+| Module | Methods |
+|---|---|
+| Combat | `Damage(target, amount, source?) -> (ok, reason?)`, `Heal(player, amount)`, `GetHealth(target)`, `IsDead(player)`, `Stun(entity, seconds)`, `UseWeapon(player, id, target?) -> (ok, reason?)`, `SetClock(fn)` |
+| Stamina | meter methods, `SetSprinting(player, bool)`, `IsSprinting(player)`, `IsExhausted(player)` |
+| Flashlight | meter methods, `SetOn(player, bool) -> (ok, reason?)`, `IsOn(player)`, `Recharge(player, amount)` |
+| Inventory | `Give(player, id, count?) -> (ok, reason?)`, `Remove(player, id, count?)`, `Has`, `Count`, `GetItems`, `CanFit`, `Clear`, `RegisterUse(id, fn)`, `Use(player, id) -> (ok, reason?)`, `GetDefinition(id)`, `SetRandom(fn)` |
+| Objectives | `Progress(id, amount?, player?) -> (ok, reason?)`, `Complete(id, player?)`, `Get(id)`, `GetAll()`, `IsCompleted(id)`, `AreAllCompleted()`, `Reset()`, `GetMarkers(id)` |
+| Puzzle | `Submit(player, id, input) -> (solved, result)`, `Solve(id, player?)`, `Reset(id)`, `IsSolved(id)`, `GetProgress(id)`, `RegisterType(name, fn)`, `SetClock(fn)` |
+| Stealth | `Hide(player, spot) -> (ok, reason?)`, `Unhide(player, reason?)`, `IsHidden(player)`, `GetSpot(player)`, `GetOccupants(spot)`, `MakeNoise(position, radius, source?) -> number`, `Check()` |
+| Progression | `AddXP(player, amount, reason?) -> (ok, levelsGained \| reason)`, `GetLevel`, `GetXP`, `XPToNext(level)`, `GetData`, `IsLoaded`, `HasUnlock`, `Unlock`, `IncrementStat`, `GetStat`, `Save(player, release?)`, `SetStore(store)` |
+
+Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`,
+`SubmitPuzzle`, `UseWeapon`; State `Inventory.Items`, `Objectives.List`,
+`Progression.Data`, `Stealth.Hidden`).
 
 Reusable server classes: `PlayerMeter.new(options)` (Track, Untrack,
 Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and

@@ -6,6 +6,7 @@
 
 	Events published (context.Events):
 		Player.Joined(player, record)    after the record exists
+		Player.CharacterAdded(player, character)  every spawn of a tracked player
 		Player.Leaving(player, record)   before the record and its Trove are cleaned
 		Player.Left(userId)              after cleanup
 
@@ -83,6 +84,9 @@ local function onPlayerAdded(player: Player)
 	table.insert(order, player)
 	ctx.Logger:Debug("%s joined (%d players)", player.Name, #order)
 	ctx.Events:Publish("Player.Joined", player, record)
+	record.Trove:Add(player.CharacterAdded:Connect(function(character: Model)
+		ctx.Events:Publish("Player.CharacterAdded", player, character)
+	end))
 end
 
 local function onPlayerRemoving(player: Player)

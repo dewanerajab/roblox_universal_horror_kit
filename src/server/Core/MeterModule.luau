@@ -61,12 +61,12 @@ function MeterModule.create(spec: Spec): any
 	end
 
 	local optional: { string } = table.clone(spec.OptionalDependencies or {})
-	if not table.find(optional, "RemoteManager") then
-		table.insert(optional, "RemoteManager")
-	end
 	local dependencies: { string } = table.clone(spec.Dependencies or {})
 	if not table.find(dependencies, "PlayerManager") then
 		table.insert(dependencies, "PlayerManager")
+	end
+	if not table.find(optional, "RemoteManager") and not table.find(dependencies, "RemoteManager") then
+		table.insert(optional, "RemoteManager")
 	end
 
 	local module: any = {

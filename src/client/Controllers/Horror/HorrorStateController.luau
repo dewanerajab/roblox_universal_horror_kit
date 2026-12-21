@@ -2,7 +2,8 @@
 --[[
 	HorrorStateController (client)
 	Receives this player's own meter values from the server (Fear.Update,
-	Sanity.Update) and stores them in the client StateManager, so UI and
+	Sanity.Update, and the Phase 4 survival meters Stamina.Update and
+	Flashlight.Update) and stores them in the client StateManager, so UI and
 	effects can bind to them without touching remotes:
 
 		context.State:OnChanged("Fear.Value", function(value) ... end)
@@ -16,7 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CoreTypes = require(ReplicatedStorage.HorrorKit.Types.CoreTypes)
 
-local METERS = { "Fear", "Sanity" }
+local METERS = { "Fear", "Sanity", "Stamina", "Flashlight" }
 
 local HorrorStateController = {
 	Name = "HorrorStateController",

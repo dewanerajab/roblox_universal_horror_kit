@@ -75,10 +75,12 @@ local definitions: { [string]: TagDefinition } = {
 	}, "An objective target or marker."),
 	Puzzle = define("Puzzle", { "Model", "Folder", "BasePart" }, {
 		HK_PuzzleId = Schema.String({ Optional = true, MinLength = 1 }),
-	}, "Root of a puzzle's parts."),
+		HK_Step = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
+	}, "A puzzle or one of its parts; HK_Step names the input a button sends."),
 	ItemSpawn = define("ItemSpawn", POSITIONED, {
 		HK_ItemId = Schema.String({ Optional = true, MinLength = 1 }),
 		HK_Chance = Schema.Number({ Optional = true, Min = 0, Max = 1 }),
+		HK_Count = Schema.Number({ Optional = true, Integer = true, Min = 1, Max = 999 }),
 	}, "Where items may spawn."),
 	EventTrigger = define("EventTrigger", { "BasePart" }, {
 		HK_Event = Schema.String({ MinLength = 1, MaxLength = 64 }),

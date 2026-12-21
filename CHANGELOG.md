@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.4.0 — 2026-12-21
+
+Phase 4 (gameplay systems).
+
+### Added
+- Opt-in gameplay modules in `server/Modules/Gameplay`: Combat (player and
+  entity health, AI attack damage, weapons, stuns), Stamina and Flashlight
+  (survival meters), Inventory (stacks, slots, use handlers, map pickups),
+  Objectives (ordered, event-driven), Puzzle (Code, Sequence, Item, custom
+  types, lockouts), Stealth (hiding spots, noise), Progression (XP, levels,
+  unlocks, stats, DataStore storage with retries and session locking).
+- Client GameplayController; HorrorStateController also mirrors Stamina and
+  Flashlight.
+- AI: `Stun`, `Alert`, `IsHidden`, events `AI.Stunned`, `AI.Alerted`.
+- PlayerManager publishes `Player.CharacterAdded(player, character)`.
+- MapTags: `HK_Step` on HK_Puzzle, `HK_Count` on HK_ItemSpawn.
+- docs/Gameplay.md. Test harness: DataStoreService fake (shared stores,
+  injected failures), `game.JobId`, `Humanoid.MoveDirection`; 25 new tests
+  (170 total).
+
+### Changed
+- Framework version 0.4.0; DefaultProfile targets `^0.4.0`.
+- AI visibility filters now also apply when an entity does not require line
+  of sight (hidden players are never targeted).
+- MeterModule no longer adds RemoteManager as optional when a meter
+  requires it.
+
 ## 0.3.0 — 2026-12-21
 
 Phase 3 (horror engine).

@@ -103,14 +103,16 @@ entity whose type has `Behavior = name` gets a brain on spawn. A failing
 behaviour is logged and does not stop other brains. Perception helpers:
 `GetRoot`, `FindTarget(entity, range, requireSight)`, `CanSee` (raycast plus
 visibility filters), `AddVisibilityFilter` (for future Stealth/hiding),
-`DistanceTo`, `MoveTo`.
+`DistanceTo`, `MoveTo`, `IsHidden`. Control: `Stun(entity, seconds)` and
+`Alert(entity, position, searchTime?)` (added in Phase 4, used by Combat and
+Stealth).
 
 Built-in behaviour **Stalker**: patrols `HK_PathNode` objects (ordered by
 `HK_Order`, optionally limited to `PatrolGroup`), chases a visible player in
 `DetectionRange`, attacks within `AttackRange`, searches the last known
 position for `SearchTime`, then patrols again. Events `AI.TargetSpotted`
 (adds `FearOnSpotted` Fear), `AI.TargetLost`, `AI.Attack`. Damage is not
-applied by AI; Health/Combat (Phase 4) will subscribe to `AI.Attack`.
+applied by AI; the Combat module (Phase 4) subscribes to `AI.Attack`.
 
 Movement uses `Humanoid:MoveTo` directly, without PathfindingService.
 Pathfinding around obstacles is planned for Advanced AI (Phase 6).

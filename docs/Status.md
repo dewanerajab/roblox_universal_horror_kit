@@ -1,6 +1,6 @@
-# Project Status — v0.3.0 (Phases 0–3)
+# Project Status — v0.4.0 (Phases 0–4)
 
-Last verified: 2026-12-21 (v0.3.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v0.4.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -11,7 +11,16 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 1 Core foundation | Done (tested outside Studio) |
 | 2 World & player foundation | Done (tested outside Studio) |
 | 3 Horror engine | Done (tested outside Studio) |
-| 4–8 | Not started |
+| 4 Gameplay systems | Done (tested outside Studio) |
+| 5–8 | Not started |
+
+## Implemented in Phase 4
+
+Combat, Stamina, Flashlight (survival), Inventory (with map pickups),
+Objectives, Puzzle (Code, Sequence, Item, custom types), Stealth (hiding
+spots, noise), Progression (XP, levels, unlocks, stats, DataStore with
+session lock); client GameplayController; AI Stun/Alert/IsHidden;
+PlayerManager `Player.CharacterAdded`. See Gameplay.md.
 
 ## Implemented in Phase 3
 
@@ -61,7 +70,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) / PENDING (Phase 4+ modules) | CoreServices.spec, HorrorEngine.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) and Phase 4 gameplay modules boot with them) / PENDING (Phase 5+ modules) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec |
 
 Phase 2 specific:
 
@@ -83,7 +92,20 @@ Phase 3 specific (HorrorEngine.spec, all simulated in one process):
 | AI Stalker: patrol → chase → attack → search → patrol, Fear on spotted, visibility filters, dead players ignored, custom behaviours, error isolation | PASS (scripted raycasts, MoveTo recorded) / PENDING (real movement, raycasts, obstacles) |
 | EventDirector: tension/weight picks, phases, Once, cooldowns, manual triggers, handler errors, touch triggers with debounce and HK_Once | PASS (simulated Touched) |
 
-Totals: 145 tests, 145 PASS, 0 FAIL.
+Phase 4 specific (Gameplay.spec, simulated in one process):
+
+| Area | Status |
+|---|---|
+| Combat: AI attacks damage players, invulnerability window, death once, heal cap, weapon checks (item, cooldown, range, friendly fire, unknown), entity health and kill/despawn, stun via AI, client remote | PASS |
+| Stamina: sprint only while moving, drain, exhaustion lock, regen delay, invalid payload dropped, replication | PASS / PENDING (real MoveDirection and WalkSpeed feel) |
+| Flashlight: SpotLight on/off, drain, auto off when empty, recharge, replication | PASS / PENDING (light look in Studio) |
+| Inventory: starting items, stacks and slots, replication, use handlers, Consume = false, map pickups, chance rolls, full inventory refusal | PASS |
+| Objectives: event-driven progress with Match, unlock order, optional objectives, AllCompleted once, session end, client list, reset, boot validation | PASS |
+| Puzzle: codes never sent to clients, lockout, sequences shared between players, item puzzles and buttons via Interaction, custom types, unknown type fails Start | PASS |
+| Stealth: hidden players skipped by AI, capacity, reveal on moving away, "Seen" while chased, Interaction toggle, noise alerts | PASS / PENDING (character placement inside spots) |
+| Progression: XP curve, unlocks, max level, stats, client data, DataStore save/load, session lock across servers, stale lock takeover, migration, retries, save on shutdown | PASS (fake DataStore) / PENDING (real DataStore limits, throttling, BindToClose timing) |
+
+Totals: 170 tests, 170 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -104,6 +126,10 @@ These cannot run outside Studio and have not been run:
     Atmosphere tween look, 3D sound roll-off, Stalker movement on real
     terrain/geometry, raycast line of sight, Touched triggers with real
     characters, Fear/Sanity replication timing.
+11. Gameplay in a real place: sprint feel, flashlight look, pickups and
+    hiding with real ProximityPrompts, weapons against real monsters,
+    Progression with real DataStores (Studio API access enabled), two
+    servers for the session lock, shutdown saves.
 
 ## Known issues / limitations
 
@@ -123,7 +149,14 @@ These cannot run outside Studio and have not been run:
   nodes in `HK_Order` order.
 - AI moves with `Humanoid:MoveTo` in straight lines (no PathfindingService);
   entities can get stuck on obstacles. Pathfinding is planned for Phase 6.
-- `AI.Attack` applies no damage yet (Health/Combat are Phase 4).
+- Combat damages players by setting `Humanoid.Health` directly (ForceFields
+  are not respected). Weapons are checked by distance only, not line of sight.
+- Stealth does not move the character into the hiding spot; the game does
+  that (listen to `Stealth.Hidden`).
+- Progression has no DataStore budget checks or request queue; heavy use
+  with many players may hit Roblox limits (pending Studio test 11).
+- Objectives are shared by the whole server (no per-player or per-team
+  objectives yet; teams are Phase 5).
 - The first `Fear.Update`/`Sanity.Update` is sent when the player joins.
   Roblox queues remote events until the client connects a listener, so this
   should arrive; the simulated test cannot show it (pending Studio test 10).

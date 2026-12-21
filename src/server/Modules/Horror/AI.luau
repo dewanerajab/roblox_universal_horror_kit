@@ -22,8 +22,12 @@
 	Patrol -> Chase when a target is seen -> Attack in range -> Search the
 	last known position when the target is lost -> Patrol.
 
+	Control: ai:Stun(entity, seconds), ai:Alert(entity, position, searchTime?),
+	         ai:IsHidden(entity, player)
+
 	Events: AI.TargetSpotted(entity, player), AI.TargetLost(entity, player),
-	        AI.Attack(entity, player)
+	        AI.Attack(entity, player), AI.Stunned(entity, seconds),
+	        AI.Alerted(entity, position)
 	Damage is not applied here: Health/Combat (Phase 4) subscribe to AI.Attack.
 
 	Settings (ModuleSettings.AI): UpdateInterval (0.2), AutoTick (true),
@@ -112,12 +116,20 @@ function AI.AddVisibilityFilter(_self: any, filter: (entity: any, player: Player
 	end
 end
 
--- True if nothing blocks the line from the entity to the player and no filter hides the player.
-function AI.CanSee(_self: any, entity: any, player: Player): boolean
+-- False when any visibility filter hides the player from this entity (e.g. hiding spots).
+function AI.IsHidden(_self: any, entity: any, player: Player): boolean
 	for _, filter in filters do
 		if filter(entity, player) == false then
-			return false
+			return true
 		end
+	end
+	return false
+end
+
+-- True if nothing blocks the line from the entity to the player and no filter hides the player.
+function AI.CanSee(_self: any, entity: any, player: Player): boolean
+	if AI.IsHidden(AI, entity, player) then
+		return false
 	end
 	local root = AI.GetRoot(AI, entity)
 	local target = playerRoot(player)
@@ -132,7 +144,7 @@ function AI.CanSee(_self: any, entity: any, player: Player): boolean
 	return hit == nil
 end
 
--- Nearest tracked, alive player within range (and visible when requireSight).
+-- Nearest tracked, alive, not hidden player within range (and visible when requireSight).
 function AI.FindTarget(_self: any, entity: any, range: number, requireSight: boolean?): Player?
 	local root = AI.GetRoot(AI, entity)
 	if not root then
@@ -145,7 +157,8 @@ function AI.FindTarget(_self: any, entity: any, range: number, requireSight: boo
 		local target = playerRoot(player)
 		if target then
 			local distance = (target.Position - root.Position).Magnitude
-			if distance <= bestDistance and (not requireSight or AI.CanSee(AI, entity, player)) then
+			local found = if requireSight then AI.CanSee(AI, entity, player) else not AI.IsHidden(AI, entity, player)
+			if distance <= bestDistance and found then
 				best = player
 				bestDistance = distance
 			end
@@ -181,6 +194,48 @@ end
 
 function AI.GetBrain(_self: any, entity: any): Brain?
 	return brains[entity]
+end
+
+--[[
+	Stuns an entity for `seconds`: its behaviour does not run, it stops moving
+	and its state is Stunned. Afterwards it goes to Search (last known
+	position kept). Returns false if the entity has no brain.
+]]
+function AI.Stun(_self: any, entity: any, seconds: number): boolean
+	local brain = brains[entity]
+	if not brain or not entity.Alive then
+		return false
+	end
+	brain.Data.StunTimer = math.max(brain.Data.StunTimer or 0, seconds)
+	brain.Data.Target = nil
+	ctx().GetModule("Entities"):SetState(entity, "Stunned")
+	local root = AI.GetRoot(AI, entity)
+	if root then
+		AI.MoveTo(AI, entity, root.Position)
+	end
+	ctx().Events:Publish("AI.Stunned", entity, seconds)
+	return true
+end
+
+--[[
+	Tells an entity about something it heard or noticed at `position` (noise,
+	a thrown object). Idle/Patrol/Search entities go to Search there; entities
+	already chasing, attacking or stunned ignore it. Returns true if it reacted.
+]]
+function AI.Alert(_self: any, entity: any, position: Vector3, searchTime: number?): boolean
+	local brain = brains[entity]
+	if not brain or not entity.Alive then
+		return false
+	end
+	local state = entity.State:GetState()
+	if state == "Chase" or state == "Attack" or state == "Stunned" then
+		return false
+	end
+	brain.Data.LastKnown = position
+	brain.Data.SearchTimer = searchTime or setting(entity, "SearchTime", 8)
+	ctx().GetModule("Entities"):SetState(entity, "Search")
+	ctx().Events:Publish("AI.Alerted", entity, position)
+	return true
 end
 
 local function patrolNodes(entity: any): { any }
@@ -324,6 +379,17 @@ function AI.Tick(_self: any, dt: number)
 		if not entity.Alive then
 			brains[entity] = nil
 			continue
+		end
+		local stun = brain.Data.StunTimer
+		if stun then
+			stun -= dt
+			if stun > 0 then
+				brain.Data.StunTimer = stun
+				continue
+			end
+			brain.Data.StunTimer = nil
+			brain.Data.SearchTimer = setting(entity, "SearchTime", 8)
+			ctx().GetModule("Entities"):SetState(entity, "Search")
 		end
 		local behavior = behaviors[brain.Behavior]
 		local ok, err = xpcall(behavior.Update, debug.traceback, brain, dt, AI)

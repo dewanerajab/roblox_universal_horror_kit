@@ -36,8 +36,8 @@ re-validated.
 | `HK_Interactable` | BasePart, Model, Attachment | Interactable | **`HK_Action` string (required)**, `HK_Prompt` string?, `HK_MaxDistance` 1–100?, `HK_HoldDuration` 0–30?, `HK_Cooldown` 0–3600? |
 | `HK_HidingSpot` | BasePart, Model, Attachment | HidingSpot | `HK_Capacity` integer 1–16? |
 | `HK_Objective` | any Instance | Objective | `HK_ObjectiveId` string? |
-| `HK_Puzzle` | Model, Folder, BasePart | Puzzle | `HK_PuzzleId` string? |
-| `HK_ItemSpawn` | BasePart, Model, Attachment | ItemSpawn | `HK_ItemId` string?, `HK_Chance` 0–1? |
+| `HK_Puzzle` | Model, Folder, BasePart | Puzzle | `HK_PuzzleId` string?, `HK_Step` string? |
+| `HK_ItemSpawn` | BasePart, Model, Attachment | ItemSpawn | `HK_ItemId` string?, `HK_Chance` 0–1?, `HK_Count` integer 1–999? |
 | `HK_EventTrigger` | BasePart | EventTrigger | **`HK_Event` string (required)**, `HK_Once` boolean? |
 
 ## Common attributes (every tag)

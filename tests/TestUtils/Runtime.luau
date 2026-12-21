@@ -75,6 +75,7 @@ function Runtime.new(options)
 	self._loading = {}
 	self.closeCallbacks = {}
 	self.environment = options.Environment or "Server"
+	self._options = options
 
 	local services = {}
 	local runtime = self
@@ -96,6 +97,7 @@ function Runtime.new(options)
 		end,
 	})
 	game.Loaded = FakeInstance.makeSignal()
+	game.JobId = options.JobId or "test-job"
 
 	local sourcemap = loadSourcemap()
 	for _, child in sourcemap.children or {} do
@@ -208,6 +210,7 @@ function Runtime:_createInstance(className)
 		humanoid.Health = 100
 		humanoid.MaxHealth = 100
 		humanoid.WalkSpeed = 16
+		humanoid.MoveDirection = roblox.Vector3.new(0, 0, 0)
 		return humanoid
 	elseif className == "Sound" then
 		local sound
@@ -353,6 +356,50 @@ function Runtime:_installWorldServices()
 					return nil
 				end,
 			})
+		end,
+	})
+
+	-- DataStores: runtime.dataStores[name][key] holds saved values (deep
+	-- copies, like Roblox). Pass options.DataStores to share them between
+	-- runtimes (two servers). runtime.dataStoreFailures makes the next N calls error.
+	self.dataStores = self._options.DataStores or {}
+	self.dataStoreFailures = 0
+	self.dataStoreCalls = 0
+	local function copy(value)
+		return if type(value) == "table" then networkCopy(value) else value
+	end
+	local function storeFor(name)
+		local data = runtime.dataStores[name] or {}
+		runtime.dataStores[name] = data
+		local function call()
+			runtime.dataStoreCalls += 1
+			if runtime.dataStoreFailures > 0 then
+				runtime.dataStoreFailures -= 1
+				error("simulated DataStore failure")
+			end
+		end
+		return FakeInstance.new("DataStore", name, {
+			GetAsync = function(_, key)
+				call()
+				return copy(data[key])
+			end,
+			SetAsync = function(_, key, value)
+				call()
+				data[key] = copy(value)
+			end,
+			UpdateAsync = function(_, key, transform)
+				call()
+				local result = transform(copy(data[key]))
+				if result ~= nil then
+					data[key] = copy(result)
+				end
+				return copy(result)
+			end,
+		})
+	end
+	self.services.DataStoreService = FakeInstance.new("DataStoreService", "DataStoreService", {
+		GetDataStore = function(_, name)
+			return storeFor(name)
 		end,
 	})
 
