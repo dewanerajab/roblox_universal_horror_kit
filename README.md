@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 0.7.0 (Phases 0–7: Core, world & player foundation, horror engine, gameplay systems, multiplayer, advanced systems, presets). See
+**Version:** 1.0.0 (all phases 0–8: Core, world & player foundation, horror engine, gameplay systems, multiplayer, advanced systems, presets, final audit). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
@@ -19,6 +19,7 @@ modules, without rewriting the Core.
 rokit install                 # toolchain from rokit.toml
 tools/Scripts/check.sh        # format, lint, strict types, tests, build
 tools/Scripts/build.sh        # → build/HorrorKit.rbxl
+tools/Scripts/release.sh      # → build/release/HorrorKit-<version>.zip + manifest.json
 ```
 
 ## Write a module
@@ -59,4 +60,6 @@ Enable it in your profile: `Modules = { Fear = true, CreakyFloor = true }`.
 | [Testing](docs/Testing.md) | running and writing tests |
 | [APIReference](docs/APIReference.md) | public API |
 | [Troubleshooting](docs/Troubleshooting.md) | common errors |
-| [Status](docs/Status.md) | done / pending / known issues |
+| [Status](docs/Status.md) | done / pending / known issues, audit results |
+| [FeatureCoverage](docs/FeatureCoverage.md) | each system in the brief: DONE / PARTIAL / PENDING |
+| [ReleaseNotes](docs/ReleaseNotes.md) | v1.0.0 release and Studio integration guide |

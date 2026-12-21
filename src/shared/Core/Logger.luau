@@ -80,15 +80,15 @@ end
 function Logger.new(options: Options?): Logger
 	local opts: Options = options or {}
 	local prefix = opts.Prefix or Constants.FRAMEWORK_NAME
-	local shared: Shared = {
+	local data: Shared = {
 		level = levelValue(opts.Level or "Info"),
 		prefix = prefix,
 		sinks = {},
 	}
 	if opts.UseDefaultSink ~= false then
-		table.insert(shared.sinks, defaultSink(prefix))
+		table.insert(data.sinks, defaultSink(prefix))
 	end
-	return setmetatable({ _shared = shared, _scope = "Core" } :: LoggerData, Logger)
+	return setmetatable({ _shared = data, _scope = "Core" } :: LoggerData, Logger)
 end
 
 -- Returns a logger that shares level and sinks but writes under another scope.

@@ -1,6 +1,6 @@
-# Project Status — v0.7.0 (Phases 0–7)
+# Project Status — v1.0.0 (Phases 0–8)
 
-Last verified: 2026-12-21 (v0.7.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v1.0.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -15,7 +15,47 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 5 Multiplayer | Done (tested outside Studio, one process) |
 | 6 Advanced systems | Done (tested outside Studio, simulated services) |
 | 7 Integration & presets | Done (tested outside Studio, simulated services) |
-| 8 Final audit & release | Not started |
+| 8 Final audit & release | Done (release package built; Studio integration not done, waiting for approval) |
+
+## Release readiness (v1.0.0)
+
+HorrorKit is **ready to be integrated into Roblox Studio for testing**. It
+is **not yet verified in Studio**: every check below ran outside Studio,
+and the Studio-only checks under "Pending Studio integration tests" are
+still open. Integration happens only after explicit approval
+(ReleaseNotes.md has the step-by-step guide).
+
+Systems from the brief that are partial or not built are listed in
+FeatureCoverage.md: Quest, Equipment, Checkpoint and Hallucination are
+PENDING. Item, Resource Management, Health, Dynamic Lighting, Ambient Sound,
+Psychological/Paranormal Events, Threat Director, Tension, Social Deduction,
+Competitive and HK_Exit are PARTIAL.
+
+## Phase 8 audit
+
+| Check | Result |
+|---|---|
+| Full test suite | PASS (see totals below) |
+| Inter-module integration | PASS: all 30 opt-in modules boot together with no failure, skip or error and a player joins and leaves; all 5 presets boot and play their loop |
+| Dependencies | PASS: no cycles; every `GetModule` call is declared (the Kernel enforces it at runtime and the tests exercise every module); dependency graph recorded in the manifest |
+| Configuration | PASS: every module has a SettingsSchema; profile schema rejects unknown fields; presets validated at boot |
+| Server-client security | PASS (by review): all 13 client-fireable remotes declare argument schemas (types, lengths, ranges, NaN/inf rejected) and rate limits; RemoteManager drops untracked senders and extra arguments; answers (puzzle codes, evidence answer, dialogue conditions) stay on the server; damage, items, objectives, roles and AI are server-decided |
+| Possible errors | PASS (by review): no deprecated `wait`/`spawn`/`delay`, no `_G`, no `loadstring`; every `WaitForChild` has a timeout; every source file is `--!strict`; no TODO/FIXME left |
+| Fixes made in the audit | Logger: a local named `shared` shadowed the Roblox global (renamed) |
+| Documentation | Updated for every phase; new FeatureCoverage.md and ReleaseNotes.md |
+| File completeness | Every file is listed with size and SHA-256 in `manifest.json` |
+| Ready for Roblox | `rojo build` produces the place file and three `.rbxm` models |
+
+The security review is a manual code review, not a penetration test against
+a live server. Real exploit traffic needs Studio or a live server (pending test 6).
+
+## Implemented in Phase 8
+
+Final audit (above), `docs/FeatureCoverage.md` (brief vs. built),
+`docs/ReleaseNotes.md` (release and Studio integration guide), release
+tooling `tools/Scripts/release.sh` and `tools/Scripts/manifest.luau`
+(manifest with framework version, file hashes, modules and dependencies,
+test status, pending lists), an all-modules integration test.
 
 ## Implemented in Phase 7
 
@@ -175,8 +215,9 @@ Phase 7 specific (Presets.spec, simulated in one process):
 | Co-op Investigation: Ready gate, round start, new case, evidence narrows to one kind, correct guess wins the round; ghost downs, teammate revives | PASS |
 | Asymmetric: monster drawn at round start with rig and stats, attacks down survivors (not kill), shared generator sequences win the round | PASS |
 | Presets in a real place with real map, templates and assets | PENDING (Studio test 14) |
+| All 30 opt-in modules enabled at once: boot, join, leave, stop | PASS |
 
-Totals: 213 tests, 213 PASS, 0 FAIL.
+Totals: 214 tests, 214 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 

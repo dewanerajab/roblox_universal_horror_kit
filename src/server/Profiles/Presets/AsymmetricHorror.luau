@@ -28,7 +28,7 @@ local CoreTypes = require(ReplicatedStorage.HorrorKit.Types.CoreTypes)
 local profile: CoreTypes.GameProfile = {
 	Name = "Asymmetric Horror",
 	Version = "1.0.0",
-	FrameworkVersion = "^0.7.0",
+	FrameworkVersion = "^1.0.0",
 	GameMode = "Asymmetric",
 	FailurePolicy = "Isolate",
 

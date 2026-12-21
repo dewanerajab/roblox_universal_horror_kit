@@ -124,7 +124,7 @@ return function(t)
 						expect(env.kernel:GetModuleState(moduleName)).toBe("Started")
 					end
 				end
-				expect(env.preset.FrameworkVersion).toBe("^0.7.0")
+				expect(env.preset.FrameworkVersion).toBe("^1.0.0")
 				-- The only warnings come from map assets the test place does not have.
 				for _, record in env.logs do
 					expect(record.Level).never_toBe("Error")
@@ -136,6 +136,66 @@ return function(t)
 				end
 				env.kernel:Stop()
 			end
+		end)
+
+		it("every opt-in module enabled at once boots without conflicts", function()
+			local runtime = t.newRuntime()
+			local all = {}
+			for _, folder in runtime:find("ServerScriptService.HorrorKitServer.Modules"):GetChildren() do
+				for _, child in folder:GetChildren() do
+					if child.ClassName == "ModuleScript" then
+						all[child.Name] = true
+					end
+				end
+			end
+			local count = 0
+			for _ in all do
+				count += 1
+			end
+			expect(count).toBe(30)
+			local settings = {
+				SessionManager = { AutoStart = "Manual" },
+				PlayerSync = { Keys = { Ready = { Type = "boolean", ClientWritable = true, Default = false } } },
+				Procedural = { StartRoom = "Start", Rooms = { Start = { Exits = { "N" } } }, GenerateOnStart = false },
+				Evidence = { Types = { "A", "B" }, Kinds = { K = { "A" }, L = { "B" } } },
+			}
+			for _, name in TICKING do
+				settings[name] = settings[name] or {}
+				settings[name].AutoTick = false
+			end
+			local Logger = runtime:require("ReplicatedStorage.HorrorKit.Core.Logger")
+			local logs = {}
+			local logger = Logger.new({ Level = "Debug", UseDefaultSink = false })
+			logger:AddSink(function(record)
+				table.insert(logs, record)
+			end)
+			local ServerBoot = runtime:require("ServerScriptService.HorrorKitServer.Core.ServerBoot")
+			local result = ServerBoot.Run({
+				Profile = {
+					Name = "Everything",
+					Version = "1.0.0",
+					GameMode = "Cooperative",
+					Modules = all,
+					ModuleSettings = settings,
+				},
+				ModulesContainer = runtime:find("ServerScriptService.HorrorKitServer.Modules"),
+				Logger = logger,
+			})
+			expect(result.Report.Success).toBe(true)
+			expect(next(result.Report.Failed)).toBeNil()
+			expect(next(result.Report.Skipped)).toBeNil()
+			for name in all do
+				expect(result.Kernel:GetModuleState(name)).toBe("Started")
+			end
+			for _, record in logs do
+				expect(record.Level).never_toBe("Error")
+			end
+			-- A player can join and leave with every module tracking them.
+			local player = runtime:addPlayer()
+			runtime:placeCharacter(player, Vector3.new(0, 0, 0))
+			runtime:removePlayer(player)
+			result.Kernel:Stop()
+			expect(result.Kernel:GetState()).toBe("Stopped")
 		end)
 
 		it("presets differ only in configuration: distinct modules and game modes", function()

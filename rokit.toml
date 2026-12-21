@@ -1,5 +1,5 @@
 # Toolchain pinned for HorrorKit development (install with `rokit install`).
-# These exact versions were used to build and test v0.1.0.
+# These exact versions were used to build and test v0.1.0 through v1.0.0.
 [tools]
 rojo = "rojo-rbx/rojo@7.6.1"
 lune = "lune-org/lune@0.10.4"

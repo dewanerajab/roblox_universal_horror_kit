@@ -77,7 +77,23 @@ Or, when you decide to integrate into an existing place, run `rojo serve`
 and connect with the Rojo Studio plugin. Rojo syncs only the three mapped
 containers listed above.
 
-## Option B: Without Rojo
+## Option B: Models from the release package
+
+`HorrorKit-<version>.zip` (built by `tools/Scripts/release.sh`) contains
+`models/HorrorKit.rbxm`, `models/HorrorKitServer.rbxm` and
+`models/HorrorKitClient.rbxm`. In Studio, insert each one (right-click the
+target service > Insert from File) into:
+
+| Model | Parent |
+|---|---|
+| HorrorKit.rbxm | ReplicatedStorage |
+| HorrorKitServer.rbxm | ServerScriptService |
+| HorrorKitClient.rbxm | StarterPlayer > StarterPlayerScripts |
+
+`build/HorrorKit.rbxl` in the package is a complete place with the same
+three containers.
+
+## Option C: Without Rojo
 
 1. Build the model on any machine with Rojo:
    `rojo build default.project.json -o HorrorKit.rbxl`, open the place and
@@ -91,7 +107,7 @@ containers listed above.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 0.7.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 1.0.0 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

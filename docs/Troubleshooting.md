@@ -16,3 +16,10 @@
 | Client: `Server did not report ready` | Server Kernel aborted (`FailurePolicy = "Abort"`) | Check server errors; `HK_Ready` is `false`. |
 | `invalid event name 'x'` | Event names must be `Domain.Action` | Rename, e.g. `Fear.Changed`. |
 | Tests: `sourcemap.json not found` | Ran `lune run tests/run.luau` directly | Use `tools/Scripts/test.sh` (generates the sourcemap). |
+| `Entity type 'X': template 'Y' not found in ServerStorage.HorrorKitEntities` | The profile (e.g. a preset) names a model the place does not have | Add the Model to `ServerStorage.HorrorKitEntities`, or change `Template`. |
+| `Character template 'X' is missing` (Asymmetric) | Monster rig not in `ServerStorage.HorrorKitCharacters` | Add the rig (Humanoid + HumanoidRootPart) or remove `CharacterTemplate`. |
+| Rounds warns that RequireReady needs a PlayerSync key "Ready" | `RequireReady = true` without the key | Enable PlayerSync with `Keys = { Ready = { Type = "boolean", ClientWritable = true } }`. |
+| A module's API method never runs, or runs at boot | The method is named `Init`, `Start`, `Stop` or `Destroy` | Those names are lifecycle methods; rename the API method (e.g. Dialogue uses `Begin`). |
+| `AdvancedAI.PathFailed` for every entity | No navigable path (closed geometry, agent too big) | Check `AgentRadius`/`AgentHeight`, or set `Pathfinding = false` on the entity type; entities then walk straight. |
+| `Procedural` fails with `TooFewRooms` or `MissingTemplate` | Room templates missing or exits cannot reach `MinRooms` | Add the Models to `ServerStorage.HorrorKitRooms` and add rooms with more exits. |
+| `release.sh`: `Working tree has uncommitted changes` | Release packages are built from the committed tree | Commit first, or pass `--allow-dirty` for a local trial. |

@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.0 — 2026-12-21
+
+Phase 8 (final audit and release). First complete release. Tested outside
+Roblox Studio only; Studio integration tests are pending (Status.md).
+
+### Added
+- Release tooling: `tools/Scripts/release.sh` builds
+  `build/release/HorrorKit-<version>.zip` (source, docs, tests, tools, place
+  file, three `.rbxm` models, manifest, check log) from the committed tree.
+  `tools/Scripts/manifest.luau` writes `manifest.json`, which records the
+  framework version, toolchain, every file with its SHA-256, every module
+  with its dependencies, controllers, presets, test results, and the pending
+  features and Studio tests.
+- docs/FeatureCoverage.md (each system in the brief marked DONE, PARTIAL or
+  PENDING) and docs/ReleaseNotes.md (release summary and Studio integration
+  guide).
+- Integration test that enables all 30 opt-in modules at once (214 total).
+
+### Changed
+- Framework version 1.0.0; DefaultProfile and presets target `^1.0.0`.
+- Logger: renamed a local that shadowed the Roblox `shared` global.
+
 ## 0.7.0 — 2026-12-21
 
 Phase 7 (integration and presets).
