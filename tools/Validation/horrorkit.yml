@@ -33,3 +33,7 @@ globals:
       - type: number
       - type: number
       - type: number
+  Vector3:
+    any: true
+  CFrame:
+    any: true

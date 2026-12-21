@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 0.1.0 (Phase 0 + Phase 1: Core foundation). See
+**Version:** 0.2.0 (Phases 0–2: Core, world & player foundation). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
@@ -48,7 +48,8 @@ Enable it in your profile: `Modules = { Sanity = true, Fear = true }`.
 | [Lifecycle](docs/Lifecycle.md) | Register → Init → Start → Stop → Destroy, failure policies |
 | [DependencyManagement](docs/DependencyManagement.md) | dependencies, cycles, ordering |
 | [GameProfile](docs/GameProfile.md) | every profile field |
-| [MapIntegration](docs/MapIntegration.md) | CollectionService tags (Phase 2) |
+| [Services](docs/Services.md) | PlayerManager, SessionManager, RemoteManager, MapRegistry, Spawn, Interaction |
+| [MapIntegration](docs/MapIntegration.md) | CollectionService tags and attributes |
 | [RemoteCommunication](docs/RemoteCommunication.md) | handshake, server authority |
 | [Testing](docs/Testing.md) | running and writing tests |
 | [APIReference](docs/APIReference.md) | public API |

@@ -67,7 +67,7 @@ function Trove.new(): Trove
 end
 
 -- Adds a resource and returns it, so calls can be chained inline.
-function Trove.Add<T>(self: Trove, item: T): T
+function Trove.Add(self: Trove, item: any): any
 	assert(not self._cleaning, "Trove:Add called while cleaning")
 	assert(isSupported(item), "Trove:Add got an unsupported resource: " .. typeof(item))
 	table.insert(self._items, item)

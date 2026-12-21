@@ -19,12 +19,18 @@ ModuleScript keeps its file path; `require(moduleScript)` loads the **real,
 unmodified source file** with Roblox-like globals injected (`script`,
 `require`, `game`, `Instance`, `task`). Each test file gets a fresh module cache.
 
-Modelled services: `ReplicatedStorage`, `ServerScriptService`,
-`StarterPlayer` (from the sourcemap), `HttpService` (JSON), `RunService`
-(IsServer/IsClient), `game:BindToClose`, `game:IsLoaded`.
+Modelled: `ReplicatedStorage`, `ServerScriptService`, `StarterPlayer` (from
+the sourcemap), `Workspace`, `HttpService` (JSON), `RunService`,
+`game:BindToClose`, `game:IsLoaded`, `Players` (`runtime:addPlayer`,
+`removePlayer`, `placeCharacter`, `Kick`, `LoadCharacterAsync`),
+`CollectionService` (tags, added/removed signals incl. parenting),
+`RemoteEvent`/`RemoteFunction` (client and server in one process via
+`runtime.localPlayer`; payloads are deep-copied and functions dropped, like
+Roblox), `ProximityPrompt`, `Vector3`/`CFrame` (Lune's Roblox datatypes).
 
-Not modelled: `Players`, networking/replication, physics, CollectionService,
-DataStores. Tests that need them are marked PENDING in `docs/Status.md`.
+Not modelled: real replication and latency, physics, streaming, DataStores,
+multiple simultaneous clients. Tests that need them are PENDING in
+`docs/Status.md`.
 
 ## Writing a spec
 
@@ -56,6 +62,7 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Unit/Modules.spec.luau` | ModuleRegistry, DependencyResolver, ModuleLoader |
 | `Unit/Kernel.spec.luau` | lifecycle, context, enabling, dependencies, failure policies, cleanup |
 | `Integration/Boot.spec.luau` | real Bootstrap scripts, server/client handshake, timeouts, module composition |
+| `Integration/WorldPlayer.spec.luau` | PlayerManager, SessionManager, RemoteManager/RemoteClient security, MapRegistry/TagMapAdapter, Spawn, Interaction, cleanup |
 
 Results for each release are recorded in `docs/Status.md` with the statuses
 PASS, FAIL, PENDING and NOT APPLICABLE.

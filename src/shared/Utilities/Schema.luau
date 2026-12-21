@@ -25,6 +25,10 @@ export type Options = {
 	Min: number?,
 	Max: number?,
 	Integer: boolean?,
+	-- number: allow math.huge / -math.huge (rejected by default)
+	AllowInfinite: boolean?,
+	-- instance: required class (checked with IsA)
+	ClassName: string?,
 	-- record
 	AllowExtra: boolean?,
 	-- custom check, returns an error message or nil
@@ -60,6 +64,11 @@ end
 
 function Schema.Any(options: Options?): SchemaNode
 	return node("any", options)
+end
+
+-- A Roblox Instance, optionally of a class (checked with IsA).
+function Schema.Instance(options: Options?): SchemaNode
+	return node("instance", options)
 end
 
 -- One of the listed literal values.
@@ -155,6 +164,10 @@ local function validateNode(schema: SchemaNode, value: any, path: string, errors
 			table.insert(errors, string.format("%s: expected number, got %s", label(path), actual))
 			return
 		end
+		if not options.AllowInfinite and (value == math.huge or value == -math.huge) then
+			table.insert(errors, string.format("%s: must be finite", label(path)))
+			return
+		end
 		if options.Integer and math.floor(value) ~= value then
 			table.insert(errors, string.format("%s: must be an integer", label(path)))
 		end
@@ -163,6 +176,14 @@ local function validateNode(schema: SchemaNode, value: any, path: string, errors
 		end
 		if options.Max and value > options.Max then
 			table.insert(errors, string.format("%s: must be <= %s", label(path), tostring(options.Max)))
+		end
+	elseif kind == "instance" then
+		if actual ~= "Instance" then
+			table.insert(errors, string.format("%s: expected Instance, got %s", label(path), actual))
+			return
+		end
+		if options.ClassName and not (value :: Instance):IsA(options.ClassName) then
+			table.insert(errors, string.format("%s: expected a %s", label(path), options.ClassName))
 		end
 	elseif kind == "boolean" then
 		if actual ~= "boolean" then

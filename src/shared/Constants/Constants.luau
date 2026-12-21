@@ -9,7 +9,7 @@
 local Constants = {}
 
 Constants.FRAMEWORK_NAME = "HorrorKit"
-Constants.FRAMEWORK_VERSION = "0.1.0"
+Constants.FRAMEWORK_VERSION = "0.2.0"
 
 -- Lifecycle states a module moves through inside the Kernel.
 Constants.ModuleState = table.freeze({
@@ -95,6 +95,7 @@ Constants.Runtime = table.freeze({
 	ReadyAttribute = "HK_Ready",
 	VersionAttribute = "HK_FrameworkVersion",
 	PublicConfigAttribute = "HK_PublicConfig",
+	RemotesFolderName = "HorrorKitRemotes",
 	ClientReadyTimeout = 30,
 })
 

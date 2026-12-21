@@ -8,7 +8,8 @@
 	  1. Validate the GameProfile. An invalid profile stops the boot with every
 	     validation error listed (nothing is half-started).
 	  2. Create the Logger and ConfigManager from the profile.
-	  3. Discover and register modules from the Modules container.
+	  3. Register built-in services (Core/Services), then discover and
+	     register modules from the Modules container.
 	  4. Start the Kernel (dependency resolution, Init, Start).
 	  5. Publish the runtime handshake for clients (RuntimePublisher).
 	  6. Bind Kernel:Stop to server shutdown.
@@ -31,6 +32,8 @@ export type Options = {
 	ModulesContainer: Instance?,
 	-- Extra modules registered in addition to the container (tests, plugins).
 	Modules: { CoreTypes.ModuleDefinition }?,
+	-- Register the built-in services in Core/Services (default true).
+	IncludeServices: boolean?,
 	RuntimeParent: Instance?,
 	Logger: Logger.Logger?,
 	EncodeJson: ((value: any) -> string)?,
@@ -77,8 +80,8 @@ function ServerBoot.Run(options: Options): BootResult
 	})
 
 	local loadErrors: { string } = {}
-	if options.ModulesContainer then
-		local loaded = ModuleLoader.LoadFromContainer(options.ModulesContainer)
+	local function loadContainer(container: Instance)
+		local loaded = ModuleLoader.LoadFromContainer(container)
 		for _, message in loaded.Errors do
 			table.insert(loadErrors, message)
 			bootLog:Error(message)
@@ -86,6 +89,13 @@ function ServerBoot.Run(options: Options): BootResult
 		for _, definition in loaded.Definitions do
 			kernel:RegisterModule(definition)
 		end
+	end
+	-- Built-in services (PlayerManager, SessionManager, RemoteManager, MapRegistry).
+	if options.IncludeServices ~= false then
+		loadContainer(script.Parent.Services)
+	end
+	if options.ModulesContainer then
+		loadContainer(options.ModulesContainer)
 	end
 	local extraModules: { CoreTypes.ModuleDefinition } = options.Modules or {}
 	for _, definition in extraModules do

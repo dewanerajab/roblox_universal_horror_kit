@@ -30,19 +30,21 @@ HorrorKit/
 │   │   ├── init.luau         public API entry point
 │   │   ├── Core/             Kernel, ModuleRegistry, ModuleLoader, DependencyResolver,
 │   │   │                     ConfigManager, EventManager, StateManager, Logger
-│   │   ├── Utilities/        Signal, Trove, Schema, Semver, StateMachine, TableUtil
+│   │   ├── Utilities/        Signal, Trove, Schema, Semver, StateMachine, TableUtil, RateLimiter
 │   │   ├── Types/            CoreTypes
 │   │   ├── Constants/        Constants
-│   │   └── Config/           FrameworkDefaults, GameProfileSchema
+│   │   └── Config/           FrameworkDefaults, GameProfileSchema, MapTags
 │   ├── server/               → ServerScriptService.HorrorKitServer
 │   │   ├── Bootstrap.server.luau
 │   │   ├── Core/             ServerBoot, RuntimePublisher
-│   │   ├── Modules/          Gameplay/, Horror/, Multiplayer/ (your modules)
-│   │   ├── Adapters/         map adapters (Phase 2)
+│   │   │   └── Services/     PlayerManager, SessionManager, RemoteManager, MapRegistry
+│   │   ├── Modules/          Foundation/ (Spawn, Interaction), Gameplay/, Horror/, Multiplayer/
+│   │   ├── Adapters/         TagMapAdapter
 │   │   └── Profiles/         ActiveProfile, DefaultProfile
 │   ├── client/               → StarterPlayer.StarterPlayerScripts.HorrorKitClient
 │   │   ├── Bootstrap.client.luau
 │   │   ├── ClientBoot.luau
+│   │   ├── Core/             RemoteClient
 │   │   ├── Controllers/
 │   │   └── UI/
 │   └── assets/
@@ -79,7 +81,7 @@ containers listed above.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 0.1.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 0.2.0 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

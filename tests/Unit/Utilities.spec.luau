@@ -13,6 +13,7 @@ return function(t)
 	local Semver = load("Semver")
 	local Schema = load("Schema")
 	local StateMachine = load("StateMachine")
+	local RateLimiter = load("RateLimiter")
 
 	describe("Signal", function()
 		it("fires listeners in connection order with arguments", function()
@@ -268,6 +269,67 @@ return function(t)
 			expect(function()
 				StateMachine.new({ Initial = "X", Transitions = { A = { "B" } } })
 			end).toThrow("Invalid StateMachine definition")
+		end)
+	end)
+	describe("RateLimiter", function()
+		it("allows a burst, then refills at the rate, per key", function()
+			local now = 0
+			local limiter = RateLimiter.new({
+				Rate = 2,
+				Burst = 3,
+				Clock = function()
+					return now
+				end,
+			})
+			local allowed = 0
+			for _ = 1, 5 do
+				if limiter:Check("a") then
+					allowed += 1
+				end
+			end
+			expect(allowed).toBe(3)
+			expect(limiter:Check("b")).toBe(true)
+			now += 0.5 -- one token back
+			expect(limiter:Check("a")).toBe(true)
+			expect(limiter:Check("a")).toBe(false)
+			limiter:Forget("a")
+			expect(limiter:Check("a")).toBe(true)
+		end)
+
+		it("rejects invalid options", function()
+			expect(function()
+				RateLimiter.new({ Rate = 0 })
+			end).toThrow("positive")
+		end)
+	end)
+
+	describe("Schema (Phase 2 additions)", function()
+		it("rejects infinite numbers unless allowed", function()
+			expect((Schema.Validate(Schema.Number(), math.huge))).toBe(false)
+			expect((Schema.Validate(Schema.Number({ AllowInfinite = true }), math.huge))).toBe(true)
+		end)
+
+		it("checks Instances and their class", function()
+			local part = runtime.Instance.new("Part")
+			expect((Schema.Validate(Schema.Instance(), part))).toBe(true)
+			expect((Schema.Validate(Schema.Instance({ ClassName = "BasePart" }), part))).toBe(true)
+			local _, errors = Schema.Validate(Schema.Instance({ ClassName = "Model" }), part)
+			expect(errors[1]).toContain("expected a Model")
+			_, errors = Schema.Validate(Schema.Instance(), { fake = true })
+			expect(errors[1]).toContain("expected Instance")
+		end)
+	end)
+
+	describe("MapTags", function()
+		it("defines every tag in Constants.Tags with common attributes", function()
+			local MapTags = runtime:require("ReplicatedStorage.HorrorKit.Config.MapTags")
+			local Constants = runtime:require("ReplicatedStorage.HorrorKit.Constants.Constants")
+			for kind, tag in Constants.Tags do
+				local definition = MapTags.ByKind[kind]
+				expect(definition.Tag).toBe(tag)
+				expect(MapTags.ByTag[tag]).toBe(definition)
+				expect(definition.Attributes.HK_Id ~= nil).toBe(true)
+			end
 		end)
 	end)
 end

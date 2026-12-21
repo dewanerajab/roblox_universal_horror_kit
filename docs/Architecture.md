@@ -37,8 +37,7 @@ controllers follow the same lifecycle), so they live in `src/shared/Core`.
 Duplicating them would violate "avoid duplicated logic". Nothing in
 `src/shared` contains server-only data: the GameProfile and all server boot
 code stay in `src/server`. Server-only Core services (PlayerManager,
-SessionManager, RemoteManager, MapRegistry, Phase 2) will go in
-`src/server/Core`.
+SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 
 ## Core components (Phase 1)
 
@@ -56,6 +55,23 @@ SessionManager, RemoteManager, MapRegistry, Phase 2) will go in
 | ServerBoot | `server/Core/ServerBoot.luau` | Validates profile, builds Kernel, loads modules, starts, publishes runtime, binds shutdown. |
 | RuntimePublisher | `server/Core/RuntimePublisher.luau` | Server→client ready handshake through attributes. |
 | ClientBoot | `client/ClientBoot.luau` | Waits for the server (with timeout), reads public config, starts client Kernel. |
+
+## Built-in services and foundation modules (Phase 2)
+
+| Component | File | Responsibility |
+|---|---|---|
+| PlayerManager | `server/Core/Services/PlayerManager.luau` | Player lifecycle, per-player Trove, join/leave events |
+| SessionManager | `server/Core/Services/SessionManager.luau` | Sessions (match/round/run) and game phase |
+| RemoteManager | `server/Core/Services/RemoteManager.luau` | Declared, validated, rate-limited remotes |
+| MapRegistry | `server/Core/Services/MapRegistry.luau` | Map objects from adapters, validated by `shared/Config/MapTags.luau` |
+| TagMapAdapter | `server/Adapters/TagMapAdapter.luau` | CollectionService tag adapter |
+| RemoteClient | `client/Core/RemoteClient.luau` | Client side of RemoteManager |
+| Spawn (opt-in) | `server/Modules/Foundation/Spawn.luau` | Spawn interface |
+| Interaction (opt-in) | `server/Modules/Foundation/Interaction.luau` | Server-authoritative interactions |
+
+Built-in services are ordinary Kernel modules with `EnabledByDefault = true`,
+so they follow the same lifecycle, dependency and failure rules as any module.
+Details: Services.md.
 
 ## Principles applied
 
@@ -81,7 +97,7 @@ Server (`Bootstrap.server.luau` → `ServerBoot.Run`):
 
 1. `ConfigManager.Validate(ActiveProfile)`; any error stops the boot.
 2. Logger and ConfigManager are created.
-3. `ModuleLoader.LoadFromContainer(HorrorKitServer.Modules)`; each module is registered.
+3. Built-in services (`Core/Services`) and `HorrorKitServer.Modules` are loaded with `ModuleLoader` and registered.
 4. `Kernel:Start()` resolves dependencies and runs Init then Start.
 5. `RuntimePublisher.Publish` creates `ReplicatedStorage.HorrorKitRuntime` with
    `HK_FrameworkVersion`, `HK_PublicConfig` (JSON) and `HK_Ready`.
@@ -92,4 +108,4 @@ Client (`Bootstrap.client.luau` → `ClientBoot.Run`):
 1. Waits for `game.Loaded`.
 2. Waits up to 30 s for `HorrorKitRuntime` and `HK_Ready == true`.
 3. Decodes the public config into `State["HorrorKit.PublicConfig"]`.
-4. Loads controllers from `HorrorKitClient.Controllers` and starts a client Kernel.
+4. Loads built-in controllers (`HorrorKitClient.Core`: RemoteClient) and `HorrorKitClient.Controllers`, then starts a client Kernel.

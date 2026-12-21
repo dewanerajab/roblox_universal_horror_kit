@@ -15,7 +15,7 @@ not start** and every problem is listed.
 return {
 	Name = "Ward 13",
 	Version = "1.0.0",
-	FrameworkVersion = "^0.1.0",
+	FrameworkVersion = "^0.2.0",
 
 	GameMode = "Cooperative",
 	FailurePolicy = "Isolate",
@@ -63,6 +63,7 @@ return {
 | `Settings.Difficulty` | enum | `Normal` | `Easy`, `Normal`, `Hard`, `Nightmare` |
 | `Settings.*` | any | | extra gameplay-wide settings are allowed |
 | `Gameplay`, `Horror`, `Multiplayer` | table | `{}` | free-form groups read by modules via `context.Config:Get("Horror.BaseFear")` |
+| `ModuleSettings.PlayerManager` etc. | table | | built-in service settings, see Services.md |
 | `Logging.Level` | enum | `Info` | `Debug`, `Info`, `Warn`, `Error`, `None` |
 | `Public` | `{[string]: string \| number \| boolean}` | `{}` | the only custom values sent to clients |
 | `Phases` | `{Initial, Transitions}` | built-in phases | optional custom game-phase machine |

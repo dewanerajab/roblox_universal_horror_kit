@@ -1,4 +1,4 @@
-# API Reference (v0.1.0)
+# API Reference (v0.2.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -115,6 +115,16 @@ local remove = logger:AddSink(function(record) end) -- record: Level, Scope, Mes
 | Semver | `Parse`, `Compare`, `Satisfies(version, range)`, `IsValidRange` |
 | StateMachine | `new({Initial, Transitions})`, `ValidateDefinition`, `:GetState`, `:CanTransition`, `:Transition`, `.Changed`, `:Destroy` |
 | TableUtil | `DeepCopy`, `DeepFreeze`, `DeepMerge`, `IsArray`, `GetPath`, `Keys`, `SortedKeys` |
+| RateLimiter | `new({Rate, Burst?, Clock?})`, `:Check(key) -> boolean`, `:Forget(key)` |
+
+Schema also has `Schema.Instance({ ClassName? })`; numbers reject `math.huge`
+unless `AllowInfinite = true`.
+
+## Built-in services and foundation modules
+
+PlayerManager, SessionManager, RemoteManager, MapRegistry, RemoteClient,
+Spawn and Interaction are documented with examples in Services.md,
+RemoteCommunication.md and MapIntegration.md.
 
 ## Server only
 
@@ -123,6 +133,7 @@ ServerBoot.Run({
 	Profile = profile,                 -- required
 	ModulesContainer = folder?,        -- discovered with ModuleLoader
 	Modules = { def }?,                -- extra definitions
+	IncludeServices = true,            -- register Core/Services built-ins
 	RuntimeParent = ReplicatedStorage?,
 	Logger = logger?, EncodeJson = fn?, BindToClose = fn?,
 }) --> { Kernel, Config, Report, LoadErrors, RuntimeFolder }
@@ -133,7 +144,7 @@ RuntimePublisher.Publish(parent, config, ready, encodeJson) --> Folder
 ## Client
 
 ```lua
-ClientBoot.Run({ ControllersContainer?, RuntimeParent?, Timeout?, Logger?, DecodeJson? })
+ClientBoot.Run({ ControllersContainer?, RuntimeParent?, Timeout?, Logger?, DecodeJson?, IncludeBuiltins? })
 --> { Success, Error?, Kernel?, PublicConfig? }
 ClientBoot.PUBLIC_CONFIG_KEY  -- "HorrorKit.PublicConfig" in kernel.State
 ```

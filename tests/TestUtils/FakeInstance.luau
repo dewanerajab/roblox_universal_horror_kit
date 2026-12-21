@@ -23,8 +23,15 @@ local SUPERCLASSES = {
 	ModuleScript = { "LuaSourceContainer" },
 	Script = { "BaseScript", "LuaSourceContainer" },
 	LocalScript = { "Script", "BaseScript", "LuaSourceContainer" },
-	ReplicatedStorage = { "ServiceProvider" },
+	Part = { "BasePart", "PVInstance" },
+	MeshPart = { "BasePart", "PVInstance" },
+	Model = { "PVInstance" },
+	Workspace = { "Model", "PVInstance" },
+	RemoteEvent = { "BaseRemoteEvent" },
 }
+
+-- Called as hook(instance, oldParent, newParent) whenever Parent changes.
+local parentHooks = {}
 
 local function stateOf(instance)
 	local state = states[instance]
@@ -87,6 +94,24 @@ end
 function methods:FindFirstChild(name)
 	for _, child in stateOf(self).children do
 		if stateOf(child).props.Name == name then
+			return child
+		end
+	end
+	return nil
+end
+
+function methods:FindFirstChildOfClass(className)
+	for _, child in stateOf(self).children do
+		if stateOf(child).props.ClassName == className then
+			return child
+		end
+	end
+	return nil
+end
+
+function methods:FindFirstChildWhichIsA(className)
+	for _, child in stateOf(self).children do
+		if child:IsA(className) then
 			return child
 		end
 	end
@@ -175,6 +200,63 @@ function methods:Destroy()
 	state.destroyed = true
 end
 
+function methods:AddTag(tag)
+	local state = stateOf(self)
+	if state.tags[tag] then
+		return
+	end
+	state.tags[tag] = true
+	for _, hook in parentHooks do
+		hook(self, nil, nil, tag, true)
+	end
+end
+
+function methods:RemoveTag(tag)
+	local state = stateOf(self)
+	if not state.tags[tag] then
+		return
+	end
+	state.tags[tag] = nil
+	for _, hook in parentHooks do
+		hook(self, nil, nil, tag, false)
+	end
+end
+
+function methods:HasTag(tag)
+	return stateOf(self).tags[tag] == true
+end
+
+function methods:GetTags()
+	local tags = {}
+	for tag in stateOf(self).tags do
+		table.insert(tags, tag)
+	end
+	table.sort(tags)
+	return tags
+end
+
+function methods:IsDescendantOf(ancestor)
+	local current = stateOf(self).parent
+	while current do
+		if current == ancestor then
+			return true
+		end
+		current = stateOf(current).parent
+	end
+	return false
+end
+
+function methods:FindFirstAncestorOfClass(className)
+	local current = stateOf(self).parent
+	while current do
+		if stateOf(current).props.ClassName == className then
+			return current
+		end
+		current = stateOf(current).parent
+	end
+	return nil
+end
+
 function methods:IsDestroyed()
 	return stateOf(self).destroyed
 end
@@ -184,6 +266,10 @@ local function setParent(instance, newParent)
 	if state.parent == newParent then
 		return
 	end
+	if state.destroyed and newParent ~= nil then
+		error("The Parent property of " .. tostring(state.props.Name) .. " is locked", 3)
+	end
+	local oldParent = state.parent
 	if state.parent then
 		local siblings = stateOf(state.parent).children
 		local index = table.find(siblings, instance)
@@ -195,9 +281,20 @@ local function setParent(instance, newParent)
 	if newParent then
 		table.insert(stateOf(newParent).children, instance)
 	end
+	for _, hook in parentHooks do
+		hook(instance, oldParent, newParent)
+	end
 end
 
 local metatable = {}
+
+-- Properties that are nil by default in Roblox (reading them must not error).
+local NILABLE_PROPS = {
+	Character = true,
+	LocalPlayer = true,
+	OnServerInvoke = true,
+	PrimaryPart = true,
+}
 
 metatable.__index = function(instance, key)
 	local state = stateOf(instance)
@@ -219,6 +316,9 @@ metatable.__index = function(instance, key)
 	local child = instance:FindFirstChild(key)
 	if child then
 		return child
+	end
+	if NILABLE_PROPS[key] then
+		return nil
 	end
 	error(
 		string.format(
@@ -260,6 +360,7 @@ function FakeInstance.new(className, name, extra)
 		children = {},
 		attributes = {},
 		attributeSignals = {},
+		tags = {},
 		methods = extra or {},
 		destroyed = false,
 	}
@@ -271,5 +372,16 @@ function FakeInstance.is(value)
 end
 
 FakeInstance.makeSignal = makeSignal
+
+-- Registers a hook(instance, oldParent, newParent, tag?, added?) for parent and tag changes.
+function FakeInstance.addHook(hook)
+	table.insert(parentHooks, hook)
+	return function()
+		local index = table.find(parentHooks, hook)
+		if index then
+			table.remove(parentHooks, index)
+		end
+	end
+end
 
 return FakeInstance

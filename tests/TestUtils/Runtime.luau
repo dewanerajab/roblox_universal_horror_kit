@@ -19,6 +19,7 @@
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
+local roblox = require("@lune/roblox")
 local serde = require("@lune/serde")
 local task = require("@lune/task")
 
@@ -124,11 +125,23 @@ function Runtime.new(options)
 		end,
 	})
 
+	local workspace = FakeInstance.new("Workspace", "Workspace")
+	workspace.Parent = game
+	services.Workspace = workspace
+
 	self.game = game
 	self.services = services
+	self.workspace = workspace
+	self.localPlayer = nil
+	self.network = { toClients = {}, toServer = {} }
+	self._playerIds = 0
+
+	self:_installPlayers()
+	self:_installCollectionService()
+
 	self.Instance = table.freeze({
 		new = function(className, parent)
-			local instance = FakeInstance.new(className)
+			local instance = runtime:_newInstance(className)
 			if parent then
 				instance.Parent = parent
 			end
@@ -136,6 +149,256 @@ function Runtime.new(options)
 		end,
 	})
 	return self
+end
+
+-- Network copy: tables are deep-copied, functions dropped, like Roblox remotes.
+local function networkCopy(value, seen)
+	local kind = type(value)
+	if kind == "function" or kind == "thread" then
+		return nil
+	end
+	if kind ~= "table" or FakeInstance.is(value) then
+		return value
+	end
+	seen = seen or {}
+	if seen[value] then
+		error("Remote payload contains a cyclic table", 0)
+	end
+	seen[value] = true
+	local result = {}
+	for key, inner in value do
+		result[networkCopy(key, seen)] = networkCopy(inner, seen)
+	end
+	seen[value] = nil
+	return result
+end
+
+local function copyArgs(...)
+	local args = table.pack(...)
+	for index = 1, args.n do
+		args[index] = networkCopy(args[index])
+	end
+	return args
+end
+
+function Runtime:_newInstance(className)
+	local runtime = self
+	if className == "RemoteEvent" then
+		local remote
+		remote = FakeInstance.new("RemoteEvent", "RemoteEvent", {
+			FireClient = function(_, player, ...)
+				local args = copyArgs(...)
+				table.insert(runtime.network.toClients, { remote = remote.Name, player = player, args = args })
+				if player == runtime.localPlayer then
+					remote.OnClientEvent:Fire(table.unpack(args, 1, args.n))
+				end
+			end,
+			FireAllClients = function(_, ...)
+				local args = copyArgs(...)
+				table.insert(runtime.network.toClients, { remote = remote.Name, player = "all", args = args })
+				if runtime.localPlayer then
+					remote.OnClientEvent:Fire(table.unpack(args, 1, args.n))
+				end
+			end,
+			FireServer = function(_, ...)
+				assert(runtime.localPlayer, "FireServer needs runtime.localPlayer")
+				local args = copyArgs(...)
+				table.insert(runtime.network.toServer, { remote = remote.Name, args = args })
+				remote.OnServerEvent:Fire(runtime.localPlayer, table.unpack(args, 1, args.n))
+			end,
+		})
+		remote.OnServerEvent = FakeInstance.makeSignal()
+		remote.OnClientEvent = FakeInstance.makeSignal()
+		return remote
+	elseif className == "RemoteFunction" then
+		local remote
+		remote = FakeInstance.new("RemoteFunction", "RemoteFunction", {
+			InvokeServer = function(_, ...)
+				assert(runtime.localPlayer, "InvokeServer needs runtime.localPlayer")
+				local callback = remote.OnServerInvoke
+				assert(callback, "OnServerInvoke is not set")
+				local args = copyArgs(...)
+				local results = copyArgs(callback(runtime.localPlayer, table.unpack(args, 1, args.n)))
+				return table.unpack(results, 1, results.n)
+			end,
+		})
+		return remote
+	elseif className == "Part" or className == "MeshPart" then
+		local part = FakeInstance.new(className)
+		part.Position = roblox.Vector3.new(0, 0, 0)
+		return part
+	elseif className == "Model" then
+		local model
+		model = FakeInstance.new("Model", "Model", {
+			GetPivot = function()
+				return model._pivot or roblox.CFrame.new()
+			end,
+			PivotTo = function(_, cframe)
+				model._pivot = cframe
+			end,
+		})
+		return model
+	elseif className == "Attachment" then
+		local attachment = FakeInstance.new("Attachment")
+		attachment.WorldPosition = roblox.Vector3.new(0, 0, 0)
+		return attachment
+	elseif className == "ProximityPrompt" then
+		local prompt = FakeInstance.new("ProximityPrompt")
+		prompt.Triggered = FakeInstance.makeSignal()
+		return prompt
+	end
+	return FakeInstance.new(className)
+end
+
+function Runtime:_installPlayers()
+	local players = FakeInstance.new("Players", "Players", {
+		GetPlayers = function(service)
+			local list = {}
+			for _, child in service:GetChildren() do
+				if child.ClassName == "Player" then
+					table.insert(list, child)
+				end
+			end
+			return list
+		end,
+		GetPlayerByUserId = function(service, userId)
+			for _, child in service:GetChildren() do
+				if child.UserId == userId then
+					return child
+				end
+			end
+			return nil
+		end,
+	})
+	players.PlayerAdded = FakeInstance.makeSignal()
+	players.PlayerRemoving = FakeInstance.makeSignal()
+	players.Parent = self.game
+	self.services.Players = players
+	self.kicked = {}
+end
+
+--[[
+	Adds a player as if they joined. Options: Name, UserId, Local (sets
+	runtime.localPlayer and Players.LocalPlayer). Returns the Player.
+]]
+function Runtime:addPlayer(options)
+	options = options or {}
+	self._playerIds += 1
+	local runtime = self
+	local player
+	player = FakeInstance.new("Player", options.Name or ("Player" .. self._playerIds), {
+		Kick = function(_, message)
+			table.insert(runtime.kicked, { player = player, message = message })
+			runtime:removePlayer(player)
+		end,
+		LoadCharacterAsync = function()
+			local character = runtime:_newInstance("Model")
+			character.Name = player.Name
+			local root = runtime:_newInstance("Part")
+			root.Name = "HumanoidRootPart"
+			root.Parent = character
+			local humanoid = FakeInstance.new("Humanoid")
+			humanoid.Health = 100
+			humanoid.Parent = character
+			character.Parent = runtime.workspace
+			player.Character = character
+			player.CharacterAdded:Fire(character)
+			return character
+		end,
+	})
+	player.UserId = options.UserId or (1000 + self._playerIds)
+	player.CharacterAdded = FakeInstance.makeSignal()
+	if options.Local then
+		self.localPlayer = player
+		self.services.Players.LocalPlayer = player
+	end
+	player.Parent = self.services.Players
+	self.services.Players.PlayerAdded:Fire(player)
+	return player
+end
+
+-- Places the player's character root at `position` (Vector3), creating the character if needed.
+function Runtime:placeCharacter(player, position)
+	if not player.Character then
+		player:LoadCharacterAsync()
+	end
+	player.Character.HumanoidRootPart.Position = position
+	player.Character:PivotTo(roblox.CFrame.new(position))
+end
+
+function Runtime:removePlayer(player)
+	if player.Parent == nil then
+		return
+	end
+	self.services.Players.PlayerRemoving:Fire(player)
+	player.Parent = nil
+end
+
+function Runtime:_installCollectionService()
+	local game = self.game
+	local addedSignals, removedSignals = {}, {}
+	local function signalFor(map, tag)
+		if not map[tag] then
+			map[tag] = FakeInstance.makeSignal()
+		end
+		return map[tag]
+	end
+	local function inGame(instance)
+		return instance == game or instance:IsDescendantOf(game)
+	end
+	local function each(instance, callback)
+		callback(instance)
+		for _, descendant in instance:GetDescendants() do
+			callback(descendant)
+		end
+	end
+
+	FakeInstance.addHook(function(instance, oldParent, newParent, tag, added)
+		if tag then
+			if inGame(instance) then
+				signalFor(if added then addedSignals else removedSignals, tag):Fire(instance)
+			end
+			return
+		end
+		local wasIn = oldParent ~= nil and inGame(oldParent)
+		local isIn = newParent ~= nil and inGame(newParent)
+		if wasIn == isIn then
+			return
+		end
+		each(instance, function(item)
+			for _, itemTag in item:GetTags() do
+				signalFor(if isIn then addedSignals else removedSignals, itemTag):Fire(item)
+			end
+		end)
+	end)
+
+	local service = FakeInstance.new("CollectionService", "CollectionService", {
+		GetTagged = function(_, tag)
+			local result = {}
+			for _, descendant in game:GetDescendants() do
+				if descendant:HasTag(tag) then
+					table.insert(result, descendant)
+				end
+			end
+			return result
+		end,
+		GetInstanceAddedSignal = function(_, tag)
+			return signalFor(addedSignals, tag)
+		end,
+		GetInstanceRemovedSignal = function(_, tag)
+			return signalFor(removedSignals, tag)
+		end,
+		AddTag = function(_, instance, tag)
+			instance:AddTag(tag)
+		end,
+		RemoveTag = function(_, instance, tag)
+			instance:RemoveTag(tag)
+		end,
+		HasTag = function(_, instance, tag)
+			return instance:HasTag(tag)
+		end,
+	})
+	self.services.CollectionService = service
 end
 
 -- Finds an instance by dotted path from the DataModel, e.g. "ReplicatedStorage.HorrorKit.Core".
@@ -155,9 +418,17 @@ function Runtime:_environment(scriptInstance)
 	return {
 		script = scriptInstance,
 		game = self.game,
-		workspace = nil,
+		workspace = self.workspace,
 		Instance = self.Instance,
+		Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame,
 		task = task,
+		typeof = function(value)
+			if FakeInstance.is(value) then
+				return "Instance"
+			end
+			return typeof(value)
+		end,
 		require = function(target)
 			return runtime:requireInstance(target)
 		end,

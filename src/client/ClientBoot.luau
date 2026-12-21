@@ -30,6 +30,8 @@ export type Options = {
 	Timeout: number?,
 	Logger: Logger.Logger?,
 	DecodeJson: ((text: string) -> any)?,
+	-- Register built-in controllers in HorrorKitClient.Core (default true).
+	IncludeBuiltins: boolean?,
 }
 
 export type BootResult = {
@@ -101,20 +103,33 @@ function ClientBoot.Run(options: Options?): BootResult
 	})
 	kernel.State:Set(PUBLIC_CONFIG_KEY, table.freeze(publicConfig))
 
-	if opts.ControllersContainer then
-		local loaded = ModuleLoader.LoadFromContainer(opts.ControllersContainer)
+	local loadErrors: { string } = {}
+	local function loadContainer(container: Instance)
+		local loaded = ModuleLoader.LoadFromContainer(container)
 		for _, message in loaded.Errors do
+			table.insert(loadErrors, message)
 			bootLog:Error(message)
 		end
 		for _, definition in loaded.Definitions do
 			kernel:RegisterModule(definition)
 		end
 	end
+	-- Built-in client controllers (RemoteClient).
+	if opts.IncludeBuiltins ~= false then
+		loadContainer(script.Parent.Core)
+	end
+	if opts.ControllersContainer then
+		loadContainer(opts.ControllersContainer)
+	end
 
 	local report = kernel:Start()
+	for _, message in loadErrors do
+		table.insert(report.Errors, message)
+	end
+	local success = report.Success and #loadErrors == 0
 	return {
-		Success = report.Success,
-		Error = if report.Success then nil else table.concat(report.Errors, "; "),
+		Success = success,
+		Error = if success then nil else table.concat(report.Errors, "; "),
 		Kernel = kernel,
 		PublicConfig = publicConfig,
 	}

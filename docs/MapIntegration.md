@@ -1,36 +1,90 @@
 # Map Integration
 
-> **Status: planned for Phase 2.** Phase 1 only reserves the tag names in
-> `Constants.Tags`. The MapRegistry and the tag-based Map Adapter are not
-> implemented yet.
+HorrorKit never uses hard-coded Workspace paths. Maps are connected with
+CollectionService **tags** and instance **attributes**, so any map layout works.
+The tag and attribute definitions live in one place:
+`src/shared/Config/MapTags.luau`.
 
-HorrorKit never uses hard-coded Workspace paths. Maps are integrated with
-CollectionService **tags** and instance **attributes**, so any map layout
-works.
+## How it works
 
-## Reserved tags
+1. A map designer adds a tag (e.g. `HK_PlayerSpawn`) and attributes to a part,
+   model or attachment in Workspace.
+2. `TagMapAdapter` (default adapter) finds every tagged instance at start and
+   follows tags added/removed at runtime (including instances parented into
+   or out of the DataModel and destroyed instances).
+3. `MapRegistry` validates each instance (class + attributes). Valid ones
+   become **MapObjects**; invalid ones are logged and listed in
+   `MapRegistry:GetInvalid()`, never fatal.
+4. Modules query MapRegistry, not the map.
 
-| Tag | Put it on | Used by (planned) |
+Only instances inside Workspace are tracked by default, so tagged templates
+in ServerStorage/ReplicatedStorage are ignored
+(`ModuleSettings.MapRegistry.TrackOutsideWorkspace = true` changes this).
+
+Attributes are validated when an instance is tracked. `HK_Enabled` is read live
+(toggle it at runtime); other attribute changes need a re-tag to be
+re-validated.
+
+## Tag reference
+
+| Tag | Allowed classes | Kind | Specific attributes |
+|---|---|---|---|
+| `HK_PlayerSpawn` | BasePart, Model, Attachment | PlayerSpawn | — |
+| `HK_EntitySpawn` | BasePart, Model, Attachment | EntitySpawn | `HK_EntityType` string? |
+| `HK_PathNode` | BasePart, Model, Attachment | PathNode | `HK_Order` integer?, `HK_Next` string? (comma-separated HK_Id list) |
+| `HK_Exit` | BasePart, Model, Attachment | Exit | `HK_Locked` boolean? |
+| `HK_Interactable` | BasePart, Model, Attachment | Interactable | **`HK_Action` string (required)**, `HK_Prompt` string?, `HK_MaxDistance` 1–100?, `HK_HoldDuration` 0–30?, `HK_Cooldown` 0–3600? |
+| `HK_HidingSpot` | BasePart, Model, Attachment | HidingSpot | `HK_Capacity` integer 1–16? |
+| `HK_Objective` | any Instance | Objective | `HK_ObjectiveId` string? |
+| `HK_Puzzle` | Model, Folder, BasePart | Puzzle | `HK_PuzzleId` string? |
+| `HK_ItemSpawn` | BasePart, Model, Attachment | ItemSpawn | `HK_ItemId` string?, `HK_Chance` 0–1? |
+| `HK_EventTrigger` | BasePart | EventTrigger | **`HK_Event` string (required)**, `HK_Once` boolean? |
+
+## Common attributes (every tag)
+
+| Attribute | Type | Meaning |
 |---|---|---|
-| `HK_PlayerSpawn` | BasePart / Attachment | Spawn System |
-| `HK_EntitySpawn` | BasePart / Attachment | Entity / AI System |
-| `HK_PathNode` | BasePart / Attachment | AI patrol paths |
-| `HK_Exit` | BasePart / Model | Escape objectives |
-| `HK_Interactable` | BasePart / Model | Interaction System |
-| `HK_HidingSpot` | BasePart / Model | Stealth System |
-| `HK_Objective` | any Instance | Objective System |
-| `HK_Puzzle` | Model / Folder | Puzzle System |
-| `HK_ItemSpawn` | BasePart / Attachment | Item System |
-| `HK_EventTrigger` | BasePart | Event Director |
+| `HK_Id` | string 1–64 | stable id for `GetById`; generated (`Kind_N`) if missing |
+| `HK_Group` | string 1–64 | grouping (team spawns, a floor's path nodes, ...) |
+| `HK_Enabled` | boolean | `false` disables the object without removing it |
 
-The attribute reference (for example `HK_Id`, `HK_Group`, `HK_Order`) will be
-defined and documented together with the Phase 2 implementation.
+Any other attribute starting with `HK_` that the tag does not use is logged
+as a warning (likely a typo, e.g. `HK_Lockd`).
 
-## Planned behaviour
+## Querying from a module
 
-- Discover tagged instances at start and on `GetInstanceAddedSignal` /
-  `GetInstanceRemovedSignal` (streaming-safe).
-- Validate each instance's class and attributes; invalid ones are reported,
-  not fatal.
-- Provide a typed query API to modules, e.g. `MapRegistry:GetAll("HK_PlayerSpawn")`.
-- Allow custom adapters for maps that cannot be tagged.
+```lua
+-- Dependencies = { "MapRegistry" }
+local map = context.GetModule("MapRegistry")
+for _, exit in map:GetAll("Exit") do
+	print(exit.Id, exit.Group, map:GetPosition(exit))
+end
+local gate = map:GetById("Exit", "MainGate")
+local basement = map:GetGroup("PathNode", "Basement")
+local object = map:Find(somePart)              -- any kind
+context.Trove:Add(context.Events:Subscribe("Map.ObjectAdded", function(object) end))
+```
+
+MapObject fields: `Kind`, `Instance`, `Id`, `Group`, `Source` (adapter name).
+Helpers: `map:GetPosition(object)`, `map:GetCFrame(object)`, `map:IsEnabled(object)`.
+
+## Custom adapters
+
+For maps that cannot be tagged (generated levels, legacy places), add an
+adapter in your module's Init:
+
+```lua
+context.GetModule("MapRegistry"):AddAdapter({
+	Name = "Procedural",
+	Start = function(self, registry)
+		for _, room in generatedRooms do
+			registry:Track("PlayerSpawn", room.SpawnAttachment, self.Name)
+		end
+	end,
+	Stop = function(self) end,
+})
+```
+
+Tracked instances go through the same validation as tagged ones. Call
+`registry:Untrack(kind, instance)` when they go away. Disable the tag adapter
+with `ModuleSettings.MapRegistry.UseTagAdapter = false`.

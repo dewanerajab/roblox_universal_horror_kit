@@ -22,7 +22,7 @@ return function(t)
 			runtime:runScript("ServerScriptService.HorrorKitServer.Bootstrap")
 			local folder = runtime:find("ReplicatedStorage.HorrorKitRuntime")
 			expect(folder:GetAttribute("HK_Ready")).toBe(true)
-			expect(folder:GetAttribute("HK_FrameworkVersion")).toBe("0.1.0")
+			expect(folder:GetAttribute("HK_FrameworkVersion")).toBe("0.2.0")
 			local public = runtime.services.HttpService:JSONDecode(folder:GetAttribute("HK_PublicConfig"))
 			expect(public.Name).toBe("HorrorKit Default")
 			expect(public.GameMode).toBe("SinglePlayer")
@@ -73,6 +73,7 @@ return function(t)
 			local result = ServerBoot.Run({
 				Profile = { Name = "X", Version = "1.0.0", Modules = { Alpha = true, Beta = true } },
 				ModulesContainer = container,
+				IncludeServices = false,
 				Logger = logger,
 			})
 			expect(result.Report.Success).toBe(true)
