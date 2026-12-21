@@ -1,0 +1,9 @@
+# Selene lint configuration.
+# The full Roblox std is generated with `selene generate-roblox-std` (needs
+# network access to the Roblox API dump). Where that is not possible, the
+# bundled tools/Validation/horrorkit.yml declares the Roblox globals HorrorKit uses.
+std = "tools/Validation/horrorkit"
+
+[lints]
+# Type-only requires (CoreTypes) are intentionally unused at runtime.
+unused_variable = "warn"

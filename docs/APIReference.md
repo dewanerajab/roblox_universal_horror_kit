@@ -1,0 +1,145 @@
+# API Reference (v0.1.0)
+
+`local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
+below. Server-only APIs are marked.
+
+## Kernel
+
+```lua
+local kernel = HorrorKit.Kernel.new({
+	Environment = "Server",          -- "Server" | "Client" | "Test" (default "Server")
+	Config = config,                 -- ConfigManager?; enables profile-driven module flags
+	Logger = logger,                 -- Logger?; default Logger at Config Logging.Level
+	Events = events, State = state,  -- optional; created and owned by the Kernel if omitted
+	FailurePolicy = "Isolate",       -- overrides Config
+	SlowCallWarning = 5,             -- seconds
+	IsModuleEnabled = function(def) return true end, -- optional override
+})
+```
+
+| Method | Returns | Notes |
+|---|---|---|
+| `RegisterModule(def)` | def | errors if invalid, duplicate or after Start |
+| `RegisterModules(defs)` | — | |
+| `Start()` | KernelReport | runs once; see Lifecycle.md |
+| `Stop()` | `{string}` errors | reverse Stop then Destroy; idempotent |
+| `GetState()` | string | `Constants.KernelState` |
+| `GetModuleState(name)` | string? | `Constants.ModuleState` |
+| `GetModule(name)` | module? | only if Initialized/Started |
+| `GetStatuses()` | `{ {Name, State, Reason} }` | registration order |
+| `GetReport()` | KernelReport? | |
+| fields | `Environment`, `Config`, `Logger`, `Events`, `State` | |
+
+## ModuleRegistry
+
+`ModuleRegistry.new()`, `ValidateDefinition(def) -> (ok, errors)`,
+`IsValidName(name)`, `:Register(def)`, `:Has(name)`, `:Get(name)`,
+`:GetNames()`, `:GetAll()`, `:Count()`, `:Lock()`, `:IsLocked()`.
+
+## DependencyResolver
+
+```lua
+local result = DependencyResolver.Resolve(nodes, isEnabled?)
+-- result.Order, result.Disabled, result.Skipped[name] = reason, result.Cycles = { {"A","B","A"} }
+DependencyResolver.GetDependents(nodes, "A") --> transitive required dependents
+```
+
+## ModuleLoader
+
+```lua
+ModuleLoader.Discover(container)          --> { ModuleScript }
+ModuleLoader.Load(moduleScript)           --> (definition?, error?)
+ModuleLoader.LoadFromContainer(container) --> { Definitions, Sources, Errors }
+```
+
+## ConfigManager
+
+```lua
+ConfigManager.Validate(profile)           --> (ok, errors)
+ConfigManager.ApplyDefaults(profile)      --> merged table
+local config = ConfigManager.new(profile) -- errors if invalid
+config:Get("Settings.MaxPlayers")
+config:GetProfile()                       -- server only, frozen
+config:IsModuleEnabled(name, default?)
+config:IsModuleListed(name)
+config:GetListedModules()
+config:GetModuleSettings(name)            -- frozen, {} if none
+config:GetPublicConfig()                  -- safe for clients
+```
+
+## EventManager
+
+```lua
+local events = EventManager.new({ Logger = logger, Strict = false })
+events:Declare("Fear.Changed")
+local connection = events:Subscribe("Fear.Changed", fn)
+events:Once("Fear.Changed", fn)
+events:Publish("Fear.Changed", ...)
+events:Wait("Fear.Changed", timeout?)
+events:GetSubscriberCount(name)
+events:IsDeclared(name)
+EventManager.IsValidName(name)
+events:Destroy()
+```
+
+## StateManager
+
+```lua
+local state = StateManager.new({ Phases = definition? })
+state:Get(key) state:Set(key, value) state:Update(key, fn)
+state:OnChanged(key, fn(new, old))       --> Connection
+state.Changed:Connect(fn(key, new, old))
+state:Snapshot()
+state:GetPhase() state:CanSetPhase(p) state:SetPhase(p) --> (ok, reason?)
+state.PhaseChanged:Connect(fn(new, old))
+StateManager.DEFAULT_PHASES
+```
+
+## Logger
+
+```lua
+local logger = Logger.new({ Level = "Info", Prefix = "HorrorKit", UseDefaultSink = true })
+local log = logger:Scope("Fear")
+log:Debug(fmt, ...) log:Info(...) log:Warn(...) log:Error(...)
+logger:SetLevel("Debug") logger:GetLevel() logger:IsEnabled("Debug")
+local remove = logger:AddSink(function(record) end) -- record: Level, Scope, Message, Time
+```
+
+## Utilities
+
+| Module | API |
+|---|---|
+| Signal | `new(onError?)`, `:Connect`, `:Once`, `:Fire`, `:Wait(timeout?)`, `:DisconnectAll`, `:GetListenerCount`, `:Destroy`; Connection `:Disconnect`, `.Connected` |
+| Trove | `new()`, `:Add(item)`, `:Remove(item)`, `:Count()`, `:Clean() -> errors`, `:Destroy()` |
+| Schema | `String`, `Number`, `Boolean`, `Any`, `Enum`, `Record`, `Map`, `Array`, `Validate(schema, value) -> (ok, errors)`; options `Optional`, `MinLength`, `MaxLength`, `Pattern`, `Enum`, `Min`, `Max`, `Integer`, `AllowExtra`, `Check` |
+| Semver | `Parse`, `Compare`, `Satisfies(version, range)`, `IsValidRange` |
+| StateMachine | `new({Initial, Transitions})`, `ValidateDefinition`, `:GetState`, `:CanTransition`, `:Transition`, `.Changed`, `:Destroy` |
+| TableUtil | `DeepCopy`, `DeepFreeze`, `DeepMerge`, `IsArray`, `GetPath`, `Keys`, `SortedKeys` |
+
+## Server only
+
+```lua
+ServerBoot.Run({
+	Profile = profile,                 -- required
+	ModulesContainer = folder?,        -- discovered with ModuleLoader
+	Modules = { def }?,                -- extra definitions
+	RuntimeParent = ReplicatedStorage?,
+	Logger = logger?, EncodeJson = fn?, BindToClose = fn?,
+}) --> { Kernel, Config, Report, LoadErrors, RuntimeFolder }
+
+RuntimePublisher.Publish(parent, config, ready, encodeJson) --> Folder
+```
+
+## Client
+
+```lua
+ClientBoot.Run({ ControllersContainer?, RuntimeParent?, Timeout?, Logger?, DecodeJson? })
+--> { Success, Error?, Kernel?, PublicConfig? }
+ClientBoot.PUBLIC_CONFIG_KEY  -- "HorrorKit.PublicConfig" in kernel.State
+```
+
+## Constants
+
+`FRAMEWORK_NAME`, `FRAMEWORK_VERSION`, `ModuleState`, `KernelState`,
+`FailurePolicy`, `LogLevel`, `Environment`, `GameMode`, `Difficulty`, `Tags`,
+`Runtime`, `KernelEvents`.

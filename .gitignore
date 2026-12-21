@@ -1,0 +1,5 @@
+sourcemap.json
+build/
+tools/Validation/globalTypes.d.luau
+*.rbxl
+*.rbxlx

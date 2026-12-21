@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Runs the HorrorKit test suite outside Roblox Studio.
+# Usage: tools/Scripts/test.sh [filter] [--verbose]
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+rojo sourcemap default.project.json -o sourcemap.json >/dev/null
+lune run tests/run.luau "$@"

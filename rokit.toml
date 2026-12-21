@@ -1,0 +1,8 @@
+# Toolchain pinned for HorrorKit development (install with `rokit install`).
+# These exact versions were used to build and test v0.1.0.
+[tools]
+rojo = "rojo-rbx/rojo@7.6.1"
+lune = "lune-org/lune@0.10.4"
+selene = "Kampfkarren/selene@0.29.0"
+stylua = "JohnnyMorganz/StyLua@2.7.0"
+luau-lsp = "JohnnyMorganz/luau-lsp@1.71.0"

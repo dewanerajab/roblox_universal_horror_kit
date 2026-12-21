@@ -1,0 +1,35 @@
+# Minimal Selene std for HorrorKit when the generated Roblox std is unavailable.
+# Declares the Roblox globals that HorrorKit source uses, on top of Luau.
+base: luau
+name: horrorkit
+globals:
+  game:
+    any: true
+  script:
+    any: true
+  workspace:
+    any: true
+  Instance:
+    any: true
+  task:
+    any: true
+  warn:
+    args:
+      - type: "..."
+  typeof:
+    args:
+      - type: any
+  table.freeze:
+    args:
+      - type: table
+  table.isfrozen:
+    args:
+      - type: table
+  table.clone:
+    args:
+      - type: table
+  math.clamp:
+    args:
+      - type: number
+      - type: number
+      - type: number
