@@ -66,6 +66,7 @@ local definitions: { [string]: TagDefinition } = {
 		HK_MaxDistance = Schema.Number({ Optional = true, Min = 1, Max = 100 }),
 		HK_HoldDuration = Schema.Number({ Optional = true, Min = 0, Max = 30 }),
 		HK_Cooldown = Schema.Number({ Optional = true, Min = 0, Max = 3600 }),
+		HK_Dialogue = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
 	}, "Something players interact with; HK_Action names the registered action."),
 	HidingSpot = define("HidingSpot", POSITIONED, {
 		HK_Capacity = Schema.Number({ Optional = true, Integer = true, Min = 1, Max = 16 }),
@@ -86,6 +87,18 @@ local definitions: { [string]: TagDefinition } = {
 		HK_Event = Schema.String({ MinLength = 1, MaxLength = 64 }),
 		HK_Once = Schema.Boolean({ Optional = true }),
 	}, "A volume that fires a scripted event when a player enters."),
+	Light = define(
+		"Light",
+		{ "BasePart", "Model", "Light" },
+		{},
+		"A light (or a part/model with lights) that horror events may flicker or switch off."
+	),
+	CameraPoint = define("CameraPoint", POSITIONED, {
+		HK_FieldOfView = Schema.Number({ Optional = true, Min = 1, Max = 120 }),
+	}, "A camera position for cutscenes (looks along the part's front)."),
+	EvidenceSpot = define("EvidenceSpot", POSITIONED, {
+		HK_Evidence = Schema.String({ MinLength = 1, MaxLength = 64 }),
+	}, "Where a type of evidence can be found when the hidden answer has it."),
 }
 
 -- Every Constants.Tags entry must have a definition (and vice versa).

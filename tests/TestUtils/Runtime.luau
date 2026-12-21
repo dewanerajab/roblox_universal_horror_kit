@@ -211,6 +211,9 @@ function Runtime:_createInstance(className)
 		humanoid.MaxHealth = 100
 		humanoid.WalkSpeed = 16
 		humanoid.MoveDirection = roblox.Vector3.new(0, 0, 0)
+		humanoid.JumpHeight = 7.2
+		humanoid.JumpPower = 50
+		humanoid.Jump = false
 		return humanoid
 	elseif className == "Sound" then
 		local sound
@@ -290,19 +293,34 @@ function Runtime:_createInstance(className)
 				return model._pivot or roblox.CFrame.new()
 			end,
 			PivotTo = function(_, cframe)
+				local old = model._pivot
 				model._pivot = cframe
-				local root = model:FindFirstChild("HumanoidRootPart")
-				if root then
-					root.Position = cframe.Position
-					root.CFrame = cframe
+				-- Parts keep their offset from the pivot; the root sits on it.
+				for _, descendant in model:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						if descendant.Name == "HumanoidRootPart" then
+							descendant.Position = cframe.Position
+							descendant.CFrame = cframe
+						else
+							local moved = cframe * old:Inverse() * descendant.CFrame
+							descendant.CFrame = moved
+							descendant.Position = moved.Position
+						end
+					end
 				end
 			end,
 		})
+		model._pivot = roblox.CFrame.new()
 		return model
 	elseif className == "Attachment" then
 		local attachment = FakeInstance.new("Attachment")
 		attachment.WorldPosition = roblox.Vector3.new(0, 0, 0)
 		return attachment
+	elseif className == "PointLight" or className == "SpotLight" then
+		local light = FakeInstance.new(className, className)
+		light.Enabled = true
+		light.Brightness = 1
+		return light
 	elseif className == "ProximityPrompt" then
 		local prompt = FakeInstance.new("ProximityPrompt")
 		prompt.Triggered = FakeInstance.makeSignal()
@@ -397,6 +415,38 @@ function Runtime:_installWorldServices()
 			end,
 		})
 	end
+	-- PathfindingService: straight 3-waypoint paths unless runtime.pathHandler(start, goal)
+	-- returns a list of positions (or nil for "no path").
+	self.pathsComputed = 0
+	self.services.PathfindingService = FakeInstance.new("PathfindingService", "PathfindingService", {
+		CreatePath = function(_, params)
+			local path =
+				{ Params = params, Status = roblox.Enum.PathStatus.NoPath, Blocked = FakeInstance.makeSignal() }
+			local waypoints = {}
+			function path.ComputeAsync(_, start, goal)
+				runtime.pathsComputed += 1
+				local points
+				if runtime.pathHandler then
+					points = runtime.pathHandler(start, goal)
+				else
+					points = { start, start:Lerp(goal, 0.5), goal }
+				end
+				waypoints = {}
+				if points then
+					for _, position in points do
+						table.insert(waypoints, { Position = position, Action = roblox.Enum.PathWaypointAction.Walk })
+					end
+					path.Status = roblox.Enum.PathStatus.Success
+				else
+					path.Status = roblox.Enum.PathStatus.NoPath
+				end
+			end
+			function path.GetWaypoints()
+				return waypoints
+			end
+			return path
+		end,
+	})
 	self.services.DataStoreService = FakeInstance.new("DataStoreService", "DataStoreService", {
 		GetDataStore = function(_, name)
 			return storeFor(name)
@@ -413,6 +463,9 @@ function Runtime:_installWorldServices()
 	}
 	FakeInstance.addMethods(self.workspace, workspaceMethods)
 	local camera = FakeInstance.new("Camera", "Camera")
+	camera.CameraType = roblox.Enum.CameraType.Custom
+	camera.CFrame = roblox.CFrame.new()
+	camera.FieldOfView = 70
 	camera.CameraSubject = nil
 	camera.Parent = self.workspace
 	self.workspace.CurrentCamera = camera

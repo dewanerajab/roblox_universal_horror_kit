@@ -29,6 +29,8 @@ local SUPERCLASSES = {
 	PlayerGui = { "BasePlayerGui" },
 	Workspace = { "Model", "PVInstance" },
 	RemoteEvent = { "BaseRemoteEvent" },
+	PointLight = { "Light" },
+	SpotLight = { "Light" },
 }
 
 -- Called as hook(instance, oldParent, newParent) whenever Parent changes.

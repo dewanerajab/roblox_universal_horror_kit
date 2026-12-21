@@ -26,4 +26,5 @@ return table.freeze({
 	Semver = require(script.Utilities.Semver),
 	StateMachine = require(script.Utilities.StateMachine),
 	TableUtil = require(script.Utilities.TableUtil),
+	Rng = require(script.Utilities.Rng),
 })

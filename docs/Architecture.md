@@ -18,7 +18,7 @@ game.
 └──────────────────────────────────────────────────────┘
         ▲ modules discovered by ModuleLoader
         │
-  Modules/Gameplay   Modules/Horror   Modules/Multiplayer   (your modules)
+  Modules/Gameplay  Modules/Horror  Modules/Multiplayer  Modules/Advanced  (yours)
 ```
 
 ## Layers
@@ -75,6 +75,9 @@ SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 | GameplayController | `client/Controllers/Gameplay/GameplayController.luau` | Client state and requests for gameplay modules |
 | Multiplayer (opt-in) | `server/Modules/Multiplayer/*.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator (Multiplayer.md) |
 | Multiplayer controllers | `client/Controllers/Multiplayer/*.luau` | Round/spectator state, requests, spectator camera |
+| Advanced (opt-in) | `server/Modules/Advanced/*.luau` | Procedural, AdvancedAI, DynamicEvents, Evidence, Dialogue, Cutscene (Advanced.md) |
+| Advanced controllers | `client/Controllers/Advanced/*.luau` | Dialogue, evidence journal, cutscene camera and subtitles |
+| Rng | `shared/Utilities/Rng.luau` | Deterministic seeded random (xorshift32) |
 
 Built-in services are ordinary Kernel modules with `EnabledByDefault = true`,
 so they follow the same lifecycle, dependency and failure rules as any module.

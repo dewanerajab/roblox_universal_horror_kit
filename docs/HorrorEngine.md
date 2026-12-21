@@ -114,8 +114,10 @@ position for `SearchTime`, then patrols again. Events `AI.TargetSpotted`
 (adds `FearOnSpotted` Fear), `AI.TargetLost`, `AI.Attack`. Damage is not
 applied by AI; the Combat module (Phase 4) subscribes to `AI.Attack`.
 
-Movement uses `Humanoid:MoveTo` directly, without PathfindingService.
-Pathfinding around obstacles is planned for Advanced AI (Phase 6).
+Movement uses `Humanoid:MoveTo` in a straight line by default.
+`AI.SetMover(fn?)` (Phase 6) installs a movement hook: `fn(entity, position,
+speed?)` returns true when it handled the move. The AdvancedAI module uses
+it for PathfindingService paths (Advanced.md).
 
 ## Event Director
 

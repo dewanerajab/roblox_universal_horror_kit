@@ -33,12 +33,15 @@ re-validated.
 | `HK_EntitySpawn` | BasePart, Model, Attachment | EntitySpawn | `HK_EntityType` string? |
 | `HK_PathNode` | BasePart, Model, Attachment | PathNode | `HK_Order` integer?, `HK_Next` string? (comma-separated HK_Id list) |
 | `HK_Exit` | BasePart, Model, Attachment | Exit | `HK_Locked` boolean? |
-| `HK_Interactable` | BasePart, Model, Attachment | Interactable | **`HK_Action` string (required)**, `HK_Prompt` string?, `HK_MaxDistance` 1–100?, `HK_HoldDuration` 0–30?, `HK_Cooldown` 0–3600? |
+| `HK_Interactable` | BasePart, Model, Attachment | Interactable | **`HK_Action` string (required)**, `HK_Prompt` string?, `HK_MaxDistance` 1–100?, `HK_HoldDuration` 0–30?, `HK_Cooldown` 0–3600?, `HK_Dialogue` string? |
 | `HK_HidingSpot` | BasePart, Model, Attachment | HidingSpot | `HK_Capacity` integer 1–16? |
 | `HK_Objective` | any Instance | Objective | `HK_ObjectiveId` string? |
 | `HK_Puzzle` | Model, Folder, BasePart | Puzzle | `HK_PuzzleId` string?, `HK_Step` string? |
 | `HK_ItemSpawn` | BasePart, Model, Attachment | ItemSpawn | `HK_ItemId` string?, `HK_Chance` 0–1?, `HK_Count` integer 1–999? |
 | `HK_EventTrigger` | BasePart | EventTrigger | **`HK_Event` string (required)**, `HK_Once` boolean? |
+| `HK_Light` | BasePart, Model, Light | Light | — (lights inside are flickered/switched by DynamicEvents) |
+| `HK_CameraPoint` | BasePart, Model, Attachment | CameraPoint | `HK_FieldOfView` 1–120? |
+| `HK_EvidenceSpot` | BasePart, Model, Attachment | EvidenceSpot | **`HK_Evidence` string (required)** |
 
 ## Common attributes (every tag)
 

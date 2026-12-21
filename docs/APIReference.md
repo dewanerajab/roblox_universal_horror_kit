@@ -1,4 +1,4 @@
-# API Reference (v0.5.0)
+# API Reference (v0.6.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -201,6 +201,26 @@ Client controllers (`client/Controllers/Horror`): HorrorStateController
 (writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
 JumpscareController (`SetPresenter(fn(id, definition))`, client event
 `Jumpscare.Play`), AudioController (client event `Audio.Play`).
+
+## Advanced (server, opt-in modules)
+
+Full settings and behaviour: Advanced.md.
+
+| Module | Methods |
+|---|---|
+| Procedural | `Generate(seed?) -> (ok, layout \| reason)`, `GenerateLayout(seed)`, `Clear()`, `GetLayout()`, `GetRoomAt(x, z)`, `GetFolder()` |
+| AdvancedAI | `GetPath(entity) -> { Waypoints, Index, Goal }?`, `InvalidatePath(entity)`; behaviours `Hunter`, `Wanderer` |
+| DynamicEvents | `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`, `RestoreLights()`, `IsOutage()`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)` |
+| Evidence | `Investigate(player, spot)`, `Collect(player, type)`, `Guess(player, kind)`, `RuleOut(type, bool)`, `GetJournal()`, `GetPossibleKinds()`, `GetAnswer()`, `SetAnswer(kind)`, `NewCase(kind?)` |
+| Dialogue | `Begin(player, id, source?)`, `Choose(player, index)`, `End(player, reason?)`, `GetActive(player)`, `SetFlag`, `GetFlag`, `RegisterCondition(name, fn)`, `RegisterAction(name, fn)` |
+| Cutscene | `Play(id, players?)`, `Stop(id, reason?)`, `Skip(player)`, `IsWatching(player)`, `Tick(dt)` |
+
+AI (Phase 6 addition): `SetMover(fn?)`, where `fn(entity, position, speed?) -> handled`.
+Shared: `HorrorKit.Rng.new(seed)` (`NextUInt`, `NextNumber`, `NextInteger`, `Pick`, `Shuffle`, `Weighted`).
+
+Client: DialogueController (`Choose`, `Close`; State `Dialogue.Current`),
+EvidenceController (`Guess`, `RuleOut`; State `Evidence.Journal`),
+CutsceneController (`Skip`, `Tick`; State `Cutscene.Playing`, `Cutscene.Subtitle`).
 
 ## Client
 

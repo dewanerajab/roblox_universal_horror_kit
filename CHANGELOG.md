@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.6.0 — 2026-12-21
+
+Phase 6 (advanced systems).
+
+### Added
+- Opt-in advanced modules in `server/Modules/Advanced`: Procedural (grid
+  level generation from room templates, seeded), AdvancedAI
+  (PathfindingService movement, Hunter and Wanderer behaviours),
+  DynamicEvents (LightsFlicker, PowerOutage, DistantSound, Whisper, Ambush
+  for EventDirector), Evidence (investigation journal, rule out, guesses),
+  Dialogue (server-run branching dialogue, conditions, actions), Cutscene
+  (server timeline, camera points, subtitles, skip).
+- Client DialogueController, EvidenceController, CutsceneController.
+- `Rng` utility (deterministic seeded random), exported as `HorrorKit.Rng`.
+- AI: `SetMover(fn?)` movement hook.
+- MapTags: HK_Light, HK_CameraPoint, HK_EvidenceSpot; optional
+  `HK_Dialogue` on HK_Interactable.
+- docs/Advanced.md. Test harness: PathfindingService fake, lights, Camera,
+  Model pivots that move their parts, Humanoid jump properties; 20 new tests
+  (205 total).
+
+### Changed
+- Framework version 0.6.0; DefaultProfile targets `^0.6.0`.
+
 ## 0.5.0 — 2026-12-21
 
 Phase 5 (multiplayer).

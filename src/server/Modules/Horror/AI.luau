@@ -13,7 +13,7 @@
 		ai:FindTarget(entity, range, requireSight)  -- nearest valid player, or nil
 		ai:CanSee(entity, player)                   -- line of sight + visibility filters
 		ai:AddVisibilityFilter(fn(entity, player) -> boolean)  -- e.g. Stealth hiding
-		ai:MoveTo(entity, position, speed?)
+		ai:MoveTo(entity, position, speed?)          -- straight line, or the mover set by AdvancedAI
 
 	Built-in "Stalker" (entity type settings, all optional):
 		DetectionRange 60, RequireLineOfSight true, AttackRange 5,
@@ -58,6 +58,7 @@ local filters: { (entity: any, player: Player) -> boolean } = {}
 local updateInterval = 0.2
 local autoTick = true
 local fearOnSpotted = 15
+local mover: ((entity: any, position: Vector3, speed: number?) -> boolean)? = nil
 
 local AI = {
 	Name = "AI",
@@ -172,7 +173,20 @@ function AI.DistanceTo(_self: any, entity: any, position: Vector3): number
 	return if root then (position - root.Position).Magnitude else math.huge
 end
 
+--[[
+	Replaces how entities move (AdvancedAI uses PathfindingService). The mover
+	returns true when it handled the move; otherwise MoveTo walks straight.
+	Pass nil to restore straight-line movement.
+]]
+function AI.SetMover(_self: any, newMover: ((entity: any, position: Vector3, speed: number?) -> boolean)?)
+	assert(newMover == nil or mover == nil, "A mover is already set")
+	mover = newMover
+end
+
 function AI.MoveTo(_self: any, entity: any, position: Vector3, speed: number?)
+	if mover and mover(entity, position, speed) then
+		return
+	end
 	local humanoid = entity.Model:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
 		return
@@ -404,6 +418,7 @@ function AI.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	behaviors = { Stalker = Stalker }
 	brains = {}
 	filters = {}
+	mover = nil
 	updateInterval = moduleContext.Settings.UpdateInterval or 0.2
 	autoTick = moduleContext.Settings.AutoTick ~= false
 	fearOnSpotted = moduleContext.Settings.FearOnSpotted or 15

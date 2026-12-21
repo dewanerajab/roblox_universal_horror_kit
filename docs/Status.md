@@ -1,6 +1,6 @@
-# Project Status — v0.5.0 (Phases 0–5)
+# Project Status — v0.6.0 (Phases 0–6)
 
-Last verified: 2026-12-21 (v0.5.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v0.6.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -13,7 +13,20 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 3 Horror engine | Done (tested outside Studio) |
 | 4 Gameplay systems | Done (tested outside Studio) |
 | 5 Multiplayer | Done (tested outside Studio, one process) |
-| 6–8 | Not started |
+| 6 Advanced systems | Done (tested outside Studio, simulated services) |
+| 7–8 | Not started |
+
+## Implemented in Phase 6
+
+Procedural (grid level generation from room templates), AdvancedAI
+(PathfindingService movement, Hunter and Wanderer behaviours),
+DynamicEvents (light flicker, power outage, distant sound, whisper, ambush
+for EventDirector), Evidence (investigation journal and guesses),
+Dialogue (server-run branching dialogue with conditions and actions),
+Cutscene (server timeline, client camera and subtitles); Dialogue,
+Evidence and Cutscene client controllers; `Rng` utility; `AI.SetMover`;
+map tags HK_Light, HK_CameraPoint, HK_EvidenceSpot and `HK_Dialogue`.
+See Advanced.md.
 
 ## Implemented in Phase 5
 
@@ -80,7 +93,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay and Phase 5 multiplayer modules boot with them) / PENDING (Phase 6+ modules) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay, Phase 5 multiplayer and Phase 6 advanced modules boot with them) / PENDING (Phase 7 presets) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec, Advanced.spec |
 
 Phase 2 specific:
 
@@ -128,7 +141,20 @@ Phase 5 specific (Multiplayer.spec, several simulated players in one process):
 | Asymmetric: re-apply after respawn | Implemented, NOT TESTED |
 | Spectator: only during rounds, teammate targets, client camera follow and cycle, cleared at round end | PASS / PENDING (real camera) |
 
-Totals: 185 tests, 185 PASS, 0 FAIL.
+Phase 6 specific (Advanced.spec, simulated in one process):
+
+| Area | Status |
+|---|---|
+| Procedural: same seed gives the same layout, every room reachable, Min/Max rooms, Start/End room, template Max, rotation, walls/doors opened, attributes, tagged parts tracked, config and template errors | PASS (fake models and pivots) / PENDING (real room geometry and seams) |
+| Procedural: RegenerateEachRound | Implemented, NOT TESTED |
+| AdvancedAI: follows waypoints, recomputes when the goal moves, straight fallback when no path, per-type Pathfinding = false | PASS (fake PathfindingService) / PENDING (real navmesh, Costs, jumping, Blocked) |
+| AdvancedAI: Hunter target scoring and node search, Wanderer stare, Fear and vanish | PASS (scripted sight) |
+| DynamicEvents: flicker and restore, outage with Atmosphere preset, whisper (Audio + Sanity), distant sound anchor, ambush spawn near the player, unknown built-in rejected | PASS / PENDING (light look in a real place) |
+| Evidence: hidden answer, investigate spots, journal narrowing, rule out, wrong/right guesses, fail after last guess, answer only revealed when closed, new case per session | PASS |
+| Dialogue: conditions, actions (items, flags, objectives), continue/choices, client controller, ends when the player walks away, broken links and unknown names at Start | PASS / PENDING (real UI) |
+| Cutscene: server timeline, camera points, client camera tween and subtitles, freeze and restore, skip with remaining events, missing camera refused | PASS (fake Camera/TweenService) / PENDING (real camera look) |
+
+Totals: 205 tests, 205 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -156,6 +182,11 @@ These cannot run outside Studio and have not been run:
 12. Multiplayer with several real clients: round timing, roles, Ready UI,
     downed/revive feel, monster rig swap (setting Player.Character), the
     spectator camera, CharacterAutoLoads off.
+13. Advanced systems in a real place: PathfindingService on real geometry
+    (Costs, jumps, blocked paths), procedural rooms built from real
+    templates (seams, walls/doors, streaming), light flicker and power
+    outage look, cutscene camera and subtitles on a real client, dialogue
+    and evidence UI bound to the controllers' State.
 
 ## Known issues / limitations
 
@@ -173,8 +204,15 @@ These cannot run outside Studio and have not been run:
   the character snapping back, a `task.defer` may be needed (pending test 7).
 - `HK_Next` on path nodes is stored but not interpreted; Stalker patrols
   nodes in `HK_Order` order.
-- AI moves with `Humanoid:MoveTo` in straight lines (no PathfindingService);
-  entities can get stuck on obstacles. Pathfinding is planned for Phase 6.
+- Without AdvancedAI, AI moves with `Humanoid:MoveTo` in straight lines and
+  can get stuck on obstacles. With AdvancedAI, `ComputeAsync` yields, so many
+  entities recomputing at once update one after another (not measured).
+- Procedural places whole rooms on a fixed grid (one room per cell); no
+  multi-cell rooms, corridors between cells or vertical levels.
+- DynamicEvents restores lights to the values saved when they were first
+  changed; lights changed by other code during an outage are overwritten.
+- Cutscene and Dialogue controllers do not draw UI; games bind their own GUI
+  to the client State keys.
 - Combat damages players by setting `Humanoid.Health` directly (ForceFields
   are not respected). Weapons are checked by distance only, not line of sight.
 - Stealth does not move the character into the hiding spot; the game does

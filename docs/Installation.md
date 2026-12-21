@@ -30,7 +30,7 @@ HorrorKit/
 │   │   ├── init.luau         public API entry point
 │   │   ├── Core/             Kernel, ModuleRegistry, ModuleLoader, DependencyResolver,
 │   │   │                     ConfigManager, EventManager, StateManager, Logger
-│   │   ├── Utilities/        Signal, Trove, Schema, Semver, StateMachine, TableUtil, RateLimiter
+│   │   ├── Utilities/        Signal, Trove, Schema, Semver, StateMachine, TableUtil, RateLimiter, Rng
 │   │   ├── Types/            CoreTypes
 │   │   ├── Constants/        Constants
 │   │   └── Config/           FrameworkDefaults, GameProfileSchema, MapTags
@@ -42,7 +42,8 @@ HorrorKit/
 │   │   │                     Audio, Atmosphere, Entities, AI, EventDirector), Gameplay/ (Combat,
 │   │   │                     Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth,
 │   │   │                     Progression), Multiplayer/ (Roles, PlayerSync, Rounds, Coop,
-│   │   │                     Asymmetric, Spectator)
+│   │   │                     Asymmetric, Spectator), Advanced/ (Procedural, AdvancedAI,
+│   │   │                     DynamicEvents, Evidence, Dialogue, Cutscene)
 │   │   ├── Adapters/         TagMapAdapter
 │   │   └── Profiles/         ActiveProfile, DefaultProfile
 │   ├── client/               → StarterPlayer.StarterPlayerScripts.HorrorKitClient
@@ -51,7 +52,8 @@ HorrorKit/
 │   │   ├── Core/             RemoteClient
 │   │   ├── Controllers/      Horror/ (HorrorStateController, JumpscareController, AudioController),
 │   │   │                     Gameplay/ (GameplayController), Multiplayer/ (MultiplayerController,
-│   │   │                     SpectatorController)
+│   │   │                     SpectatorController), Advanced/ (DialogueController,
+│   │   │                     EvidenceController, CutsceneController)
 │   │   └── UI/
 │   └── assets/
 ├── tests/                    Lune test runner, unit + integration specs
@@ -87,7 +89,7 @@ containers listed above.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 0.5.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 0.6.0 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

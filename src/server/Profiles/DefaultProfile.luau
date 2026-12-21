@@ -12,7 +12,7 @@
 return {
 	Name = "HorrorKit Default",
 	Version = "0.1.0",
-	FrameworkVersion = "^0.5.0",
+	FrameworkVersion = "^0.6.0",
 
 	GameMode = "SinglePlayer",
 	FailurePolicy = "Isolate",
