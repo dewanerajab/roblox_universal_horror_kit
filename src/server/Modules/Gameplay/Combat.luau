@@ -34,6 +34,9 @@
 		combat:UseWeapon(player, weaponId, targetInstance?) --> (ok, reason?)
 	Reasons: Dead, Invulnerable, NoHealth, UnknownWeapon, NoItem, Cooldown,
 	         NoTarget, OutOfRange, FriendlyFire, NotTracked, NoCharacter
+	Players on enemy teams (Roles module) can hit each other without FriendlyFire.
+	combat:SetLethalHandler(fn(player, source) -> handled) lets Coop down
+	players instead of killing them; combat:Kill(player, source?) always kills.
 	Events: Combat.Damaged(target, amount, source), Combat.Healed(player, amount),
 	        Combat.PlayerDied(player, source), Combat.EntityKilled(entity, source),
 	        Combat.WeaponUsed(player, weaponId, target?)
@@ -62,6 +65,7 @@ local lastHit: { [any]: number } = {}
 local lastUse: { [Player]: { [string]: number } } = {}
 local dead: { [Player]: boolean } = {}
 local clock: () -> number = os.clock
+local lethalHandler: ((player: Player, source: any) -> boolean)? = nil
 local settings = {
 	DefaultEntityDamage = 20,
 	InvulnerabilityTime = 0.5,
@@ -72,7 +76,7 @@ local settings = {
 local Combat = {
 	Name = "Combat",
 	Dependencies = { "PlayerManager", "RemoteManager" },
-	OptionalDependencies = { "Entities", "AI", "Inventory" },
+	OptionalDependencies = { "Entities", "AI", "Inventory", "Roles" },
 	SettingsSchema = Schema.Record({
 		DefaultEntityDamage = Schema.Number({ Optional = true, Min = 0, Max = 100000 }),
 		InvulnerabilityTime = Schema.Number({ Optional = true, Min = 0, Max = 60 }),
@@ -153,12 +157,40 @@ local function damagePlayer(player: Player, amount: number, source: any): (boole
 	if humanoid.Health <= 0 or dead[player] then
 		return false, "Dead"
 	end
+	local lethal = humanoid.Health - amount <= 0
+	if lethal and lethalHandler and lethalHandler(player, source) then
+		-- e.g. Coop downs the player instead; the handler set their health.
+		moduleContext.Events:Publish("Combat.Damaged", player, amount, source)
+		return true
+	end
 	humanoid.Health = math.max(0, humanoid.Health - amount)
 	moduleContext.Events:Publish("Combat.Damaged", player, amount, source)
 	if humanoid.Health <= 0 then
 		dead[player] = true
 		moduleContext.Events:Publish("Combat.PlayerDied", player, source)
 	end
+	return true
+end
+
+--[[
+	Lets one module intercept lethal damage to players (Coop uses it for
+	downed states). The handler returns true if it handled the hit; the
+	player is then not killed. Pass nil to remove it.
+]]
+function Combat.SetLethalHandler(_self: any, handler: ((player: Player, source: any) -> boolean)?)
+	assert(handler == nil or lethalHandler == nil, "A lethal handler is already set")
+	lethalHandler = handler
+end
+
+-- Kills a player now, bypassing the lethal handler and invulnerability.
+function Combat.Kill(_self: any, player: Player, source: any?): boolean
+	local humanoid = humanoidOf(player)
+	if not humanoid or humanoid.Health <= 0 or dead[player] then
+		return false
+	end
+	humanoid.Health = 0
+	dead[player] = true
+	ctx().Events:Publish("Combat.PlayerDied", player, source)
 	return true
 end
 
@@ -283,7 +315,10 @@ function Combat.UseWeapon(_self: any, player: Player, weaponId: string, targetIn
 	end
 	if target ~= nil then
 		if isPlayer(target) and not settings.FriendlyFire then
-			return false, "FriendlyFire"
+			local roles = if moduleContext.HasModule("Roles") then moduleContext.GetModule("Roles") else nil
+			if not roles or not roles:AreEnemies(player, target) then
+				return false, "FriendlyFire"
+			end
 		end
 		if target == player then
 			return false, "NoTarget"
@@ -334,6 +369,7 @@ function Combat.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	lastHit = {}
 	lastUse = {}
 	dead = {}
+	lethalHandler = nil
 
 	local remotes = moduleContext.GetModule("RemoteManager")
 	remotes:DeclareEvent("Combat.UseWeapon", {

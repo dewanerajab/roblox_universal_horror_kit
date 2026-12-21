@@ -41,7 +41,9 @@ despawned (`DespawnKilledEntities`).
 Weapons are data (`Damage`, `Stun`, `Range`, `Cooldown`, `Item`,
 `ConsumeItem`). `UseWeapon(player, id, target?)` checks: alive, known weapon,
 owns the item (when Inventory is on), cooldown, real target, range, and no
-player targets unless `FriendlyFire`.
+player targets unless `FriendlyFire` or the target is on an enemy team
+(Roles, Phase 5). `SetLethalHandler` (used by Coop) and `Kill` were added in
+Phase 5.
 
 ## Survival: Stamina and Flashlight
 

@@ -412,6 +412,10 @@ function Runtime:_installWorldServices()
 		end,
 	}
 	FakeInstance.addMethods(self.workspace, workspaceMethods)
+	local camera = FakeInstance.new("Camera", "Camera")
+	camera.CameraSubject = nil
+	camera.Parent = self.workspace
+	self.workspace.CurrentCamera = camera
 end
 
 function Runtime:_installPlayers()

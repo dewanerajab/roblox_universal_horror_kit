@@ -1,4 +1,4 @@
-# API Reference (v0.4.0)
+# API Reference (v0.5.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -163,7 +163,7 @@ Full settings and behaviour: Gameplay.md.
 
 | Module | Methods |
 |---|---|
-| Combat | `Damage(target, amount, source?) -> (ok, reason?)`, `Heal(player, amount)`, `GetHealth(target)`, `IsDead(player)`, `Stun(entity, seconds)`, `UseWeapon(player, id, target?) -> (ok, reason?)`, `SetClock(fn)` |
+| Combat | `SetLethalHandler(fn?)`, `Kill(player, source?)`, `Damage(target, amount, source?) -> (ok, reason?)`, `Heal(player, amount)`, `GetHealth(target)`, `IsDead(player)`, `Stun(entity, seconds)`, `UseWeapon(player, id, target?) -> (ok, reason?)`, `SetClock(fn)` |
 | Stamina | meter methods, `SetSprinting(player, bool)`, `IsSprinting(player)`, `IsExhausted(player)` |
 | Flashlight | meter methods, `SetOn(player, bool) -> (ok, reason?)`, `IsOn(player)`, `Recharge(player, amount)` |
 | Inventory | `Give(player, id, count?) -> (ok, reason?)`, `Remove(player, id, count?)`, `Has`, `Count`, `GetItems`, `CanFit`, `Clear`, `RegisterUse(id, fn)`, `Use(player, id) -> (ok, reason?)`, `GetDefinition(id)`, `SetRandom(fn)` |
@@ -171,6 +171,23 @@ Full settings and behaviour: Gameplay.md.
 | Puzzle | `Submit(player, id, input) -> (solved, result)`, `Solve(id, player?)`, `Reset(id)`, `IsSolved(id)`, `GetProgress(id)`, `RegisterType(name, fn)`, `SetClock(fn)` |
 | Stealth | `Hide(player, spot) -> (ok, reason?)`, `Unhide(player, reason?)`, `IsHidden(player)`, `GetSpot(player)`, `GetOccupants(spot)`, `MakeNoise(position, radius, source?) -> number`, `Check()` |
 | Progression | `AddXP(player, amount, reason?) -> (ok, levelsGained \| reason)`, `GetLevel`, `GetXP`, `XPToNext(level)`, `GetData`, `IsLoaded`, `HasUnlock`, `Unlock`, `IncrementStat`, `GetStat`, `Save(player, release?)`, `SetStore(store)` |
+
+## Multiplayer (server, opt-in modules)
+
+Full settings and behaviour: Multiplayer.md.
+
+| Module | Methods |
+|---|---|
+| Roles | `Assign(player, role) -> (ok, reason?)`, `GetRole`, `GetTeam`, `GetPlayers(role)`, `GetTeamPlayers(team)`, `AreEnemies(a, b)`, `AutoAssign(players?)`, `HasRole`, `GetRoleConfig`, `SetRandom(fn)` |
+| PlayerSync | `Set(player, key, value) -> (ok, reason?)`, `Get(player, key)`, `GetAll(key)`, `AllEqual(key, value, players?)` |
+| Rounds | `GetState()`, `ForceStart()`, `EndRound(winner?, reason?)`, `AddCondition(fn) -> remove`, `Tick(dt)` |
+| Coop | `IsDowned`, `Down(player, source?)`, `StartRevive(reviver, target) -> (ok, reason?)`, `CancelRevive(target, reason?)`, `Revive(target, reviver?)`, `GetDowns`, `Tick(dt)` |
+| Asymmetric | `Attack(player, target) -> (ok, reason?)`, `IsPlayable(player)`, `GetRoleSettings(player)`, `SetClock(fn)` |
+| Spectator | `Add(player)`, `Remove(player)`, `IsSpectating`, `GetSpectators()`, `GetTargets(player)`, `Clear()` |
+
+Client: MultiplayerController (`SetSync`, `Revive`, `CancelRevive`,
+`MonsterAttack`; State `Round.State`, `Spectator.State`) and
+SpectatorController (`Next`, `Previous`, `GetTarget`).
 
 Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`,
 `SubmitPuzzle`, `UseWeapon`; State `Inventory.Items`, `Objectives.List`,

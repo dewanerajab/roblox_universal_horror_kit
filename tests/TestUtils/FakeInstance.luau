@@ -325,6 +325,7 @@ local metatable = {}
 
 -- Properties that are nil by default in Roblox (reading them must not error).
 local NILABLE_PROPS = {
+	CameraSubject = true,
 	Character = true,
 	LocalPlayer = true,
 	OnServerInvoke = true,

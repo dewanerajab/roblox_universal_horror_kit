@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.0 — 2026-12-21
+
+Phase 5 (multiplayer).
+
+### Added
+- Opt-in multiplayer modules in `server/Modules/Multiplayer`: Roles (roles,
+  teams, auto-assign), PlayerSync (public per-player values, Ready), Rounds
+  (round loop, win conditions), Coop (downed, revive, bleed out, team
+  wipe), Asymmetric (players as monsters, rigs, server-checked attacks),
+  Spectator (server-chosen targets).
+- Client MultiplayerController and SpectatorController.
+- Combat: `SetLethalHandler`, `Kill`; enemy teams (Roles) can hit each
+  other with weapons.
+- docs/Multiplayer.md. Test harness: workspace.CurrentCamera; 15 new tests
+  (185 total).
+
+### Changed
+- Framework version 0.5.0; DefaultProfile targets `^0.5.0`.
+
 ## 0.4.0 — 2026-12-21
 
 Phase 4 (gameplay systems).

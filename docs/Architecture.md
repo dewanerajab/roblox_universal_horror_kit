@@ -73,6 +73,8 @@ SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 | Horror controllers | `client/Controllers/Horror/*.luau` | Client presentation of meters, jumpscares, per-player sounds |
 | Gameplay (opt-in) | `server/Modules/Gameplay/*.luau` | Combat, Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth, Progression (Gameplay.md) |
 | GameplayController | `client/Controllers/Gameplay/GameplayController.luau` | Client state and requests for gameplay modules |
+| Multiplayer (opt-in) | `server/Modules/Multiplayer/*.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator (Multiplayer.md) |
+| Multiplayer controllers | `client/Controllers/Multiplayer/*.luau` | Round/spectator state, requests, spectator camera |
 
 Built-in services are ordinary Kernel modules with `EnabledByDefault = true`,
 so they follow the same lifecycle, dependency and failure rules as any module.

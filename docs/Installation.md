@@ -41,7 +41,8 @@ HorrorKit/
 │   │   ├── Modules/          Foundation/ (Spawn, Interaction), Horror/ (Fear, Sanity, Jumpscare,
 │   │   │                     Audio, Atmosphere, Entities, AI, EventDirector), Gameplay/ (Combat,
 │   │   │                     Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth,
-│   │   │                     Progression), Multiplayer/
+│   │   │                     Progression), Multiplayer/ (Roles, PlayerSync, Rounds, Coop,
+│   │   │                     Asymmetric, Spectator)
 │   │   ├── Adapters/         TagMapAdapter
 │   │   └── Profiles/         ActiveProfile, DefaultProfile
 │   ├── client/               → StarterPlayer.StarterPlayerScripts.HorrorKitClient
@@ -49,7 +50,8 @@ HorrorKit/
 │   │   ├── ClientBoot.luau
 │   │   ├── Core/             RemoteClient
 │   │   ├── Controllers/      Horror/ (HorrorStateController, JumpscareController, AudioController),
-│   │   │                     Gameplay/ (GameplayController)
+│   │   │                     Gameplay/ (GameplayController), Multiplayer/ (MultiplayerController,
+│   │   │                     SpectatorController)
 │   │   └── UI/
 │   └── assets/
 ├── tests/                    Lune test runner, unit + integration specs
@@ -85,7 +87,7 @@ containers listed above.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 0.4.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 0.5.0 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

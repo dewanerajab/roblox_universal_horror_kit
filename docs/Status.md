@@ -1,6 +1,6 @@
-# Project Status — v0.4.0 (Phases 0–4)
+# Project Status — v0.5.0 (Phases 0–5)
 
-Last verified: 2026-12-21 (v0.4.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v0.5.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -12,7 +12,17 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 2 World & player foundation | Done (tested outside Studio) |
 | 3 Horror engine | Done (tested outside Studio) |
 | 4 Gameplay systems | Done (tested outside Studio) |
-| 5–8 | Not started |
+| 5 Multiplayer | Done (tested outside Studio, one process) |
+| 6–8 | Not started |
+
+## Implemented in Phase 5
+
+Roles (roles and teams), PlayerSync (public per-player values, Ready),
+Rounds (round loop and win conditions), Coop (downed, revive, bleed out,
+team wipe), Asymmetric (players as monsters, character rigs, server-checked
+attacks), Spectator (server-chosen targets, client camera);
+MultiplayerController and SpectatorController; Combat lethal handler,
+`Kill`, enemy teams. See Multiplayer.md.
 
 ## Implemented in Phase 4
 
@@ -70,7 +80,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) and Phase 4 gameplay modules boot with them) / PENDING (Phase 5+ modules) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay and Phase 5 multiplayer modules boot with them) / PENDING (Phase 6+ modules) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec |
 
 Phase 2 specific:
 
@@ -105,7 +115,20 @@ Phase 4 specific (Gameplay.spec, simulated in one process):
 | Stealth: hidden players skipped by AI, capacity, reveal on moving away, "Seen" while chased, Interaction toggle, noise alerts | PASS / PENDING (character placement inside spots) |
 | Progression: XP curve, unlocks, max level, stats, client data, DataStore save/load, session lock across servers, stale lock takeover, migration, retries, save on shutdown | PASS (fake DataStore) / PENDING (real DataStore limits, throttling, BindToClose timing) |
 
-Totals: 170 tests, 170 PASS, 0 FAIL.
+Phase 5 specific (Multiplayer.spec, several simulated players in one process):
+
+| Area | Status |
+|---|---|
+| Roles: default role, attributes, Max, Min fill with seeded random, enemies, Combat enemy hits, boot validation | PASS |
+| PlayerSync: defaults, client-writable checks, server-only keys, bad values, AllEqual | PASS |
+| Rounds: waiting/intermission/playing/results loop, session per round, role assignment and reset, time up, RequireReady and reset, no-survivor win, MaxRounds, custom conditions, objectives win, client state | PASS |
+| Coop: down instead of death, revive over time via remote, cancel when too far, enemy/self refused, bleed out, finishing downed, team wipe, MaxDowns | PASS |
+| Coop: AI ignores downed players | Implemented, NOT TESTED (same filter mechanism as Stealth, which is tested) |
+| Asymmetric: role stats, rig swap, server-checked attacks via remote, cooldown, range, not playable, AI ignores player monsters | PASS / PENDING (real character swap and animations) |
+| Asymmetric: re-apply after respawn | Implemented, NOT TESTED |
+| Spectator: only during rounds, teammate targets, client camera follow and cycle, cleared at round end | PASS / PENDING (real camera) |
+
+Totals: 185 tests, 185 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -130,6 +153,9 @@ These cannot run outside Studio and have not been run:
     hiding with real ProximityPrompts, weapons against real monsters,
     Progression with real DataStores (Studio API access enabled), two
     servers for the session lock, shutdown saves.
+12. Multiplayer with several real clients: round timing, roles, Ready UI,
+    downed/revive feel, monster rig swap (setting Player.Character), the
+    spectator camera, CharacterAutoLoads off.
 
 ## Known issues / limitations
 
@@ -155,8 +181,11 @@ These cannot run outside Studio and have not been run:
   that (listen to `Stealth.Hidden`).
 - Progression has no DataStore budget checks or request queue; heavy use
   with many players may hit Roblox limits (pending Studio test 11).
-- Objectives are shared by the whole server (no per-player or per-team
-  objectives yet; teams are Phase 5).
+- Objectives are shared by the whole server (no per-team objectives).
+- Rounds do not spawn or teleport characters at round start; use Spawn or
+  `Round.Started` in the game.
+- Asymmetric swaps the character by setting `Player.Character`; animations,
+  camera and controls for custom rigs are up to the game (pending test 12).
 - The first `Fear.Update`/`Sanity.Update` is sent when the player joins.
   Roblox queues remote events until the client connects a listener, so this
   should arrive; the simulated test cannot show it (pending Studio test 10).
