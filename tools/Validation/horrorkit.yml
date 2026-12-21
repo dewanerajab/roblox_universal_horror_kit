@@ -37,3 +37,13 @@ globals:
     any: true
   CFrame:
     any: true
+  Color3:
+    any: true
+  Enum:
+    any: true
+  TweenInfo:
+    any: true
+  RaycastParams:
+    any: true
+  UDim2:
+    any: true

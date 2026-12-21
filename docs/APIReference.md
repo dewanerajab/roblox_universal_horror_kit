@@ -1,4 +1,4 @@
-# API Reference (v0.2.0)
+# API Reference (v0.3.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -140,6 +140,30 @@ ServerBoot.Run({
 
 RuntimePublisher.Publish(parent, config, ready, encodeJson) --> Folder
 ```
+
+## Horror engine (server, opt-in modules)
+
+Full settings and behaviour: HorrorEngine.md. Methods are called on the module
+returned by `context.GetModule(name)`.
+
+| Module | Methods |
+|---|---|
+| Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
+| Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
+| Audio | `Has(key)`, `PlayAt(key, instance \| Vector3) -> Sound?`, `PlayFor(player, key) -> boolean`, `PlayGlobal(key) -> Sound?`, `SetAmbient(key?) -> boolean`, `GetAmbient()` |
+| Atmosphere | `SetPreset(name, transition?) -> (ok, reason?)`, `GetPreset()`, `HasPreset(name)` |
+| Entities | `Spawn(type, at?) -> (Entity?, reason?)`, `Despawn(entity)`, `DespawnAll(type?) -> number`, `Get(id)`, `GetByModel(model)`, `GetAll(type?)`, `SetState(entity, state) -> (ok, reason?)`, `ValidateTemplates() -> {string}` |
+| AI | `RegisterBehavior(name, {Update, Start?})`, `GetBrain(entity)`, `GetRoot(entity)`, `CanSee(entity, player)`, `FindTarget(entity, range, requireSight?)`, `DistanceTo(entity, position)`, `MoveTo(entity, position, speed?)`, `AddVisibilityFilter(fn) -> remove`, `Tick(dt)` |
+| EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
+
+Reusable server classes: `PlayerMeter.new(options)` (Track, Untrack,
+Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and
+`MeterModule.create(spec)` in `server/Core`.
+
+Client controllers (`client/Controllers/Horror`): HorrorStateController
+(writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
+JumpscareController (`SetPresenter(fn(id, definition))`, client event
+`Jumpscare.Play`), AudioController (client event `Audio.Play`).
 
 ## Client
 

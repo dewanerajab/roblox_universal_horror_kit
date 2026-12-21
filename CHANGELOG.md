@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+
+Phase 3 (horror engine).
+
+### Added
+- Opt-in horror modules in `server/Modules/Horror`: Fear, Sanity,
+  Jumpscare, Audio, Atmosphere, Entities (entity foundation), AI (behaviour
+  registry, perception, built-in Stalker), EventDirector (tension-weighted
+  scheduling, map touch triggers).
+- Reusable `PlayerMeter` and `MeterModule` in `server/Core`.
+- Client controllers in `client/Controllers/Horror`: HorrorStateController,
+  JumpscareController (replaceable presenter), AudioController.
+- docs/HorrorEngine.md.
+- Test harness: fake Humanoid, Sound, Lighting, SoundService, ServerStorage,
+  TweenService, workspace:Raycast, Touched, Clone; 22 new tests (145 total).
+
+### Changed
+- Framework version 0.3.0; DefaultProfile targets `^0.3.0`.
+- Selene std declares Color3, Enum, TweenInfo, RaycastParams, UDim2.
+
 ## 0.2.0 — 2026-12-21
 
 Phase 2 (world & player foundation).

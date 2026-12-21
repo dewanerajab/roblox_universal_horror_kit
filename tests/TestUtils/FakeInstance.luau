@@ -26,6 +26,7 @@ local SUPERCLASSES = {
 	Part = { "BasePart", "PVInstance" },
 	MeshPart = { "BasePart", "PVInstance" },
 	Model = { "PVInstance" },
+	PlayerGui = { "BasePlayerGui" },
 	Workspace = { "Model", "PVInstance" },
 	RemoteEvent = { "BaseRemoteEvent" },
 }
@@ -54,6 +55,14 @@ local function makeSignal()
 			end
 		end
 		table.insert(listeners, callback)
+		return connection
+	end
+	function signal:Once(callback)
+		local connection
+		connection = signal:Connect(function(...)
+			connection.Disconnect()
+			callback(...)
+		end)
 		return connection
 	end
 	function signal:Fire(...)
@@ -257,6 +266,32 @@ function methods:FindFirstAncestorOfClass(className)
 	return nil
 end
 
+-- Clones props, attributes, tags and children. Instances made by a Runtime
+-- clone through the same factory so they keep their class behaviour.
+function methods:Clone()
+	local state = stateOf(self)
+	local factory = state.factory or function(className)
+		return FakeInstance.new(className)
+	end
+	local copy = factory(state.props.ClassName)
+	local copyState = stateOf(copy)
+	for key, value in state.props do
+		if copyState.props[key] == nil or type(value) ~= "table" then
+			copyState.props[key] = value
+		end
+	end
+	for key, value in state.attributes do
+		copyState.attributes[key] = value
+	end
+	for tag in state.tags do
+		copyState.tags[tag] = true
+	end
+	for _, child in state.children do
+		child:Clone().Parent = copy
+	end
+	return copy
+end
+
 function methods:IsDestroyed()
 	return stateOf(self).destroyed
 end
@@ -294,6 +329,7 @@ local NILABLE_PROPS = {
 	LocalPlayer = true,
 	OnServerInvoke = true,
 	PrimaryPart = true,
+	SoundId = true,
 }
 
 metatable.__index = function(instance, key)
@@ -365,6 +401,18 @@ function FakeInstance.new(className, name, extra)
 		destroyed = false,
 	}
 	return instance
+end
+
+-- Adds extra methods to an existing instance.
+function FakeInstance.addMethods(instance, extra)
+	for name, method in extra do
+		stateOf(instance).methods[name] = method
+	end
+end
+
+-- Sets the factory used by Clone for this instance.
+function FakeInstance.setFactory(instance, factory)
+	stateOf(instance).factory = factory
 end
 
 function FakeInstance.is(value)

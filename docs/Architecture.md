@@ -68,6 +68,9 @@ SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 | RemoteClient | `client/Core/RemoteClient.luau` | Client side of RemoteManager |
 | Spawn (opt-in) | `server/Modules/Foundation/Spawn.luau` | Spawn interface |
 | Interaction (opt-in) | `server/Modules/Foundation/Interaction.luau` | Server-authoritative interactions |
+| PlayerMeter, MeterModule | `server/Core/PlayerMeter.luau`, `server/Core/MeterModule.luau` | Reusable per-player meters (used by Fear, Sanity) |
+| Horror engine (opt-in) | `server/Modules/Horror/*.luau` | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI, EventDirector (HorrorEngine.md) |
+| Horror controllers | `client/Controllers/Horror/*.luau` | Client presentation of meters, jumpscares, per-player sounds |
 
 Built-in services are ordinary Kernel modules with `EnabledByDefault = true`,
 so they follow the same lifecycle, dependency and failure rules as any module.

@@ -1,6 +1,6 @@
-# Project Status — v0.2.0 (Phases 0–2)
+# Project Status — v0.3.0 (Phases 0–3)
 
-Last verified: 2026-12-21 (v0.2.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v0.3.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -10,7 +10,16 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 0 Environment & setup | Done |
 | 1 Core foundation | Done (tested outside Studio) |
 | 2 World & player foundation | Done (tested outside Studio) |
-| 3–8 | Not started |
+| 3 Horror engine | Done (tested outside Studio) |
+| 4–8 | Not started |
+
+## Implemented in Phase 3
+
+PlayerMeter + MeterModule (reusable per-player meters), Fear, Sanity,
+Jumpscare, Audio, Atmosphere, Entities (entity foundation), AI (AI
+foundation + built-in Stalker behaviour), EventDirector; client
+HorrorStateController, JumpscareController, AudioController. See
+HorrorEngine.md.
 
 ## Implemented in Phase 2
 
@@ -52,7 +61,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check) / PENDING (gameplay modules do not exist yet) | CoreServices.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) / PENDING (Phase 4+ modules) | CoreServices.spec, HorrorEngine.spec |
 
 Phase 2 specific:
 
@@ -62,7 +71,19 @@ Phase 2 specific:
 | Spawn selection, groups, auto-positioning | PASS (simulated characters) |
 | Interaction checks (distance, cooldown, alive, enabled, actions), prompts, remote path | PASS (simulated) |
 
-Totals: 123 tests, 123 PASS, 0 FAIL.
+Phase 3 specific (HorrorEngine.spec, all simulated in one process):
+
+| Area | Status |
+|---|---|
+| Fear/Sanity: clamping, levels, events, decay delay, fear-driven drain, regen, depletion, per-player replication, leave cleanup, settings validation | PASS |
+| Jumpscare: remote to the target only, Fear added, per-player interval, Force, global disable, asset id validation | PASS |
+| Audio: 3D at part/position, global, per-player via client controller, single ambience loop, cleanup | PASS (fake Sound) / PENDING (real playback, roll-off) |
+| Atmosphere: instant and tweened presets, boot failure on bad config | PASS (fake Lighting/TweenService) / PENDING (visual check) |
+| Entities: templates from ServerStorage, network ownership, spawn points, MaxCount, missing template warning, despawn on shutdown | PASS (fake models) |
+| AI Stalker: patrol → chase → attack → search → patrol, Fear on spotted, visibility filters, dead players ignored, custom behaviours, error isolation | PASS (scripted raycasts, MoveTo recorded) / PENDING (real movement, raycasts, obstacles) |
+| EventDirector: tension/weight picks, phases, Once, cooldowns, manual triggers, handler errors, touch triggers with debounce and HK_Once | PASS (simulated Touched) |
+
+Totals: 145 tests, 145 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -79,6 +100,10 @@ These cannot run outside Studio and have not been run:
    positioning timing with real `CharacterAdded`.
 8. CollectionService behaviour with StreamingEnabled.
 9. Multiple simultaneous clients.
+10. Horror engine in a real place: jumpscare GUI and sound on a real client,
+    Atmosphere tween look, 3D sound roll-off, Stalker movement on real
+    terrain/geometry, raycast line of sight, Touched triggers with real
+    characters, Fear/Sanity replication timing.
 
 ## Known issues / limitations
 
@@ -94,4 +119,13 @@ These cannot run outside Studio and have not been run:
   attribute edits (except `HK_Enabled`) are not re-validated until re-tagged.
 - Spawn positions characters immediately on `CharacterAdded`; if Studio shows
   the character snapping back, a `task.defer` may be needed (pending test 7).
-- `HK_Next` on path nodes is stored but not interpreted yet (AI is Phase 3).
+- `HK_Next` on path nodes is stored but not interpreted; Stalker patrols
+  nodes in `HK_Order` order.
+- AI moves with `Humanoid:MoveTo` in straight lines (no PathfindingService);
+  entities can get stuck on obstacles. Pathfinding is planned for Phase 6.
+- `AI.Attack` applies no damage yet (Health/Combat are Phase 4).
+- The first `Fear.Update`/`Sanity.Update` is sent when the player joins.
+  Roblox queues remote events until the client connects a listener, so this
+  should arrive; the simulated test cannot show it (pending Studio test 10).
+- Jumpscare and Audio asset ids in examples are placeholders; real ids must
+  be supplied by the game.

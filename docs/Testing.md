@@ -62,6 +62,7 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Unit/Modules.spec.luau` | ModuleRegistry, DependencyResolver, ModuleLoader |
 | `Unit/Kernel.spec.luau` | lifecycle, context, enabling, dependencies, failure policies, cleanup |
 | `Integration/Boot.spec.luau` | real Bootstrap scripts, server/client handshake, timeouts, module composition |
+| `Integration/HorrorEngine.spec.luau` | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI (Stalker + custom behaviours), EventDirector, client horror controllers |
 | `Integration/WorldPlayer.spec.luau` | PlayerManager, SessionManager, RemoteManager/RemoteClient security, MapRegistry/TagMapAdapter, Spawn, Interaction, cleanup |
 
 Results for each release are recorded in `docs/Status.md` with the statuses

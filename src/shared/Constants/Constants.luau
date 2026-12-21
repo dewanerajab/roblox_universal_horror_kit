@@ -9,7 +9,7 @@
 local Constants = {}
 
 Constants.FRAMEWORK_NAME = "HorrorKit"
-Constants.FRAMEWORK_VERSION = "0.2.0"
+Constants.FRAMEWORK_VERSION = "0.3.0"
 
 -- Lifecycle states a module moves through inside the Kernel.
 Constants.ModuleState = table.freeze({

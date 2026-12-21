@@ -136,8 +136,14 @@ function Runtime.new(options)
 	self.network = { toClients = {}, toServer = {} }
 	self._playerIds = 0
 
+	self.moves = {}
+	self.soundsPlayed = {}
+	self.tweens = {}
+	self.raycastHandler = nil
+
 	self:_installPlayers()
 	self:_installCollectionService()
+	self:_installWorldServices()
 
 	self.Instance = table.freeze({
 		new = function(className, parent)
@@ -182,8 +188,47 @@ local function copyArgs(...)
 end
 
 function Runtime:_newInstance(className)
+	local instance = self:_createInstance(className)
+	FakeInstance.setFactory(instance, function(name)
+		return self:_newInstance(name)
+	end)
+	return instance
+end
+
+function Runtime:_createInstance(className)
 	local runtime = self
-	if className == "RemoteEvent" then
+	if className == "Humanoid" then
+		local humanoid
+		humanoid = FakeInstance.new("Humanoid", "Humanoid", {
+			MoveTo = function(_, position)
+				humanoid._moveTarget = position
+				table.insert(runtime.moves, { humanoid = humanoid, target = position })
+			end,
+		})
+		humanoid.Health = 100
+		humanoid.MaxHealth = 100
+		humanoid.WalkSpeed = 16
+		return humanoid
+	elseif className == "Sound" then
+		local sound
+		sound = FakeInstance.new("Sound", "Sound", {
+			Play = function()
+				sound.IsPlaying = true
+				sound._plays += 1
+				table.insert(runtime.soundsPlayed, sound)
+			end,
+			Stop = function()
+				sound.IsPlaying = false
+			end,
+		})
+		sound._plays = 0
+		sound.IsPlaying = false
+		sound.Volume = 0.5
+		sound.PlaybackSpeed = 1
+		sound.Looped = false
+		sound.Ended = FakeInstance.makeSignal()
+		return sound
+	elseif className == "RemoteEvent" then
 		local remote
 		remote = FakeInstance.new("RemoteEvent", "RemoteEvent", {
 			FireClient = function(_, player, ...)
@@ -224,8 +269,16 @@ function Runtime:_newInstance(className)
 		})
 		return remote
 	elseif className == "Part" or className == "MeshPart" then
-		local part = FakeInstance.new(className)
+		local part
+		part = FakeInstance.new(className, className, {
+			SetNetworkOwner = function(_, owner)
+				part._networkOwner = owner or "server"
+			end,
+		})
 		part.Position = roblox.Vector3.new(0, 0, 0)
+		part.CFrame = roblox.CFrame.new()
+		part.Touched = FakeInstance.makeSignal()
+		part.Anchored = false
 		return part
 	elseif className == "Model" then
 		local model
@@ -235,6 +288,11 @@ function Runtime:_newInstance(className)
 			end,
 			PivotTo = function(_, cframe)
 				model._pivot = cframe
+				local root = model:FindFirstChild("HumanoidRootPart")
+				if root then
+					root.Position = cframe.Position
+					root.CFrame = cframe
+				end
 			end,
 		})
 		return model
@@ -250,6 +308,65 @@ function Runtime:_newInstance(className)
 	return FakeInstance.new(className)
 end
 
+function Runtime:_installWorldServices()
+	local runtime = self
+	local lighting = FakeInstance.new("Lighting", "Lighting")
+	lighting.ClockTime = 14
+	lighting.Brightness = 2
+	lighting.FogStart = 0
+	lighting.FogEnd = 100000
+	lighting.FogColor = roblox.Color3.new(0.75, 0.75, 0.75)
+	lighting.Ambient = roblox.Color3.new(0, 0, 0)
+	lighting.OutdoorAmbient = roblox.Color3.new(0.5, 0.5, 0.5)
+	lighting.ExposureCompensation = 0
+	lighting.Parent = self.game
+	self.services.Lighting = lighting
+
+	local soundService = FakeInstance.new("SoundService", "SoundService")
+	soundService.Parent = self.game
+	self.services.SoundService = soundService
+
+	local serverStorage = FakeInstance.new("ServerStorage", "ServerStorage")
+	serverStorage.Parent = self.game
+	self.services.ServerStorage = serverStorage
+
+	-- Tweens apply their goals immediately when played.
+	self.services.TweenService = FakeInstance.new("TweenService", "TweenService", {
+		Create = function(_, instance, info, goals)
+			local tween = { Completed = FakeInstance.makeSignal(), Instance = instance, Info = info, Goals = goals }
+			function tween.Play()
+				for key, value in goals do
+					instance[key] = value
+				end
+				table.insert(runtime.tweens, tween)
+				tween.Completed:Fire()
+			end
+			function tween.Cancel() end
+			function tween.Destroy() end
+			return setmetatable(tween, {
+				__index = function(_, key)
+					if key == "Play" or key == "Cancel" or key == "Destroy" then
+						return function()
+							tween[key]()
+						end
+					end
+					return nil
+				end,
+			})
+		end,
+	})
+
+	local workspaceMethods = {
+		Raycast = function(_, origin, direction, params)
+			if runtime.raycastHandler then
+				return runtime.raycastHandler(origin, direction, params)
+			end
+			return nil
+		end,
+	}
+	FakeInstance.addMethods(self.workspace, workspaceMethods)
+end
+
 function Runtime:_installPlayers()
 	local players = FakeInstance.new("Players", "Players", {
 		GetPlayers = function(service)
@@ -260,6 +377,14 @@ function Runtime:_installPlayers()
 				end
 			end
 			return list
+		end,
+		GetPlayerFromCharacter = function(service, character)
+			for _, child in service:GetChildren() do
+				if child.Character ~= nil and child.Character == character then
+					return child
+				end
+			end
+			return nil
 		end,
 		GetPlayerByUserId = function(service, userId)
 			for _, child in service:GetChildren() do
@@ -297,8 +422,7 @@ function Runtime:addPlayer(options)
 			local root = runtime:_newInstance("Part")
 			root.Name = "HumanoidRootPart"
 			root.Parent = character
-			local humanoid = FakeInstance.new("Humanoid")
-			humanoid.Health = 100
+			local humanoid = runtime:_newInstance("Humanoid")
 			humanoid.Parent = character
 			character.Parent = runtime.workspace
 			player.Character = character
@@ -308,6 +432,8 @@ function Runtime:addPlayer(options)
 	})
 	player.UserId = options.UserId or (1000 + self._playerIds)
 	player.CharacterAdded = FakeInstance.makeSignal()
+	local playerGui = FakeInstance.new("PlayerGui", "PlayerGui")
+	playerGui.Parent = player
 	if options.Local then
 		self.localPlayer = player
 		self.services.Players.LocalPlayer = player
@@ -422,6 +548,19 @@ function Runtime:_environment(scriptInstance)
 		Instance = self.Instance,
 		Vector3 = roblox.Vector3,
 		CFrame = roblox.CFrame,
+		Color3 = roblox.Color3,
+		UDim2 = roblox.UDim2,
+		Enum = roblox.Enum,
+		TweenInfo = table.freeze({
+			new = function(time, style, direction)
+				return { Time = time or 1, EasingStyle = style, EasingDirection = direction }
+			end,
+		}),
+		RaycastParams = table.freeze({
+			new = function()
+				return { FilterDescendantsInstances = {}, FilterType = nil, IgnoreWater = false }
+			end,
+		}),
 		task = task,
 		typeof = function(value)
 			if FakeInstance.is(value) then

@@ -15,7 +15,7 @@ not start** and every problem is listed.
 return {
 	Name = "Ward 13",
 	Version = "1.0.0",
-	FrameworkVersion = "^0.2.0",
+	FrameworkVersion = "^0.3.0",
 
 	GameMode = "Cooperative",
 	FailurePolicy = "Isolate",

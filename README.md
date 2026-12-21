@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 0.2.0 (Phases 0–2: Core, world & player foundation). See
+**Version:** 0.3.0 (Phases 0–3: Core, world & player foundation, horror engine). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
@@ -24,19 +24,19 @@ tools/Scripts/build.sh        # → build/HorrorKit.rbxl
 ## Write a module
 
 ```lua
--- src/server/Modules/Horror/Fear.luau
+-- src/server/Modules/Gameplay/CreakyFloor.luau
 return {
-	Name = "Fear",
-	Dependencies = { "Sanity" },
+	Name = "CreakyFloor",
+	Dependencies = { "Fear" }, -- starts after Fear; Fear events are declared
 	Init = function(self, context)
-		context.Trove:Add(context.Events:Subscribe("Fear.Add", function(player, amount)
-			context.State:Update("Fear." .. player.UserId, function(v) return (v or 0) + amount end)
+		context.Trove:Add(context.Events:Subscribe("Fear.LevelChanged", function(player, level)
+			context.Logger:Info("%s is now %s", player.Name, level)
 		end))
 	end,
 }
 ```
 
-Enable it in your profile: `Modules = { Sanity = true, Fear = true }`.
+Enable it in your profile: `Modules = { Fear = true, CreakyFloor = true }`.
 
 ## Documentation
 
@@ -49,6 +49,7 @@ Enable it in your profile: `Modules = { Sanity = true, Fear = true }`.
 | [DependencyManagement](docs/DependencyManagement.md) | dependencies, cycles, ordering |
 | [GameProfile](docs/GameProfile.md) | every profile field |
 | [Services](docs/Services.md) | PlayerManager, SessionManager, RemoteManager, MapRegistry, Spawn, Interaction |
+| [HorrorEngine](docs/HorrorEngine.md) | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI, Event Director |
 | [MapIntegration](docs/MapIntegration.md) | CollectionService tags and attributes |
 | [RemoteCommunication](docs/RemoteCommunication.md) | handshake, server authority |
 | [Testing](docs/Testing.md) | running and writing tests |

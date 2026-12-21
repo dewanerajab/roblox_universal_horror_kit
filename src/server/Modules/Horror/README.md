@@ -1,5 +1,6 @@
 # Horror
 
-Horror modules (Fear, Sanity, Jumpscare, Atmosphere, Event Director, ...). Planned for Phase 3.
+Phase 3 horror engine modules (all opt-in): Fear, Sanity, Jumpscare, Audio,
+Atmosphere, Entities, AI, EventDirector. See docs/HorrorEngine.md.
 
 Every ModuleScript placed here (not starting with `_`) is discovered automatically. See docs/ModuleDevelopment.md.
