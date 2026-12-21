@@ -45,7 +45,9 @@ HorrorKit/
 │   │   │                     Asymmetric, Spectator), Advanced/ (Procedural, AdvancedAI,
 │   │   │                     DynamicEvents, Evidence, Dialogue, Cutscene)
 │   │   ├── Adapters/         TagMapAdapter
-│   │   └── Profiles/         ActiveProfile, DefaultProfile
+│   │   └── Profiles/         ActiveProfile, DefaultProfile, Presets/ (EscapeHorror,
+│   │                         PsychologicalHorror, SurvivalHorror, CoopInvestigation,
+│   │                         AsymmetricHorror)
 │   ├── client/               → StarterPlayer.StarterPlayerScripts.HorrorKitClient
 │   │   ├── Bootstrap.client.luau
 │   │   ├── ClientBoot.luau
@@ -89,7 +91,7 @@ containers listed above.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 0.6.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 0.7.0 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

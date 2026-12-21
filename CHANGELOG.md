@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — 2026-12-21
+
+Phase 7 (integration and presets).
+
+### Added
+- Five GameProfile presets in `server/Profiles/Presets`: EscapeHorror,
+  PsychologicalHorror, SurvivalHorror, CoopInvestigation, AsymmetricHorror.
+  Built only from configuration; no Core or module changes.
+- `CoreTypes.GameProfile` type for profiles.
+- docs/Presets.md. tests/Integration/Presets.spec.luau: every preset boots
+  unchanged and plays its core loop; 8 new tests (213 total).
+
+### Changed
+- Framework version 0.7.0; DefaultProfile targets `^0.7.0`.
+
 ## 0.6.0 — 2026-12-21
 
 Phase 6 (advanced systems).

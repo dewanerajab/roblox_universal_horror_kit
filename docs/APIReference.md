@@ -1,4 +1,4 @@
-# API Reference (v0.6.0)
+# API Reference (v0.7.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -229,6 +229,12 @@ ClientBoot.Run({ ControllersContainer?, RuntimeParent?, Timeout?, Logger?, Decod
 --> { Success, Error?, Kernel?, PublicConfig? }
 ClientBoot.PUBLIC_CONFIG_KEY  -- "HorrorKit.PublicConfig" in kernel.State
 ```
+
+## Types
+
+`CoreTypes.ModuleContext`, `CoreTypes.ModuleDefinition`, `CoreTypes.ModuleStatus`,
+`CoreTypes.KernelReport`, and `CoreTypes.GameProfile` (Phase 7; editor help for
+profiles, see GameProfile.md and Presets.md).
 
 ## Constants
 

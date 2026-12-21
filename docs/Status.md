@@ -1,6 +1,6 @@
-# Project Status — v0.6.0 (Phases 0–6)
+# Project Status — v0.7.0 (Phases 0–7)
 
-Last verified: 2026-12-21 (v0.6.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-21 (v0.7.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -14,7 +14,16 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 4 Gameplay systems | Done (tested outside Studio) |
 | 5 Multiplayer | Done (tested outside Studio, one process) |
 | 6 Advanced systems | Done (tested outside Studio, simulated services) |
-| 7–8 | Not started |
+| 7 Integration & presets | Done (tested outside Studio, simulated services) |
+| 8 Final audit & release | Not started |
+
+## Implemented in Phase 7
+
+Five GameProfile presets in `server/Profiles/Presets`: EscapeHorror,
+PsychologicalHorror, SurvivalHorror, CoopInvestigation, AsymmetricHorror.
+They differ only in configuration (modules, module settings, game mode);
+no Core or module code was changed for them. `CoreTypes.GameProfile` type
+for editor help. See Presets.md.
 
 ## Implemented in Phase 6
 
@@ -93,7 +102,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay, Phase 5 multiplayer and Phase 6 advanced modules boot with them) / PENDING (Phase 7 presets) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec, Advanced.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay, Phase 5 multiplayer and Phase 6 advanced modules boot with them; all 5 presets boot unchanged with 16–19 modules each) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec, Advanced.spec, Presets.spec |
 
 Phase 2 specific:
 
@@ -154,7 +163,20 @@ Phase 6 specific (Advanced.spec, simulated in one process):
 | Dialogue: conditions, actions (items, flags, objectives), continue/choices, client controller, ends when the player walks away, broken links and unknown names at Start | PASS / PENDING (real UI) |
 | Cutscene: server timeline, camera points, client camera tween and subtitles, freeze and restore, skip with remaining events, missing camera refused | PASS (fake Camera/TweenService) / PENDING (real camera look) |
 
-Totals: 205 tests, 205 PASS, 0 FAIL.
+Phase 7 specific (Presets.spec, simulated in one process):
+
+| Area | Status |
+|---|---|
+| Every preset boots unchanged: no failed or skipped modules, every listed module Started, no errors, only missing-asset warnings | PASS |
+| Presets use distinct module sets and game modes | PASS |
+| Escape: monster damage, fuses, code safe, item gate, objectives end the session | PASS |
+| Psychological: dialogue choice sets a flag and completes an objective, notes unlock the last objective, whisper drains Sanity, no Combat | PASS |
+| Survival: weapons need items, ammo consumed, kills count for the objective, XP and level up | PASS |
+| Co-op Investigation: Ready gate, round start, new case, evidence narrows to one kind, correct guess wins the round; ghost downs, teammate revives | PASS |
+| Asymmetric: monster drawn at round start with rig and stats, attacks down survivors (not kill), shared generator sequences win the round | PASS |
+| Presets in a real place with real map, templates and assets | PENDING (Studio test 14) |
+
+Totals: 213 tests, 213 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -187,6 +209,9 @@ These cannot run outside Studio and have not been run:
     templates (seams, walls/doors, streaming), light flicker and power
     outage look, cutscene camera and subtitles on a real client, dialogue
     and evidence UI bound to the controllers' State.
+14. Each preset in a real place: a map tagged as listed in the preset file,
+    entity templates and rigs, real asset ids, UI, and a full playthrough
+    (single player and, for the round-based presets, several clients).
 
 ## Known issues / limitations
 
@@ -211,6 +236,8 @@ These cannot run outside Studio and have not been run:
   multi-cell rooms, corridors between cells or vertical levels.
 - DynamicEvents restores lights to the values saved when they were first
   changed; lights changed by other code during an outage are overwritten.
+- Presets reference placeholder asset ids (`rbxassetid://0`) and map
+  templates that a game must provide; they boot without them (warnings only).
 - Cutscene and Dialogue controllers do not draw UI; games bind their own GUI
   to the client State keys.
 - Combat damages players by setting `Humanoid.Health` directly (ForceFields

@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 0.6.0 (Phases 0–6: Core, world & player foundation, horror engine, gameplay systems, multiplayer, advanced systems). See
+**Version:** 0.7.0 (Phases 0–7: Core, world & player foundation, horror engine, gameplay systems, multiplayer, advanced systems, presets). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
@@ -49,6 +49,7 @@ Enable it in your profile: `Modules = { Fear = true, CreakyFloor = true }`.
 | [DependencyManagement](docs/DependencyManagement.md) | dependencies, cycles, ordering |
 | [GameProfile](docs/GameProfile.md) | every profile field |
 | [Services](docs/Services.md) | PlayerManager, SessionManager, RemoteManager, MapRegistry, Spawn, Interaction |
+| [Presets](docs/Presets.md) | five example GameProfiles (escape, psychological, survival, co-op investigation, asymmetric) |
 | [Advanced](docs/Advanced.md) | Procedural, AdvancedAI, DynamicEvents, Evidence, Dialogue, Cutscene |
 | [Multiplayer](docs/Multiplayer.md) | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator |
 | [Gameplay](docs/Gameplay.md) | Combat, Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth, Progression |

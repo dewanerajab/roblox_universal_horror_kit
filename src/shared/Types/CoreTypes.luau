@@ -13,6 +13,29 @@ local StateManager = require(script.Parent.Parent.Core.StateManager)
 local Trove = require(script.Parent.Parent.Utilities.Trove)
 
 --[[
+	A GameProfile as written in server/Profiles (see docs/GameProfile.md).
+	The schema in shared/Config/GameProfileSchema.luau is what validates it;
+	this type only helps editors. Module settings stay untyped (each module
+	validates its own entry).
+]]
+export type GameProfile = {
+	Name: string,
+	Version: string,
+	FrameworkVersion: string?,
+	GameMode: string?,
+	FailurePolicy: string?,
+	Modules: { [string]: boolean }?,
+	ModuleSettings: { [string]: any }?,
+	Settings: { [string]: any }?,
+	Gameplay: { [string]: any }?,
+	Horror: { [string]: any }?,
+	Multiplayer: { [string]: any }?,
+	Logging: { Level: string? }?,
+	Public: { [string]: any }?, -- string, number or boolean values (checked by the schema)
+	Phases: any?,
+}
+
+--[[
 	What the Kernel passes to a module's Init and Start.
 	  Config    - read-only framework configuration
 	  Settings  - this module's ModuleSettings entry (frozen, may be empty)

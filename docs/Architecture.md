@@ -78,6 +78,7 @@ SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 | Advanced (opt-in) | `server/Modules/Advanced/*.luau` | Procedural, AdvancedAI, DynamicEvents, Evidence, Dialogue, Cutscene (Advanced.md) |
 | Advanced controllers | `client/Controllers/Advanced/*.luau` | Dialogue, evidence journal, cutscene camera and subtitles |
 | Rng | `shared/Utilities/Rng.luau` | Deterministic seeded random (xorshift32) |
+| Presets | `server/Profiles/Presets/*.luau` | Five example GameProfiles built only from configuration (Presets.md) |
 
 Built-in services are ordinary Kernel modules with `EnabledByDefault = true`,
 so they follow the same lifecycle, dependency and failure rules as any module.

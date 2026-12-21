@@ -2,7 +2,11 @@
 
 A GameProfile is a Luau table that describes one game. It lives on the server
 (`src/server/Profiles`) and is never replicated. `Profiles/ActiveProfile.luau`
-chooses which profile boots.
+chooses which profile boots. Five complete examples are in
+`Profiles/Presets` (Presets.md); start from the closest one.
+
+Profiles can be annotated with `CoreTypes.GameProfile`
+(`ReplicatedStorage.HorrorKit.Types.CoreTypes`) for editor help.
 
 Defaults from `shared/Config/FrameworkDefaults.luau` are merged under the
 profile, then the result is validated against
@@ -15,7 +19,7 @@ not start** and every problem is listed.
 return {
 	Name = "Ward 13",
 	Version = "1.0.0",
-	FrameworkVersion = "^0.6.0",
+	FrameworkVersion = "^0.7.0",
 
 	GameMode = "Cooperative",
 	FailurePolicy = "Isolate",
