@@ -1,6 +1,6 @@
-# Project Status — v1.0.0 (Phases 0–8)
+# Project Status — v1.1.0 (Phases 0–8 + 1.1.0 systems)
 
-Last verified: 2026-12-21 (v1.0.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-22 (v1.1.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -17,7 +17,7 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 7 Integration & presets | Done (tested outside Studio, simulated services) |
 | 8 Final audit & release | Done (release package built; Studio integration not done, waiting for approval) |
 
-## Release readiness (v1.0.0)
+## Release readiness (v1.1.0)
 
 HorrorKit is **ready to be integrated into Roblox Studio for testing**. It
 is **not yet verified in Studio**: every check below ran outside Studio,
@@ -26,8 +26,8 @@ still open. Integration happens only after explicit approval
 (ReleaseNotes.md has the step-by-step guide).
 
 Systems from the brief that are partial or not built are listed in
-FeatureCoverage.md: Quest, Equipment, Checkpoint and Hallucination are
-PENDING. Item, Resource Management, Health, Dynamic Lighting, Ambient Sound,
+FeatureCoverage.md. Nothing is PENDING since 1.1.0 (Quest, Equipment,
+Checkpoint and Hallucination were added). Item, Resource Management, Health, Dynamic Lighting, Ambient Sound,
 Psychological/Paranormal Events, Threat Director, Tension, Social Deduction,
 Competitive and HK_Exit are PARTIAL.
 
@@ -36,7 +36,7 @@ Competitive and HK_Exit are PARTIAL.
 | Check | Result |
 |---|---|
 | Full test suite | PASS (see totals below) |
-| Inter-module integration | PASS: all 30 opt-in modules boot together with no failure, skip or error and a player joins and leaves; all 5 presets boot and play their loop |
+| Inter-module integration | PASS: all 34 opt-in modules (1.1.0) boot together with no failure, skip or error and a player joins and leaves; all 5 presets boot and play their loop |
 | Dependencies | PASS: no cycles; every `GetModule` call is declared (the Kernel enforces it at runtime and the tests exercise every module); dependency graph recorded in the manifest |
 | Configuration | PASS: every module has a SettingsSchema; profile schema rejects unknown fields; presets validated at boot |
 | Server-client security | PASS (by review): all 13 client-fireable remotes declare argument schemas (types, lengths, ranges, NaN/inf rejected) and rate limits; RemoteManager drops untracked senders and extra arguments; answers (puzzle codes, evidence answer, dialogue conditions) stay on the server; damage, items, objectives, roles and AI are server-decided |
@@ -48,6 +48,23 @@ Competitive and HK_Exit are PARTIAL.
 
 The security review is a manual code review, not a penetration test against
 a live server. Real exploit traffic needs Studio or a live server (pending test 6).
+
+## Added in 1.1.0
+
+Checkpoint, Equipment, Quest (Gameplay), Hallucination (Horror) and the
+client HallucinationController; hooks `Spawn:SetOverride` and
+`Combat:SetWeaponCheck`; map tag HK_Checkpoint; presets extended (Escape:
+Checkpoint; Survival: Equipment, shared Checkpoint; Psychological:
+Hallucination, Quest). Nothing in the Core changed.
+
+1.1.0 specific (Extensions.spec, simulated in one process):
+
+| Area | Status |
+|---|---|
+| Checkpoint: touch and interaction, respawn at the checkpoint through Spawn's override, forward only, unknown ids, per player, cleared at session end; Shared mode without Spawn, client update | PASS |
+| Equipment: needs the item, slots, replacing, held tool clone, attributes, re-applied after respawn, unequip when the item is removed, client remotes, Combat weapons only while equipped, boot validation | PASS / PENDING (holding a real Tool in Studio) |
+| Quest: per-player progress from events (other players' events ignored), ordered steps, dialogue conditions and actions, MaxActive, rewards (items, XP, event), Requires + AutoStart, ForEveryone, ClientAccept, Abandon, boot validation | PASS |
+| Hallucination: only players under MaxSanity, weighted pick, cooldown, sound via Audio to that player only, disabled switch, figure placed behind within range on that client only, vanishes when looked at, screen effect, Fear added, OnDepleted, boot validation | PASS / PENDING (look and feel in Studio) |
 
 ## Implemented in Phase 8
 
@@ -142,7 +159,7 @@ DefaultProfile/ActiveProfile.
 | 10 | Server-client communication | PASS (simulated in one process: handshake, RemoteManager validation, rate limits, functions, server→client) / PENDING (real network in Studio) | Boot.spec, WorldPlayer.spec |
 | 11 | Player joining and leaving | PASS (simulated Players service) / PENDING (real clients) | WorldPlayer.spec PlayerManager, SessionManager |
 | 12 | Resource cleanup | PASS | Utilities.spec, Kernel.spec, WorldPlayer.spec (per-player Trove, remotes folder, prompts on shutdown) |
-| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay, Phase 5 multiplayer and Phase 6 advanced modules boot with them; all 5 presets boot unchanged with 16–19 modules each) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec, Advanced.spec, Presets.spec |
+| 13 | Module compatibility | PASS (framework version range check; 8 horror modules boot together and with custom modules) Phase 4 gameplay, Phase 5 multiplayer and Phase 6 advanced modules boot with them; all 5 presets boot unchanged with 16–20 modules each; 1.1.0: 34 modules at once) | CoreServices.spec, HorrorEngine.spec, Gameplay.spec, Multiplayer.spec, Advanced.spec, Presets.spec, Extensions.spec |
 
 Phase 2 specific:
 
@@ -215,9 +232,9 @@ Phase 7 specific (Presets.spec, simulated in one process):
 | Co-op Investigation: Ready gate, round start, new case, evidence narrows to one kind, correct guess wins the round; ghost downs, teammate revives | PASS |
 | Asymmetric: monster drawn at round start with rig and stats, attacks down survivors (not kill), shared generator sequences win the round | PASS |
 | Presets in a real place with real map, templates and assets | PENDING (Studio test 14) |
-| All 30 opt-in modules enabled at once: boot, join, leave, stop | PASS |
+| All 34 opt-in modules enabled at once: boot, join, leave, stop | PASS |
 
-Totals: 214 tests, 214 PASS, 0 FAIL.
+Totals: 224 tests, 224 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 
@@ -253,6 +270,10 @@ These cannot run outside Studio and have not been run:
 14. Each preset in a real place: a map tagged as listed in the preset file,
     entity templates and rigs, real asset ids, UI, and a full playthrough
     (single player and, for the round-based presets, several clients).
+15. 1.1.0 systems in a real place: checkpoint touches and respawn timing,
+    held Tools (Roblox lets clients unequip Tool instances), hallucination
+    figures and screen effects on a real client (only that player sees
+    them, vanish on look), quest UI bound to Quest.Update.
 
 ## Known issues / limitations
 

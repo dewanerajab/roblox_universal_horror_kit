@@ -99,6 +99,9 @@ local definitions: { [string]: TagDefinition } = {
 	EvidenceSpot = define("EvidenceSpot", POSITIONED, {
 		HK_Evidence = Schema.String({ MinLength = 1, MaxLength = 64 }),
 	}, "Where a type of evidence can be found when the hidden answer has it."),
+	Checkpoint = define("Checkpoint", POSITIONED, {
+		HK_Order = Schema.Number({ Optional = true, Integer = true }),
+	}, 'A respawn point players save by touching it (or interacting with HK_Action = "Checkpoint").'),
 }
 
 -- Every Constants.Tags entry must have a definition (and vice versa).

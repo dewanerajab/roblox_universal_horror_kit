@@ -12,6 +12,8 @@
 	  - an NPC part: HK_Interactable (HK_Action = "Talk", HK_Dialogue = "Mother")
 	  - note pickups: HK_Interactable (HK_Action = "PickupItem") + HK_ItemSpawn (HK_ItemId = "Note")
 	  - camera points HK_CameraPoint with HK_Id = "Hall" and "Door"
+	  - ReplicatedStorage.HorrorKitHallucinations.FatherFigure (seen only by the player)
+	  - a photo pickup (HK_ItemId = "Photo") for the side quest
 	  - ServerStorage.HorrorKitEntities.WatcherModel
 	Game code reacts to Sanity.Depleted (ending, blackout, ...), plays the
 	"Intro" cutscene when it wants (Cutscene:Play("Intro")) and completes the
@@ -48,6 +50,8 @@ local profile: CoreTypes.GameProfile = {
 		DynamicEvents = true,
 		Dialogue = true,
 		Cutscene = true,
+		Hallucination = true,
+		Quest = true,
 	},
 
 	ModuleSettings = {
@@ -131,6 +135,38 @@ local profile: CoreTypes.GameProfile = {
 				WatcherAppears = { Kind = "Ambush", EntityType = "Watcher", MaxDistance = 80, Lifetime = 25 },
 			},
 		},
+		Hallucination = {
+			Interval = 25,
+			Chance = 0.6,
+			OnDepleted = "Father",
+			Visions = {
+				Father = {
+					Kind = "Figure",
+					Template = "FatherFigure",
+					MaxSanity = 35,
+					Duration = 5,
+					MinDistance = 12,
+					MaxDistance = 25,
+					Behind = true,
+					FearAmount = 15,
+				},
+				Steps = { Kind = "Sound", Sound = "Knock", MaxSanity = 70, Weight = 2 },
+				Grey = { Kind = "Screen", Effect = "Desaturate", Intensity = 0.7, Duration = 3, MaxSanity = 50 },
+			},
+		},
+		Quest = {
+			Quests = {
+				Photo = {
+					Title = "The old photo",
+					Description = "Mother wants the family photo back on the wall.",
+					Steps = {
+						{ Text = "Find the old photo", Event = "Inventory.ItemAdded", Match = "Photo" },
+						{ Text = "Give it to mother", Event = "Dialogue.Event", Match = "PhotoReturned" },
+					},
+					Rewards = { Event = "PhotoReturned" },
+				},
+			},
+		},
 		Dialogue = {
 			Dialogues = {
 				Mother = {
@@ -142,7 +178,17 @@ local profile: CoreTypes.GameProfile = {
 							Choices = {
 								{ Text = "Yes.", Next = "lie" },
 								{ Text = "Which door?", Next = "door" },
-							},
+								{
+									Text = "Where is the old photo?",
+									Condition = "QuestAvailable:Photo",
+									Actions = { "StartQuest:Photo" },
+								},
+								{
+									Text = "I found the photo.",
+									Condition = "QuestActive:Photo",
+									Actions = { "Event:PhotoReturned" },
+								},
+							} :: { any },
 						},
 						lie = {
 							Speaker = "Mother",

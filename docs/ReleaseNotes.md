@@ -1,4 +1,25 @@
-# HorrorKit 1.0.0 — Release Notes
+# HorrorKit Release Notes
+
+## 1.1.0 (2026-12-22)
+
+Adds the four systems that 1.0.0 left PENDING. No Core changes; profiles
+written for `^1.0.0` still boot.
+
+| System | Module | What it does |
+|---|---|---|
+| Checkpoint | Gameplay/Checkpoint | Saved respawn points (`HK_Checkpoint`), per player or shared, forward only |
+| Equipment | Gameplay/Equipment | Equip slots, held tools, weapons that must be equipped |
+| Quest | Gameplay/Quest | Per-player quest chains driven by events and dialogue, with rewards |
+| Hallucination | Horror/Hallucination + HallucinationController | Sanity-driven visions only the affected player sees |
+
+Status: 224 / 224 tests PASS outside Studio. Studio integration is still
+not done; the new Studio-only checks are item 15 in Status.md. Nothing in
+FeatureCoverage.md is PENDING any more (some items stay PARTIAL).
+
+The guide below applies unchanged; use `HorrorKit-1.1.0.zip` and expect
+`HorrorKit 1.1.0 booting` in the output.
+
+# 1.0.0
 
 Released 2026-12-21. First complete release of HorrorKit, a modular,
 universal horror framework for Roblox (Luau, Rojo layout), built in

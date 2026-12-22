@@ -35,6 +35,8 @@
 	Reasons: Dead, Invulnerable, NoHealth, UnknownWeapon, NoItem, Cooldown,
 	         NoTarget, OutOfRange, FriendlyFire, NotTracked, NoCharacter
 	Players on enemy teams (Roles module) can hit each other without FriendlyFire.
+	combat:SetWeaponCheck(fn(player, weaponId, weapon) -> (ok, reason?)) adds a weapon rule
+	(Equipment uses it so weapons must be held).
 	combat:SetLethalHandler(fn(player, source) -> handled) lets Coop down
 	players instead of killing them; combat:Kill(player, source?) always kills.
 	Events: Combat.Damaged(target, amount, source), Combat.Healed(player, amount),
@@ -66,6 +68,7 @@ local lastUse: { [Player]: { [string]: number } } = {}
 local dead: { [Player]: boolean } = {}
 local clock: () -> number = os.clock
 local lethalHandler: ((player: Player, source: any) -> boolean)? = nil
+local weaponCheck: ((player: Player, weaponId: string, weapon: any) -> (boolean, string?))? = nil
 local settings = {
 	DefaultEntityDamage = 20,
 	InvulnerabilityTime = 0.5,
@@ -177,6 +180,14 @@ end
 	downed states). The handler returns true if it handled the hit; the
 	player is then not killed. Pass nil to remove it.
 ]]
+-- Extra weapon rule run after the item check (e.g. Equipment: the weapon must be held).
+function Combat.SetWeaponCheck(
+	_self: any,
+	check: ((player: Player, weaponId: string, weapon: any) -> (boolean, string?))?
+)
+	weaponCheck = check
+end
+
 function Combat.SetLethalHandler(_self: any, handler: ((player: Player, source: any) -> boolean)?)
 	assert(handler == nil or lethalHandler == nil, "A lethal handler is already set")
 	lethalHandler = handler
@@ -302,6 +313,12 @@ function Combat.UseWeapon(_self: any, player: Player, weaponId: string, targetIn
 	if inventory and not inventory:Has(player, weapon.Item) then
 		return false, "NoItem"
 	end
+	if weaponCheck then
+		local allowed, reason = weaponCheck(player, weaponId, weapon)
+		if not allowed then
+			return false, reason or "Refused"
+		end
+	end
 	local now = clock()
 	local uses = lastUse[player] or {}
 	lastUse[player] = uses
@@ -370,6 +387,7 @@ function Combat.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	lastUse = {}
 	dead = {}
 	lethalHandler = nil
+	weaponCheck = nil
 
 	local remotes = moduleContext.GetModule("RemoteManager")
 	remotes:DeclareEvent("Combat.UseWeapon", {

@@ -42,6 +42,7 @@ re-validated.
 | `HK_Light` | BasePart, Model, Light | Light | — (lights inside are flickered/switched by DynamicEvents) |
 | `HK_CameraPoint` | BasePart, Model, Attachment | CameraPoint | `HK_FieldOfView` 1–120? |
 | `HK_EvidenceSpot` | BasePart, Model, Attachment | EvidenceSpot | **`HK_Evidence` string (required)** |
+| `HK_Checkpoint` | BasePart, Model, Attachment | Checkpoint | `HK_Order` integer? (touch needs a BasePart; HK_Id names it) |
 
 ## Common attributes (every tag)
 

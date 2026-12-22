@@ -45,6 +45,9 @@ and each module's SettingsSchema at boot.
 | Audio, Atmosphere | ✓ | ✓ | ✓ | ✓ | ✓ |
 | EventDirector, DynamicEvents | ✓ | ✓ | ✓ | ✓ | |
 | Dialogue, Cutscene | | ✓ | | | |
+| Hallucination, Quest (1.1.0) | | ✓ | | | |
+| Checkpoint (1.1.0) | ✓ | | ✓ (shared) | | |
+| Equipment (1.1.0) | | | ✓ | | |
 | Evidence | | | | ✓ | |
 | Rounds, PlayerSync, Coop, Spectator | | | | ✓ | ✓ |
 | Roles, Asymmetric | | | | | ✓ |

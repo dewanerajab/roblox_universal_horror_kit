@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.1.0 — 2026-12-22
+
+The four systems left PENDING in 1.0.0. Tested outside Studio only.
+
+### Added
+- Checkpoint (`server/Modules/Gameplay`): saved respawn points from
+  `HK_Checkpoint` map parts, reached by touch or interaction. Per player or
+  shared, forward only, cleared at session end.
+- Equipment (`server/Modules/Gameplay`): equip slots for Inventory items,
+  held tools cloned into the character, character attributes, applied again
+  after respawn, and Combat weapons that only work while equipped.
+- Quest (`server/Modules/Gameplay`): per-player quest chains with ordered
+  steps driven by events, Requires, AutoStart, Repeatable, MaxActive,
+  rewards (items, XP, event) and Dialogue conditions and actions.
+- Hallucination (`server/Modules/Horror`) and the client
+  HallucinationController: Sanity-driven visions (figures, sounds, screen
+  effects, custom) that only the target player sees, OnDepleted, and Fear.
+- Hooks: `Spawn:SetOverride(fn)` and `Combat:SetWeaponCheck(fn)`.
+- Map tag `HK_Checkpoint`.
+- Presets: Escape gains Checkpoint; Survival gains Equipment and a shared
+  Checkpoint; Psychological gains Hallucination and a side Quest.
+- 10 new tests in `Integration/Extensions.spec.luau`; the all-modules test
+  now covers 34 modules (224 tests in total).
+
+### Changed
+- Framework version 1.1.0. Profiles targeting `^1.0.0` still boot.
+
 ## 1.0.0 — 2026-12-21
 
 Phase 8 (final audit and release). First complete release. Tested outside

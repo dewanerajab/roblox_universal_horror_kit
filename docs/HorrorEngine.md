@@ -133,6 +133,30 @@ Map triggers: a BasePart tagged `HK_EventTrigger` with `HK_Event = "<name>"`
 runs that event when a player's character touches it (`HK_Once = true` runs
 it only once). Event `Director.EventTriggered(name, info)`.
 
+## Hallucination (1.1.0)
+
+Visions that only one player sees or hears, more often as their Sanity
+drops (`Dependencies = { Sanity }`). Every `Interval` seconds each player
+rolls `Chance`. One vision is then picked by `Weight` among those with
+`MaxSanity` >= the player's Sanity that are off `Cooldown`.
+
+Kinds:
+
+- **Figure**: a clone of `ReplicatedStorage[ClientFolder][Template]`, shown
+  only on that player's client, `MinDistance` to `MaxDistance` away
+  (`Behind` places it behind the character). It disappears after `Duration`,
+  or as soon as the camera looks at it (`VanishOnLook`).
+- **Sound**: `Audio:PlayFor`.
+- **Screen**: a local `Desaturate`, `Blur` or `Tint` effect.
+- **Custom**: sends `Data` to a presenter you register with
+  `HallucinationController:SetPresenter`.
+
+`FearAmount` adds Fear. `OnDepleted` shows a vision at once when Sanity
+reaches 0. The server only sends `Hallucination.Show(id, data)` to the
+target player. Nothing is created on the server or seen by others.
+API: `Trigger(player, id, force?)`, `SetEnabled`, `IsEnabled`, `Tick(dt)`,
+`SetSeed`.
+
 ## Example: everything together
 
 ```lua

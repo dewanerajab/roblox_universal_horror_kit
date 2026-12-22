@@ -1,4 +1,4 @@
-# API Reference (v1.0.0)
+# API Reference (v1.1.0)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.
@@ -148,6 +148,7 @@ returned by `context.GetModule(name)`.
 
 | Module | Methods |
 |---|---|
+| Hallucination | `Trigger(player, id, force?) -> (ok, reason?)`, `SetEnabled(bool)`, `IsEnabled()`, `Tick(dt)`, `SetSeed(seed)` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
 | Audio | `Has(key)`, `PlayAt(key, instance \| Vector3) -> Sound?`, `PlayFor(player, key) -> boolean`, `PlayGlobal(key) -> Sound?`, `SetAmbient(key?) -> boolean`, `GetAmbient()` |
@@ -163,7 +164,7 @@ Full settings and behaviour: Gameplay.md.
 
 | Module | Methods |
 |---|---|
-| Combat | `SetLethalHandler(fn?)`, `Kill(player, source?)`, `Damage(target, amount, source?) -> (ok, reason?)`, `Heal(player, amount)`, `GetHealth(target)`, `IsDead(player)`, `Stun(entity, seconds)`, `UseWeapon(player, id, target?) -> (ok, reason?)`, `SetClock(fn)` |
+| Combat | `SetWeaponCheck(fn?)` (1.1.0), `SetLethalHandler(fn?)`, `Kill(player, source?)`, `Damage(target, amount, source?) -> (ok, reason?)`, `Heal(player, amount)`, `GetHealth(target)`, `IsDead(player)`, `Stun(entity, seconds)`, `UseWeapon(player, id, target?) -> (ok, reason?)`, `SetClock(fn)` |
 | Stamina | meter methods, `SetSprinting(player, bool)`, `IsSprinting(player)`, `IsExhausted(player)` |
 | Flashlight | meter methods, `SetOn(player, bool) -> (ok, reason?)`, `IsOn(player)`, `Recharge(player, amount)` |
 | Inventory | `Give(player, id, count?) -> (ok, reason?)`, `Remove(player, id, count?)`, `Has`, `Count`, `GetItems`, `CanFit`, `Clear`, `RegisterUse(id, fn)`, `Use(player, id) -> (ok, reason?)`, `GetDefinition(id)`, `SetRandom(fn)` |
@@ -171,6 +172,9 @@ Full settings and behaviour: Gameplay.md.
 | Puzzle | `Submit(player, id, input) -> (solved, result)`, `Solve(id, player?)`, `Reset(id)`, `IsSolved(id)`, `GetProgress(id)`, `RegisterType(name, fn)`, `SetClock(fn)` |
 | Stealth | `Hide(player, spot) -> (ok, reason?)`, `Unhide(player, reason?)`, `IsHidden(player)`, `GetSpot(player)`, `GetOccupants(spot)`, `MakeNoise(position, radius, source?) -> number`, `Check()` |
 | Progression | `AddXP(player, amount, reason?) -> (ok, levelsGained \| reason)`, `GetLevel`, `GetXP`, `XPToNext(level)`, `GetData`, `IsLoaded`, `HasUnlock`, `Unlock`, `IncrementStat`, `GetStat`, `Save(player, release?)`, `SetStore(store)` |
+| Checkpoint | `Set(player?, id) -> (ok, reason?)`, `Get(player)`, `GetCFrame(player)`, `Clear(player?)`, `Respawn(player)`, `GetAll()` |
+| Equipment | `Equip(player, itemId) -> (ok, reason?)`, `Unequip(player, slot, reason?)`, `GetEquipped(player)`, `GetItemIn(player, slot)`, `IsEquipped(player, itemId)`, `GetSlot(itemId)` |
+| Quest | `Begin(player, id) -> (ok, reason?)`, `Abandon(player, id)`, `Progress(player, id, amount?)`, `GetStatus(player, id)`, `GetStep(player, id)`, `GetAll(player)`, `Reset(player)` |
 
 ## Multiplayer (server, opt-in modules)
 
@@ -197,7 +201,8 @@ Reusable server classes: `PlayerMeter.new(options)` (Track, Untrack,
 Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and
 `MeterModule.create(spec)` in `server/Core`.
 
-Client controllers (`client/Controllers/Horror`): HorrorStateController
+Client controllers (`client/Controllers/Horror`): HallucinationController
+(`SetPresenter(kind, fn)`, `Tick(dt)`, `Clear()`; State `Hallucination.Active`), HorrorStateController
 (writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
 JumpscareController (`SetPresenter(fn(id, definition))`, client event
 `Jumpscare.Play`), AudioController (client event `Audio.Play`).

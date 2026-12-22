@@ -75,6 +75,7 @@ local spawn = context.GetModule("Spawn")
 spawn:GetSpawnPoints(group?)        spawn:PickSpawn(player, group?)
 spawn:GetSpawnCFrame(player, group?) spawn:PositionCharacter(player, character, group?)
 spawn:SetPlayerGroup(player, "Red") spawn:Respawn(player)
+spawn:SetOverride(fn(player) -> CFrame?)   -- chosen before spawn points (Checkpoint uses it)
 ```
 
 Settings: `Strategy` (`Random` | `RoundRobin` | `First`), `DefaultGroup`,

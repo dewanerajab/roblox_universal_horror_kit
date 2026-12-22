@@ -17,9 +17,10 @@
 		spawn:GetSpawnCFrame(player, group?)--> CFrame?
 		spawn:SetPlayerGroup(player, group?)  -- e.g. team or role spawns
 		spawn:Respawn(player)               -- LoadCharacter; AutoPosition places it
+		spawn:SetOverride(fn(player) -> CFrame?)  -- chosen first (Checkpoint uses it)
 
 	Events published:
-		Spawn.Positioned(player, character, object)
+		Spawn.Positioned(player, character, object)   (object is nil when the override placed it)
 		Spawn.NoSpawnPoint(player, group)
 ]]
 
@@ -35,6 +36,7 @@ local defaultGroup: string? = nil
 local autoPosition = true
 local heightOffset = 3
 local roundRobinIndex = 0
+local override: ((player: Player) -> CFrame?)? = nil
 local playerGroups: { [Player]: any } = {}
 
 local Spawn = {
@@ -86,7 +88,19 @@ function Spawn.PickSpawn(_self: any, player: Player, group: string?): any
 	return points[math.random(1, #points)]
 end
 
+-- Lets another module (Checkpoint) choose a player's spawn CFrame first.
+-- The override returns nil to fall back to spawn points.
+function Spawn.SetOverride(_self: any, fn: ((player: Player) -> CFrame?)?)
+	override = fn
+end
+
 function Spawn.GetSpawnCFrame(_self: any, player: Player, group: string?): CFrame?
+	if override then
+		local cframe = override(player)
+		if cframe then
+			return cframe
+		end
+	end
 	local object = Spawn.PickSpawn(Spawn, player, group)
 	if not object then
 		return nil
@@ -100,6 +114,14 @@ end
 
 -- Moves a character to a spawn point. Returns true on success.
 function Spawn.PositionCharacter(_self: any, player: Player, character: Model, group: string?): boolean
+	if override then
+		local cframe = override(player)
+		if cframe then
+			character:PivotTo(cframe)
+			ctx().Events:Publish("Spawn.Positioned", player, character, nil)
+			return true
+		end
+	end
 	local object = Spawn.PickSpawn(Spawn, player, group)
 	local cframe = object and map():GetCFrame(object)
 	if not object or not cframe then
@@ -126,6 +148,7 @@ function Spawn.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	heightOffset = settings.HeightOffset or 3
 	roundRobinIndex = 0
 	playerGroups = {}
+	override = nil
 
 	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Player.Joined", function(player: Player, record: any)
 		if not autoPosition then

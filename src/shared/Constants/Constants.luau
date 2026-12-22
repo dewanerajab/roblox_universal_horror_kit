@@ -9,7 +9,7 @@
 local Constants = {}
 
 Constants.FRAMEWORK_NAME = "HorrorKit"
-Constants.FRAMEWORK_VERSION = "1.0.0"
+Constants.FRAMEWORK_VERSION = "1.1.0"
 
 -- Lifecycle states a module moves through inside the Kernel.
 Constants.ModuleState = table.freeze({
@@ -89,6 +89,7 @@ Constants.Tags = table.freeze({
 	Light = "HK_Light",
 	CameraPoint = "HK_CameraPoint",
 	EvidenceSpot = "HK_EvidenceSpot",
+	Checkpoint = "HK_Checkpoint",
 })
 
 -- Name of the folder the server creates in ReplicatedStorage to tell clients

@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 1.0.0 (all phases 0–8: Core, world & player foundation, horror engine, gameplay systems, multiplayer, advanced systems, presets, final audit). See
+**Version:** 1.1.0 (all phases 0–8, plus Checkpoint, Equipment, Quest and Hallucination). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
@@ -62,4 +62,4 @@ Enable it in your profile: `Modules = { Fear = true, CreakyFloor = true }`.
 | [Troubleshooting](docs/Troubleshooting.md) | common errors |
 | [Status](docs/Status.md) | done / pending / known issues, audit results |
 | [FeatureCoverage](docs/FeatureCoverage.md) | each system in the brief: DONE / PARTIAL / PENDING |
-| [ReleaseNotes](docs/ReleaseNotes.md) | v1.0.0 release and Studio integration guide |
+| [ReleaseNotes](docs/ReleaseNotes.md) | release summary and Studio integration guide |

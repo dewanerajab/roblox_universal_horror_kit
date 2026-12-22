@@ -1,4 +1,4 @@
-# Gameplay Systems (Phase 4)
+# Gameplay Systems (Phase 4, plus Checkpoint, Equipment and Quest in 1.1.0)
 
 Opt-in server modules in `src/server/Modules/Gameplay/` and the client
 `GameplayController` in `src/client/Controllers/Gameplay/`. Each module file
@@ -9,6 +9,7 @@ this page is the overview.
 Modules = {
 	Combat = true, Stamina = true, Flashlight = true, Inventory = true,
 	Objectives = true, Puzzle = true, Stealth = true, Progression = true,
+	Checkpoint = true, Equipment = true, Quest = true, -- 1.1.0
 },
 ```
 
@@ -28,6 +29,9 @@ rate-limited remotes, and receive their own state.
 | Puzzle | PlayerManager, RemoteManager, MapRegistry | Inventory, Interaction |
 | Stealth | PlayerManager, MapRegistry, RemoteManager | AI, Entities, Interaction |
 | Progression | PlayerManager, RemoteManager | — |
+| Checkpoint | PlayerManager, MapRegistry, RemoteManager | Spawn, Interaction, SessionManager |
+| Equipment | PlayerManager, RemoteManager, Inventory | Combat |
+| Quest | PlayerManager, RemoteManager | Inventory, Progression, Dialogue |
 
 ## Combat
 
@@ -116,6 +120,76 @@ time, taken over after `LockTimeout`), saves on leave, on
 server), the player has no progression that session and nothing is saved
 for them, so stored data is not overwritten; `Progression.LoadFailed` lets
 the game react.
+
+## Checkpoint (1.1.0)
+
+Saved respawn points. Parts tagged `HK_Checkpoint` (`HK_Id`, optional
+`HK_Order`) are reached by touch, or by interaction with `HK_Action =
+"Checkpoint"`. A player who reached one respawns there.
+
+- With Spawn enabled, Checkpoint installs `Spawn:SetOverride`, so Spawn
+  places the character. Without Spawn, Checkpoint places characters itself.
+- `Mode = "Player"` (each player has their own) or `"Shared"` (one for
+  everyone, e.g. a co-op safe room).
+- `OnlyForward` refuses a checkpoint with a lower `HK_Order`
+  (reason `Behind`).
+- `ResetOnSessionEnd` (default true) clears checkpoints when the session
+  ends.
+
+API: `Set(player?, id)`, `Get(player)`, `GetCFrame(player)`, `Clear(player?)`,
+`Respawn(player)`, `GetAll()`.
+Events: `Checkpoint.Reached(player?, id, object)`, `Checkpoint.Cleared(player?)`.
+Remote: `Checkpoint.Update(id?)` is sent to the owner, or to everyone in
+Shared mode.
+
+## Equipment (1.1.0)
+
+Equip slots (`Slots`, default `{ "Hand" }`) for items the player owns in
+Inventory. Each `Items` entry names its `Slot` and can also set:
+
+- `Tool`: a held model or Tool cloned from `ServerStorage[ToolFolder]` into
+  the character.
+- `Attributes`: set on the character while the item is equipped.
+- `Weapons`: Combat weapon ids that only work while this item is equipped
+  (`RequireEquippedWeapons`, through `Combat:SetWeaponCheck`, reason
+  `NotEquipped`).
+
+Behaviour:
+
+- Equipping into a full slot replaces the item there.
+- Removing the last copy from the inventory unequips it.
+- Everything is applied again after a respawn.
+- The character gets `HK_Equipped_<Slot> = itemId`.
+
+Remotes from the client: `Equipment.Equip(itemId)` and
+`Equipment.Unequip(slot)`. The owner receives `Equipment.Update(map)`.
+API: `Equip`, `Unequip(player, slot, reason?)`, `GetEquipped`, `GetItemIn`,
+`IsEquipped`, `GetSlot`.
+
+## Quest (1.1.0)
+
+Per-player quests made of ordered steps. Objectives belong to the whole
+server; each quest belongs to one player.
+
+- **Progress.** A step with `Event` (and optional `Match`) advances for the
+  first tracked Player in the event's arguments. `ForEveryone` gives it to
+  every player on that step. A step without `Event` advances through
+  `Progress` or a dialogue action.
+- **Statuses.** `Locked` (a `Requires` quest is not done yet), `Available`,
+  `Active`, `Completed`.
+- **Other options.** `AutoStart`, `Repeatable` and `MaxActive`.
+  `ClientAccept` lets the client start a quest with `Quest.Accept`.
+  `Abandonable` (default true) lets the client drop it with `Quest.Abandon`.
+- **Rewards.** `Items` (Inventory), `XP` (Progression) and `Event`
+  (published as `Quest.Reward(name, player)`).
+- **Dialogue.** Adds the conditions `QuestAvailable:id`, `QuestActive:id`
+  and `QuestCompleted:id`, and the actions `StartQuest:id` and
+  `ProgressQuest:id`.
+
+API: `Begin(player, id)` (named Begin because `Start` is a lifecycle
+method), `Abandon`, `Progress(player, id, amount?)`, `GetStatus`,
+`GetStep`, `GetAll(player)`, `Reset(player)`.
+Remote to the owner: `Quest.Update(list)`.
 
 ## Client: GameplayController
 

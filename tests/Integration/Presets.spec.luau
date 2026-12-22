@@ -25,6 +25,7 @@ local TICKING = {
 	"Cutscene",
 	"Rounds",
 	"Coop",
+	"Hallucination",
 }
 
 local function deepCopy(value)
@@ -130,6 +131,7 @@ return function(t)
 					expect(record.Level).never_toBe("Error")
 					if record.Level == "Warn" then
 						local missingAsset = string.find(record.Message, "not found in ServerStorage", 1, true)
+							or string.find(record.Message, "not found in ReplicatedStorage", 1, true)
 							or string.find(record.Message, "template 'MonsterRig' is missing", 1, true)
 						expect(missingAsset ~= nil).toBe(true)
 					end
@@ -138,7 +140,7 @@ return function(t)
 			end
 		end)
 
-		it("every opt-in module enabled at once boots without conflicts", function()
+		it("every opt-in module (34) enabled at once boots without conflicts", function()
 			local runtime = t.newRuntime()
 			local all = {}
 			for _, folder in runtime:find("ServerScriptService.HorrorKitServer.Modules"):GetChildren() do
@@ -152,7 +154,7 @@ return function(t)
 			for _ in all do
 				count += 1
 			end
-			expect(count).toBe(30)
+			expect(count).toBe(34)
 			local settings = {
 				SessionManager = { AutoStart = "Manual" },
 				PlayerSync = { Keys = { Ready = { Type = "boolean", ClientWritable = true, Default = false } } },
@@ -275,6 +277,20 @@ return function(t)
 
 			expect(env.get("DynamicEvents"):Run("Whisper", { Player = player })).toBe(true)
 			expect(env.get("Sanity"):Get(player)).toBe(94)
+
+			-- Side quest through the same dialogue.
+			local quest = env.get("Quest")
+			dialogue:Begin(player, "Mother")
+			expect(dialogue:Choose(player, 3)).toBe(true) -- "Where is the old photo?"
+			expect(quest:GetStatus(player, "Photo")).toBe("Active")
+			env.get("Inventory"):Give(player, "Photo")
+			dialogue:Begin(player, "Mother")
+			expect(dialogue:Choose(player, 4)).toBe(true) -- "I found the photo."
+			expect(quest:GetStatus(player, "Photo")).toBe("Completed")
+
+			-- Low sanity: the player alone hallucinates.
+			env.get("Sanity"):Set(player, 30)
+			expect(env.get("Hallucination"):Trigger(player, "Grey")).toBe(true)
 			expect(env.get("Entities"):GetAll()).toEqual({})
 			env.kernel:Stop()
 		end)
@@ -297,6 +313,8 @@ return function(t)
 			local _, reason = combat:UseWeapon(player, "Pipe", crawler.Model)
 			expect(reason).toBe("NoItem")
 			inventory:Give(player, "Pipe")
+			expect(select(2, combat:UseWeapon(player, "Pipe", crawler.Model))).toBe("NotEquipped")
+			expect(env.get("Equipment"):Equip(player, "Pipe")).toBe(true)
 			expect(combat:UseWeapon(player, "Pipe", crawler.Model)).toBe(true)
 			expect(combat:GetHealth(crawler)).toBe(20)
 			now += 1
@@ -305,6 +323,8 @@ return function(t)
 
 			local second = env.get("Entities"):Spawn("Crawler", CFrame.new(20, 0, 0))
 			inventory:Give(player, "Shells", 2)
+			inventory:Give(player, "Shotgun")
+			env.get("Equipment"):Equip(player, "Shotgun")
 			now += 2
 			expect(combat:UseWeapon(player, "Shotgun", second.Model)).toBe(true)
 			expect(inventory:Count(player, "Shells")).toBe(1)

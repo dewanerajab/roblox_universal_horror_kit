@@ -11,6 +11,7 @@
 	  - gate key pickup (HK_ItemId = "GateKey"), usually placed behind the safe by the game
 	  - exit gate: HK_Interactable (HK_Action = "PuzzleItem") + HK_Puzzle (HK_PuzzleId = "ExitGate")
 	  - lockers: HK_HidingSpot + HK_Interactable (HK_Action = "Hide")
+	  - checkpoints: HK_Checkpoint (HK_Id, HK_Order) along the route
 	  - ServerStorage.HorrorKitEntities.StalkerModel
 	The keypad UI for the safe sends Puzzle.Submit("Safe", code).
 
@@ -46,6 +47,7 @@ local profile: CoreTypes.GameProfile = {
 		Atmosphere = true,
 		EventDirector = true,
 		DynamicEvents = true,
+		Checkpoint = true,
 	},
 
 	ModuleSettings = {
@@ -77,6 +79,7 @@ local profile: CoreTypes.GameProfile = {
 				ExitGate = { Type = "Item", Item = "GateKey", ConsumeItem = true },
 			},
 		},
+		Checkpoint = { Mode = "Player" },
 		Stealth = { MaxHideDistance = 8, RevealDistance = 12 },
 		Stamina = { SprintSpeed = 24, DrainPerSecond = 18 },
 		Flashlight = { DrainPerSecond = 0.5 },

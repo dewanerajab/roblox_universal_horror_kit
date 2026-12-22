@@ -1,4 +1,4 @@
-# Feature Coverage (v1.0.0)
+# Feature Coverage (v1.1.0)
 
 The master brief (sections 2, 4 and 6) listed the systems below. This
 table says, for each one, whether it is built and where.
@@ -36,11 +36,11 @@ The release manifest (`build/release/manifest.json`) reads this table.
 | Entity System | DONE | Horror/Entities |
 | Interaction System | DONE | Foundation/Interaction |
 | Objective System | DONE | Gameplay/Objectives |
-| Quest System | PENDING | No quest chains, givers or per-player quests. Objectives (shared, ordered with Requires) and Dialogue actions cover simple cases |
+| Quest System | DONE | Gameplay/Quest (1.1.0): per-player quest chains, rewards, Dialogue conditions/actions |
 | Puzzle System | DONE | Gameplay/Puzzle |
 | Inventory System | DONE | Gameplay/Inventory |
-| Item System | PARTIAL | Item definitions, use handlers and map pickups are part of Inventory; there are no item instances, durability or tools |
-| Equipment System | PENDING | No equip slots or held tools; Combat weapons only check that the item is owned |
+| Item System | PARTIAL | Item definitions, use handlers and map pickups (Inventory) and held tools (Equipment); no item instances or durability |
+| Equipment System | DONE | Gameplay/Equipment (1.1.0): slots, held tools, character attributes, weapons that need to be equipped |
 | Stealth System | DONE | Gameplay/Stealth |
 | Combat System | DONE | Gameplay/Combat |
 | Survival System | DONE | Gameplay/Stamina, Gameplay/Flashlight |
@@ -48,7 +48,7 @@ The release manifest (`build/release/manifest.json`) reads this table.
 | Health System | PARTIAL | Combat (player Humanoid health, entity health, heal, invulnerability); no regeneration or damage types |
 | Spawn System | DONE | Foundation/Spawn |
 | Progression System | DONE | Gameplay/Progression |
-| Checkpoint System | PENDING | No saved respawn points; Spawn groups (`SetPlayerGroup`) can be used by game code |
+| Checkpoint System | DONE | Gameplay/Checkpoint (1.1.0): HK_Checkpoint, per player or shared, forward only, Spawn override |
 | Round System | DONE | Multiplayer/Rounds |
 | Role System | DONE | Multiplayer/Roles |
 | Procedural Generation | DONE | Advanced/Procedural |
@@ -63,7 +63,7 @@ The release manifest (`build/release/manifest.json`) reads this table.
 |---|---|---|
 | Fear System | DONE | Horror/Fear |
 | Sanity System | DONE | Horror/Sanity |
-| Hallucination System | PENDING | No client-side fake entities or visual distortion. Sanity.Depleted, Wanderer (VanishAfterStare) and Whisper events are the available building blocks |
+| Hallucination System | DONE | Horror/Hallucination + HallucinationController (1.1.0): Sanity-driven figures, sounds, screen effects seen only by one player |
 | Jumpscare System | DONE | Horror/Jumpscare |
 | Atmosphere System | DONE | Horror/Atmosphere |
 | Dynamic Lighting | PARTIAL | DynamicEvents (flicker, outage on HK_Light) plus Atmosphere presets; no light-reactive gameplay |

@@ -12,6 +12,9 @@
 	  - pickups: HK_Interactable (HK_Action = "PickupItem") + HK_ItemSpawn with
 	    HK_ItemId = "Pipe" / "Shells" / "Shotgun" / "Medkit" / "Battery" (HK_Chance for scarcity)
 	  - hiding spots: HK_HidingSpot + HK_Interactable (HK_Action = "Hide")
+	  - safe rooms: HK_Checkpoint (HK_Id, HK_Order) — the team respawns at the furthest one reached
+	  - held weapon models in ServerStorage.HorrorKitTools (PipeTool, ShotgunTool); weapons
+	    only work while equipped (your UI sends the Equipment.Equip remote)
 	  - ServerStorage.HorrorKitEntities.CrawlerModel and BruteModel
 	Game code registers what Medkit and Battery do, e.g.
 	  inventory:RegisterUse("Medkit", function(player) combat:Heal(player, 50) end)
@@ -51,6 +54,8 @@ local profile: CoreTypes.GameProfile = {
 		Atmosphere = true,
 		EventDirector = true,
 		DynamicEvents = true,
+		Equipment = true,
+		Checkpoint = true,
 	},
 
 	ModuleSettings = {
@@ -66,6 +71,14 @@ local profile: CoreTypes.GameProfile = {
 			},
 			StartingItems = { Battery = 1 },
 		},
+		Equipment = {
+			Slots = { "Hand" },
+			Items = {
+				Pipe = { Slot = "Hand", Tool = "PipeTool", Weapons = { "Pipe" } },
+				Shotgun = { Slot = "Hand", Tool = "ShotgunTool", Weapons = { "Shotgun" } },
+			},
+		},
+		Checkpoint = { Mode = "Shared", OnlyForward = true },
 		Combat = {
 			InvulnerabilityTime = 0.8,
 			Weapons = {
