@@ -213,6 +213,7 @@ function Runtime:_createInstance(className)
 		humanoid.MoveDirection = roblox.Vector3.new(0, 0, 0)
 		humanoid.JumpHeight = 7.2
 		humanoid.JumpPower = 50
+		humanoid.HipHeight = 2
 		humanoid.Jump = false
 		return humanoid
 	elseif className == "Sound" then
@@ -283,6 +284,7 @@ function Runtime:_createInstance(className)
 		})
 		part.Position = roblox.Vector3.new(0, 0, 0)
 		part.CFrame = roblox.CFrame.new()
+		part.Size = roblox.Vector3.new(2, 2, 1)
 		part.Touched = FakeInstance.makeSignal()
 		part.Anchored = false
 		return part

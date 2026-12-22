@@ -296,6 +296,22 @@ return function(t)
 			expect(env.runtime.pathsComputed).toBe(computed + 1)
 		end)
 
+		it("reaches ground waypoints although the root is at hip height", function()
+			local env = boot(aiProfile(), { before = { world } })
+			env.runtime.pathHandler = function(_start, goal)
+				return { Vector3.new(0, 0, 0), Vector3.new(5, 0, 20), goal }
+			end
+			local player = env.runtime:addPlayer()
+			env.runtime:placeCharacter(player, Vector3.new(10, 3.4, 30))
+			local entity = env.get("Entities"):Spawn("Stalker", CFrame.new(0, 3.4, 0))
+			local ai = env.get("AI")
+			ai:Tick(0.2)
+			expect(entity.Model.Humanoid._moveTarget.Z).toBe(20)
+			entity.Model:PivotTo(CFrame.new(5, 3.4, 20)) -- above the waypoint
+			ai:Tick(0.2)
+			expect(entity.Model.Humanoid._moveTarget.Z).toBe(30)
+		end)
+
 		it("walks straight when there is no path or pathfinding is off for the type", function()
 			local env = boot(aiProfile(), { before = { world } })
 			env.record("AdvancedAI.PathFailed")

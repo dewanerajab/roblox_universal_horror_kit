@@ -37,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HorrorKit = ReplicatedStorage.HorrorKit
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Schema = require(HorrorKit.Utilities.Schema)
+local CharacterPlacement = require(script.Parent.Parent.Parent.Core.CharacterPlacement)
 
 local context: CoreTypes.ModuleContext? = nil
 local saved: { [Player]: string } = {}
@@ -211,10 +212,12 @@ function Checkpoint.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	else
 		moduleContext.Trove:Add(
 			moduleContext.Events:Subscribe("Player.CharacterAdded", function(player: Player, character: Model)
-				local cframe = resolve(player)
-				if cframe then
-					character:PivotTo(cframe)
-				end
+				CharacterPlacement.RunWhenPlaced(character, function()
+					local cframe = if context then resolve(player) else nil
+					if cframe then
+						character:PivotTo(cframe)
+					end
+				end)
 			end)
 		)
 	end

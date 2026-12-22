@@ -77,6 +77,15 @@ end
 
 -- Pathfinding ------------------------------------------------------------------
 
+-- Waypoints lie on the ground while the root is at hip height, so height is
+-- checked separately; a plain 3D distance never gets under WaypointReach.
+local function reached(root: BasePart, humanoid: Humanoid, waypoint: Vector3): boolean
+	local offset = waypoint - root.Position
+	local flat = Vector3.new(offset.X, 0, offset.Z).Magnitude
+	local standing = humanoid.HipHeight + root.Size.Y / 2
+	return flat <= cfg.WaypointReach and math.abs(offset.Y) <= standing + cfg.WaypointReach
+end
+
 function AdvancedAI.InvalidatePath(_self: any, entity: any)
 	local nav = navs[entity]
 	if nav and nav.blocked then
@@ -142,7 +151,7 @@ local function move(entity: any, position: Vector3, speed: number?): boolean
 	end
 	local current: Nav = navs[entity] :: any
 	local waypoint = current.waypoints[current.index]
-	while waypoint and (waypoint.Position - root.Position).Magnitude <= cfg.WaypointReach do
+	while waypoint and reached(root, humanoid, waypoint.Position) do
 		current.index += 1
 		waypoint = current.waypoints[current.index]
 	end

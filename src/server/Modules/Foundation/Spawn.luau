@@ -29,6 +29,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HorrorKit = ReplicatedStorage.HorrorKit
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Schema = require(HorrorKit.Utilities.Schema)
+local CharacterPlacement = require(script.Parent.Parent.Parent.Core.CharacterPlacement)
 
 local context: CoreTypes.ModuleContext? = nil
 local strategy = "Random"
@@ -155,7 +156,11 @@ function Spawn.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 			return
 		end
 		record.Trove:Add(player.CharacterAdded:Connect(function(character: Model)
-			Spawn.PositionCharacter(Spawn, player, character)
+			CharacterPlacement.RunWhenPlaced(character, function()
+				if context and player.Character == character then
+					Spawn.PositionCharacter(Spawn, player, character)
+				end
+			end)
 		end))
 	end))
 	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Player.Left", function()

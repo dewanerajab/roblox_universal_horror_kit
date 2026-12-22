@@ -399,6 +399,24 @@ return function(t)
 			expect(#map:GetAll("Exit")).toBe(1)
 		end)
 
+		it("does not warn about attributes used by another tag on the same part", function()
+			local env = boot(nil, {
+				before = {
+					function(runtime)
+						local pickup = part(runtime, "Pickup", nil, "HK_ItemSpawn", {
+							HK_ItemId = "Key",
+							HK_Action = "PickupItem",
+						})
+						runtime.services.CollectionService:AddTag(pickup, "HK_Interactable")
+					end,
+				},
+			})
+			local map = env.get("MapRegistry")
+			local pickup = map:GetAll("ItemSpawn")[1].Instance
+			local _, _, warnings = map:Validate("ItemSpawn", pickup)
+			expect(#warnings).toBe(0)
+		end)
+
 		it("follows tags added and removed at runtime", function()
 			local env = boot()
 			env.record("Map.ObjectAdded")

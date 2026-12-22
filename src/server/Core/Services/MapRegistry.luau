@@ -115,6 +115,17 @@ function MapRegistry.IsEnabled(_self: any, object: MapObject): boolean
 	return object.Instance:GetAttribute("HK_Enabled") ~= false
 end
 
+-- One part often carries several tags (a pickup is HK_Interactable and
+-- HK_ItemSpawn), so an attribute is only suspicious when none of them uses it.
+local function usedByOtherTag(instance: Instance, attribute: string): boolean
+	for _, definition in MapTags.ByKind do
+		if definition.Attributes[attribute] ~= nil and instance:HasTag(definition.Tag) then
+			return true
+		end
+	end
+	return false
+end
+
 --[[
 	Validates an instance for a kind without tracking it.
 	Returns (true, {}, warnings) or (false, errors, warnings).
@@ -153,7 +164,8 @@ function MapRegistry.Validate(_self: any, kind: string, instance: Instance): (bo
 		end
 	end
 	for name in attributes do
-		if string.sub(name, 1, 3) == "HK_" and definition.Attributes[name] == nil then
+		local unused = definition.Attributes[name] == nil and not usedByOtherTag(instance, name)
+		if string.sub(name, 1, 3) == "HK_" and unused then
 			table.insert(warnings, string.format("attribute %s is not used by %s", name, definition.Tag))
 		end
 	end
