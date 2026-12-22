@@ -7,7 +7,7 @@ psychological, co-op, asymmetric, ...) by choosing a **GameProfile**,
 enabling **modules**, connecting a **map adapter** and adding your own
 modules, without rewriting the Core.
 
-**Version:** 1.1.0 (all phases 0–8, plus Checkpoint, Equipment, Quest and Hallucination). See
+**Version:** 1.1.1 (all phases 0–8, plus Checkpoint, Equipment, Quest and Hallucination; fixes from the first Studio test). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.

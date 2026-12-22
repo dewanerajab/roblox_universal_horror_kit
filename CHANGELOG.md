@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.1 — 2026-12-22
+
+Bug fixes found in the first Studio integration test. No API changes.
+
+### Fixed
+- Spawn and Checkpoint: characters are positioned after the engine has
+  placed them (new `Core/CharacterPlacement`), so they no longer end up at
+  a SpawnLocation instead of the HorrorKit spawn or checkpoint.
+- AdvancedAI: ground waypoints count as reached by horizontal distance
+  plus a separate height check, so entities no longer stall at a waypoint
+  because the root sits at hip height.
+- MapRegistry: no "attribute ... is not used by" warning when another tag
+  on the same part uses that attribute (e.g. HK_Interactable + HK_ItemSpawn).
+
+2 new tests (226 total).
+
 ## 1.1.0 — 2026-12-22
 
 The four systems left PENDING in 1.0.0. Tested outside Studio only.

@@ -1,4 +1,4 @@
-# API Reference (v1.1.0)
+# API Reference (v1.1.1)
 
 `local HorrorKit = require(ReplicatedStorage.HorrorKit)` exposes every class
 below. Server-only APIs are marked.

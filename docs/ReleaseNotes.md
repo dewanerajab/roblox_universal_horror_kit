@@ -1,5 +1,21 @@
 # HorrorKit Release Notes
 
+## 1.1.1 (2026-12-22)
+
+Fixes three bugs found when 1.1.0 was first run in Roblox Studio. Use
+`HorrorKit-1.1.1.zip` instead of 1.1.0. No API or profile changes.
+
+- Spawn and Checkpoint: characters are positioned after the engine has
+  placed them (new `Core/CharacterPlacement`), so they no longer end up at
+  a SpawnLocation instead of the HorrorKit spawn or checkpoint.
+- AdvancedAI: ground waypoints count as reached by horizontal distance
+  plus a separate height check, so entities no longer stall at a waypoint
+  because the root sits at hip height.
+- MapRegistry: no "attribute ... is not used by" warning when another tag
+  on the same part uses that attribute (e.g. HK_Interactable + HK_ItemSpawn).
+
+Status: 226 / 226 tests PASS outside Studio.
+
 ## 1.1.0 (2026-12-22)
 
 Adds the four systems that 1.0.0 left PENDING. No Core changes; profiles

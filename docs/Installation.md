@@ -108,7 +108,7 @@ three containers.
 
 1. Edit `src/server/Profiles/ActiveProfile.luau` to select your profile.
 2. Play Solo. Output should show:
-   `[HorrorKit][Info][ServerBoot] HorrorKit 1.1.0 booting profile ...` and
+   `[HorrorKit][Info][ServerBoot] HorrorKit 1.1.1 booting profile ...` and
    `[HorrorKit][Info][Kernel] Kernel Running: ...`
 3. Check `ReplicatedStorage.HorrorKitRuntime` has `HK_Ready = true`.
 

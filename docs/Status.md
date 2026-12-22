@@ -1,6 +1,6 @@
-# Project Status — v1.1.0 (Phases 0–8 + 1.1.0 systems)
+# Project Status — v1.1.1 (Phases 0–8 + 1.1.0 systems + Studio fixes)
 
-Last verified: 2026-12-22 (v1.1.0), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
+Last verified: 2026-12-22 (v1.1.1), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
 ## Phases
@@ -17,7 +17,7 @@ StyLua 2.7.0, Rojo 7.6.1.
 | 7 Integration & presets | Done (tested outside Studio, simulated services) |
 | 8 Final audit & release | Done (release package built; Studio integration not done, waiting for approval) |
 
-## Release readiness (v1.1.0)
+## Release readiness (v1.1.1)
 
 HorrorKit is **ready to be integrated into Roblox Studio for testing**. It
 is **not yet verified in Studio**: every check below ran outside Studio,
@@ -48,6 +48,20 @@ Competitive and HK_Exit are PARTIAL.
 
 The security review is a manual code review, not a penetration test against
 a live server. Real exploit traffic needs Studio or a live server (pending test 6).
+
+## Fixed in 1.1.1
+
+Three bugs found in the first Studio run of 1.1.0, each with a regression
+test (Advanced.spec, WorldPlayer.spec), all PASS:
+
+- Spawn and Checkpoint: characters are positioned after the engine has
+  placed them (new `Core/CharacterPlacement`), so they no longer end up at
+  a SpawnLocation instead of the HorrorKit spawn or checkpoint.
+- AdvancedAI: ground waypoints count as reached by horizontal distance
+  plus a separate height check, so entities no longer stall at a waypoint
+  because the root sits at hip height.
+- MapRegistry: no "attribute ... is not used by" warning when another tag
+  on the same part uses that attribute (e.g. HK_Interactable + HK_ItemSpawn).
 
 ## Added in 1.1.0
 
@@ -234,7 +248,7 @@ Phase 7 specific (Presets.spec, simulated in one process):
 | Presets in a real place with real map, templates and assets | PENDING (Studio test 14) |
 | All 34 opt-in modules enabled at once: boot, join, leave, stop | PASS |
 
-Totals: 224 tests, 224 PASS, 0 FAIL.
+Totals: 226 tests, 226 PASS, 0 FAIL.
 
 ## Pending Studio integration tests
 

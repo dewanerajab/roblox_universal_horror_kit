@@ -1,4 +1,4 @@
-# Feature Coverage (v1.1.0)
+# Feature Coverage (v1.1.1)
 
 The master brief (sections 2, 4 and 6) listed the systems below. This
 table says, for each one, whether it is built and where.
