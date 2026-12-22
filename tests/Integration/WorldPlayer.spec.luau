@@ -407,7 +407,7 @@ return function(t)
 							HK_ItemId = "Key",
 							HK_Action = "PickupItem",
 						})
-						runtime.services.CollectionService:AddTag(pickup, "HK_Interactable")
+						pickup:AddTag("HK_Interactable")
 					end,
 				},
 			})
