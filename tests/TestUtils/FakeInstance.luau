@@ -378,6 +378,15 @@ metatable.__newindex = function(instance, key, value)
 		error("ClassName is read-only", 2)
 	else
 		state.props[key] = value
+		-- Parts keep Position and CFrame in step, like Roblox.
+		local cframe = state.props.CFrame
+		if cframe and state.props.Position then
+			if key == "CFrame" then
+				state.props.Position = cframe.Position
+			elseif key == "Position" then
+				state.props.CFrame = cframe + (value - cframe.Position)
+			end
+		end
 	end
 end
 

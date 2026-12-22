@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+Presence modules for psychological co-op horror, and the first prototype of
+YANG MEMANGGIL built on them. Tested outside Studio only. No existing module,
+kernel or profile behaviour changed.
+
+### Added
+- Proximity (`server/Modules/Multiplayer`): who is separated, who can see
+  whom, and a five-minute history of the zones players were in.
+- Radio (`server/Modules/Multiplayer`): one-way messages written by the game.
+  True and mimic messages look identical to clients; the origin stays on the
+  server and no UserId is sent. Optional callsigns instead of names.
+- Encounters (`server/Modules/Horror`): rare personal encounters with
+  per-player caps and a team gap that only real encounters use up.
+- Mimic (`server/Modules/Horror`) and the client MimicController: a teammate's
+  look shown to one player, and silhouettes at the edge of the screen.
+- Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
+  GameplayController keeps them in client State `Journal.Entries`.
+- Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.
+- `games/YangMemanggil`: own Rojo project, GameProfile, Chapter1 (Area 2),
+  radio lines, greybox test map, radio and notebook panels.
+- docs/Presence.md.
+
+### Changed
+- `check.sh`, `analyze.sh`, `test.sh`, `build.sh` and the release manifest
+  also cover `games/`.
+- Test runtime: optional ray casts against parts, other sourcemaps, parts keep
+  Position and CFrame in step, correct `CFrame.lookAt`.
+
+26 new tests (252 total).
+
 ## 1.1.1 — 2026-12-22
 
 Bug fixes found in the first Studio integration test. No API changes.

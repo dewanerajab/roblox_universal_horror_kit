@@ -3,6 +3,18 @@
 Last verified: 2026-12-22 (v1.1.1), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
+## Unreleased: Presence modules and the YANG MEMANGGIL prototype
+
+Proximity, Radio, Encounters, Mimic, Journal, MimicController and
+`games/YangMemanggil` (Area 2). Tested outside Studio only: strict types,
+lint, build and the full suite pass (252 tests). **Not run in Roblox Studio.**
+
+PENDING in Studio: figure looks and walk animation for real avatars (accessories,
+R6, layered clothing), sight lines through plank walls, screen-edge glimpses on
+phone and desktop, panel layout on small screens, first-person mouse release
+for the notebook, CPU cost of 15 player pairs sampled twice a second, and a
+playtest with several clients.
+
 ## Phases
 
 | Phase | Status |

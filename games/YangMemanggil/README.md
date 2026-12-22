@@ -1,0 +1,46 @@
+# YANG MEMANGGIL
+
+Psychological co-op horror for 1 to 6 players, built on HorrorKit. This folder
+holds everything that knows the story; `src/` never refers to it.
+
+**Status: first playtest prototype, Area 2 (Permukiman Kosong) only.** Tested
+outside Studio. Not yet run in Roblox Studio, so nothing here is confirmed to
+look or feel right.
+
+```
+tools/Scripts/build.sh build/YangMemanggil.rbxl games/YangMemanggil/default.project.json
+```
+
+This writes a new, separate place file. It does not change any existing place.
+
+| File | Holds |
+|---|---|
+| `server/GameProfile.luau` | enabled modules and every provisional number |
+| `server/Area2.luau` | approved Area 2 texts and chalk numbers |
+| `server/RadioLines.luau` | radio lines and how they are assembled |
+| `server/Modules/Chapter1.luau` | true reports, Posko hints, the three encounters |
+| `server/TestMap.luau` | greybox map, built when the place has no `Area2TestMap` |
+| `client/RadioPanel.luau` | radio, objective, caption |
+| `client/NotebookPanel.luau` | notebook (J) and opening notice |
+
+## In this prototype
+
+Six chalk rows (123 against the paper's 124), eight other findings, automatic
+true messages, Delayed Message, Familiar Stranger, glimpses, honest hints.
+
+Choices made while building, open to change after the playtest:
+
+- The sender does not see messages sent in their name, true or false.
+- Glimpse windows open once their row has been documented.
+- Familiar Stranger comes only after the team had a Delayed Message.
+- A figure walks back to cover when the player comes within 6 studs.
+
+Not in yet: Areas 1, 3, 4 and 5, the ending, Panggil Damar, the camera as a
+visible tool (findings are held for one second instead), sound, the solo
+figure, and closing the server to late joiners.
+
+## Before release
+
+- Ask Roblox about player names in scripted messages. The fallback is
+  `Radio = { NameMode = "Callsign" }`.
+- Have a reader from Kalimantan check names, taboos and folklore.
