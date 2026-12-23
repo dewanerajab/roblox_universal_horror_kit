@@ -22,6 +22,8 @@
 		Duration        seconds it stands before leaving (default 12)
 		GlimpseWindow   seconds the client may wait for the right moment (default 60)
 		GlimpseRange    studs around the player to offer HK_GlimpseSpot (default 70)
+		GlimpseAnywhere also let the client find a place from its camera (default
+		                false). Prepared spots in range keep the first half of the window.
 		Seed, AutoTick
 
 	API:
@@ -73,6 +75,7 @@ local settings = {
 	Duration = 12,
 	GlimpseWindow = 60,
 	GlimpseRange = 70,
+	GlimpseAnywhere = false,
 }
 
 local Mimic = {
@@ -85,6 +88,7 @@ local Mimic = {
 		Duration = Schema.Number({ Optional = true, Min = 0.5, Max = 120 }),
 		GlimpseWindow = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
 		GlimpseRange = Schema.Number({ Optional = true, Min = 1, Max = 1000 }),
+		GlimpseAnywhere = Schema.Boolean({ Optional = true }),
 		Seed = Schema.Number({ Optional = true, Integer = true }),
 		AutoTick = Schema.Boolean({ Optional = true }),
 	}),
@@ -301,7 +305,7 @@ function Mimic.ShowGlimpse(_self: any, observer: Player, options: Options?): (bo
 			table.insert(spots, cframe)
 		end
 	end
-	if #spots == 0 then
+	if #spots == 0 and not settings.GlimpseAnywhere then
 		return false, "NoSpot"
 	end
 	rng:Shuffle(spots)
@@ -314,6 +318,7 @@ function Mimic.ShowGlimpse(_self: any, observer: Player, options: Options?): (bo
 		Kind = "Glimpse",
 		Spots = spots,
 		Window = settings.GlimpseWindow,
+		Anywhere = settings.GlimpseAnywhere,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Glimpse", observer, nil)
 	return true, nil
@@ -355,6 +360,7 @@ function Mimic.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 		Duration = s.Duration or 12,
 		GlimpseWindow = s.GlimpseWindow or 60,
 		GlimpseRange = s.GlimpseRange or 70,
+		GlimpseAnywhere = s.GlimpseAnywhere == true,
 	}
 	assert(settings.MaxDistance >= settings.MinDistance, "Mimic: MaxDistance must be at least MinDistance")
 	rng = Rng.new(s.Seed)

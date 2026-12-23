@@ -74,7 +74,11 @@ nothing but the surprise.
 - `HK_Zone`: named volumes for `GetZone` and `GetZonesBetween`.
 - `HK_GlimpseSpot`: ground points in doorways, windows or between trees. The
   silhouette appears only 12 to 35 studs away, near the edge of the screen and
-  in clear view. `HK_Enabled = false` keeps a spot closed until a module opens it.
+  in clear view. With `ModuleSettings.Mimic.GlimpseAnywhere = true` the client
+  also finds places from its own camera: solid ground at the same distance and
+  screen edge, with room to stand and nobody within 10 studs. Spots in range
+  keep the first half of the window. `HK_Enabled = false` keeps a spot closed
+  until a module opens it.
 - `HK_Interactable` with `HK_Action = "Document"` and `HK_Entry`: a finding.
 
 A figure needs no markers, only cover 15 to 25 studs ahead of the player with

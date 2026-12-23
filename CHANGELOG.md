@@ -28,6 +28,8 @@ clients. No existing module, kernel or profile behaviour changed.
 - Unseen (`server/Modules/Horror`): moves a part only while no player can see
   its old or new place.
 - Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
+- Mimic: `GlimpseAnywhere` lets a glimpse find its place from the player's
+  camera, besides `HK_GlimpseSpot` parts.
 - Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.
 - `games/YangMemanggil`: own Rojo project, GameProfile, Chapter1 (Area 2),
   radio lines, greybox test map, radio and notebook panels.
@@ -50,7 +52,7 @@ clients. No existing module, kernel or profile behaviour changed.
 - Test map: chalk numbers were too small to read, and the light was too dark.
 - Notebook button was hidden behind Roblox's player list.
 
-35 new tests (261 total).
+52 new tests (278 total).
 
 ## 1.1.1 — 2026-12-22
 

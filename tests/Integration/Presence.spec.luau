@@ -516,8 +516,8 @@ return function(t)
 			part(runtime, "Cover", Vector3.new(10, 12, 1), Vector3.new(0, 6, -14))
 			part(runtime, "Wall", Vector3.new(400, 60, 1), Vector3.new(0, 30, 60))
 		end
-		local function scene(before)
-			local env = boot(profile, before or { world })
+		local function scene(before, otherProfile)
+			local env = boot(otherProfile or profile, before or { world })
 			env.record("Mimic.Shown")
 			env.record("Mimic.Ended")
 			env.observer = env.player("Citra", Vector3.new(0, 3, 0), true)
@@ -704,6 +704,71 @@ return function(t)
 			mimic:ShowGlimpse(env.observer, { OnEnded = env.onEnded })
 			env.frames(61)
 			expect(env.ended[3]).toBe(false)
+		end)
+
+		describe("GlimpseAnywhere", function()
+			local anywhere = {
+				Modules = { Mimic = true, Proximity = true },
+				ModuleSettings = { Mimic = { GlimpseAnywhere = true } },
+			}
+			local function open(build)
+				return scene({
+					function(runtime)
+						ground(runtime)
+						if build then
+							build(runtime)
+						end
+					end,
+				}, anywhere)
+			end
+
+			it("finds a place at the edge of the camera without prepared spots", function()
+				local env = open()
+				for _ = 1, 4 do -- more would run into the remote's rate limit
+					expect(env.get("Mimic"):ShowGlimpse(env.observer, { OnEnded = env.onEnded })).toBe(true)
+					expect(env.frames(5, env.glimpse)).toBe(true)
+					local at = env.glimpse():GetPivot().Position
+					expect(math.abs(at.Y) < 0.01).toBe(true) -- feet on the ground
+					local flat = Vector3.new(at.X, 0, at.Z)
+					expect(flat.Magnitude >= 11.5 and flat.Magnitude <= 35).toBe(true)
+					local degrees = math.deg(math.atan2(math.abs(at.X), -at.Z))
+					expect(degrees > 39 and degrees < 51.5).toBe(true)
+					env.frames(1.1)
+					expect(env.glimpse()).toBeNil()
+				end
+				expect(#env.ended).toBe(4)
+			end)
+
+			it("refuses walls, water, blocked views and cramped places", function()
+				local function never(build)
+					local env = open(build)
+					env.get("Mimic"):ShowGlimpse(env.observer, { OnEnded = env.onEnded })
+					expect(env.frames(59, env.glimpse)).toBe(false)
+					env.frames(2)
+					expect(env.ended[1]).toBe(false)
+				end
+				never(function(runtime) -- walls close to both sides
+					part(runtime, "Left", Vector3.new(1, 20, 80), Vector3.new(-5, 10, 0))
+					part(runtime, "Right", Vector3.new(1, 20, 80), Vector3.new(5, 10, 0))
+				end)
+				never(function(runtime) -- water all around the player
+					part(runtime, "Pier", Vector3.new(6, 1, 6), Vector3.new(0, 1, 0))
+					part(runtime, "Water", Vector3.new(200, 1, 200), Vector3.new(0, 0.6, 0)).CanCollide = false
+				end)
+				never(function(runtime) -- too low to stand under
+					part(runtime, "Shelf", Vector3.new(200, 0.5, 200), Vector3.new(0, 5.4, 0))
+				end)
+			end)
+
+			it("leaves the first half of the window to prepared spots", function()
+				local env = open(function(runtime)
+					part(runtime, "Spot", Vector3.new(1, 0.2, 1), Vector3.new(0, 0, 20), "HK_GlimpseSpot").CanQuery =
+						false
+				end)
+				env.get("Mimic"):ShowGlimpse(env.observer) -- the spot is behind the player
+				expect(env.frames(29, env.glimpse)).toBe(false)
+				expect(env.frames(6, env.glimpse)).toBe(true)
+			end)
 		end)
 	end)
 end

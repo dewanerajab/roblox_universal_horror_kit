@@ -13,6 +13,9 @@
 	the screen, in clear view, and stands a dark silhouette there. It is gone
 	when the player turns towards it, turns away, or after GLIMPSE_TIME. It
 	never makes a sound and publishes nothing.
+	With Anywhere, places are also worked out from the camera: solid ground near
+	the edge of the screen, with room to stand, in clear view and away from
+	other players. Prepared spots, if any, keep the first half of Window.
 
 	Screen position is measured from the centre: 0 is the centre, 1 the edge.
 
@@ -29,6 +32,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CoreTypes = require(ReplicatedStorage.HorrorKit.Types.CoreTypes)
+local Rng = require(ReplicatedStorage.HorrorKit.Utilities.Rng)
 
 type Phase = "Arriving" | "Standing" | "Leaving"
 type Figure = {
@@ -51,6 +55,8 @@ type Glimpse = {
 	Token: number,
 	Spots: { CFrame },
 	Remaining: number,
+	AnywhereBelow: number, -- camera places are allowed once Remaining is this low
+	NextSearch: number, -- seconds
 	Model: Instance?,
 	Spot: CFrame?,
 	Shown: number,
@@ -63,12 +69,17 @@ local PERSONAL_SPACE = 6
 local EDGE_MIN, EDGE_MAX, EDGE_GONE = 0.7, 0.95, 0.5
 local GLIMPSE_NEAR, GLIMPSE_FAR = 12, 35
 local GLIMPSE_TIME = 1
+local SEARCH_INTERVAL = 0.2
+local MAX_STEP = 3 -- highest ground difference between player and glimpse
+local BODY = Vector3.new(3, 5.6, 3) -- room a silhouette needs
+local PLAYER_GAP = 10
 local CHEST = Vector3.new(0, 3.5, 0)
 
 local context: CoreTypes.ModuleContext? = nil
 local figure: Figure? = nil
 local glimpse: Glimpse? = nil
 local running = false
+local rng = Rng.new()
 
 local MimicController = {
 	Name = "MimicController",
@@ -274,6 +285,62 @@ local function tickFigure(current: Figure, dt: number)
 	end
 end
 
+local function nearPlayer(position: Vector3): boolean
+	for _, player in Players:GetPlayers() do
+		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") and (root.Position - position).Magnitude < PLAYER_GAP then
+			return true
+		end
+	end
+	return false
+end
+
+-- One try: a place to stand near a random edge of the screen, or nil.
+local function placeFromCamera(): CFrame?
+	local character = Players.LocalPlayer and Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not character or not root or not root:IsA("BasePart") then
+		return nil
+	end
+	local camera = Workspace.CurrentCamera
+	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
+	local side = if rng:NextNumber() < 0.5 then -1 else 1
+	local x = side * (EDGE_MIN + rng:NextNumber() * (EDGE_MAX - EDGE_MIN))
+	local sideways = x * math.tan(math.rad(camera.FieldOfView) / 2) * aspect
+	local direction = camera.CFrame:VectorToWorldSpace(Vector3.new(sideways, 0, -1))
+	local flat = Vector3.new(direction.X, 0, direction.Z)
+	if flat.Magnitude < 0.01 then
+		return nil
+	end
+	local distance = GLIMPSE_NEAR + rng:NextNumber() * (GLIMPSE_FAR - GLIMPSE_NEAR)
+	local eye = camera.CFrame.Position
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character :: Instance }
+	local under = Workspace:Raycast(root.Position, Vector3.new(0, -12, 0), params)
+	if not under then
+		return nil
+	end
+	local above = eye + flat.Unit * distance
+	local floor = under.Position.Y
+	local hit =
+		Workspace:Raycast(Vector3.new(above.X, floor + MAX_STEP, above.Z), Vector3.new(0, -2 * MAX_STEP, 0), params)
+	-- CanCollide false: something like a water surface, not a place to stand.
+	if not hit or not (hit.Instance :: BasePart).CanCollide or hit.Material == Enum.Material.Water then
+		return nil
+	end
+	local feet = hit.Position
+	if
+		nearPlayer(feet)
+		or not isClear(feet + Vector3.new(0, 5.2, 0))
+		or not isClear(feet + Vector3.new(0, 1, 0))
+		or #Workspace:GetPartBoundsInBox(CFrame.new(feet + Vector3.new(0, 0.3 + BODY.Y / 2, 0)), BODY) > 0
+	then
+		return nil
+	end
+	return CFrame.new(feet)
+end
+
 local function tickGlimpse(current: Glimpse, dt: number)
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	if current.Model and current.Spot then
@@ -289,7 +356,17 @@ local function tickGlimpse(current: Glimpse, dt: number)
 		endGlimpse()
 		return
 	end
-	for _, spot in current.Spots do
+	local spots = current.Spots
+	current.NextSearch -= dt
+	if current.Remaining <= current.AnywhereBelow and current.NextSearch <= 0 then
+		current.NextSearch = SEARCH_INTERVAL
+		local place = placeFromCamera()
+		if place then
+			spots = table.clone(spots)
+			table.insert(spots, place)
+		end
+	end
+	for _, spot in spots do
 		local chest = spot.Position + CHEST
 		local distance = (chest - eye).Magnitude
 		local x, visible = onScreen(chest)
@@ -341,6 +418,11 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 				Token = data.Token,
 				Spots = data.Spots,
 				Remaining = data.Window,
+				AnywhereBelow = if not data.Anywhere
+					then -math.huge
+					elseif #data.Spots > 0 then data.Window / 2
+					else data.Window,
+				NextSearch = 0,
 				Model = nil,
 				Spot = nil,
 				Shown = 0,

@@ -7,7 +7,7 @@ StyLua 2.7.0, Rojo 7.6.1.
 
 Proximity, Radio, Encounters, Mimic, Unseen, Journal, MimicController and
 `games/YangMemanggil` (Area 2). Strict types, lint, build and the full
-suite pass (261 tests).
+suite pass (278 tests).
 
 First Studio run, 2026-12-23, driven by script: boots without framework errors;
 notice, documenting with E, notebook, objective and radio work with real input;

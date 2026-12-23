@@ -311,6 +311,7 @@ function Runtime:_createInstance(className)
 		part.Anchored = false
 		part.Transparency = 0
 		part.CanQuery = true
+		part.CanCollide = true
 		return part
 	elseif className == "Model" then
 		local model
@@ -498,6 +499,27 @@ function Runtime:_installWorldServices()
 				return runtime:_raycastParts(origin, direction, params)
 			end
 			return nil
+		end,
+		-- Compares the box around each part, so a turned part counts as bigger.
+		GetPartBoundsInBox = function(workspace, cframe, size)
+			local found = {}
+			for _, part in workspace:GetDescendants() do
+				if part:IsA("BasePart") and part.CanQuery then
+					local apart = false
+					local offset = part.CFrame.Position - cframe.Position
+					for _, axis in { "X", "Y", "Z" } do
+						local half = part.Size / 2
+						local reach = math.abs(part.CFrame.RightVector[axis]) * half.X
+							+ math.abs(part.CFrame.UpVector[axis]) * half.Y
+							+ math.abs(part.CFrame.LookVector[axis]) * half.Z
+						apart = apart or math.abs(offset[axis]) >= reach + size[axis] / 2
+					end
+					if not apart then
+						table.insert(found, part)
+					end
+				end
+			end
+			return found
 		end,
 	}
 	FakeInstance.addMethods(self.workspace, workspaceMethods)
