@@ -6,14 +6,19 @@ StyLua 2.7.0, Rojo 7.6.1.
 ## Unreleased: Presence modules and the YANG MEMANGGIL prototype
 
 Proximity, Radio, Encounters, Mimic, Journal, MimicController and
-`games/YangMemanggil` (Area 2). Tested outside Studio only: strict types,
-lint, build and the full suite pass (252 tests). **Not run in Roblox Studio.**
+`games/YangMemanggil` (Area 2). Strict types, lint, build and the full
+suite pass (252 tests).
 
-PENDING in Studio: figure looks and walk animation for real avatars (accessories,
-R6, layered clothing), sight lines through plank walls, screen-edge glimpses on
-phone and desktop, panel layout on small screens, first-person mouse release
-for the notebook, CPU cost of 15 player pairs sampled twice a second, and a
-playtest with several clients.
+First Studio run, 2026-12-23, driven by script: boots without framework errors;
+notice, documenting with E, notebook, objective and radio work with real input;
+a glimpse appeared at the screen edge for 0.3 s and left while the view turned.
+With two test clients, the delayed message and the figure reached only the
+separated player, the figure's feet stood on the floor, it left when looked
+away from, and its server rig was removed.
+
+PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
+layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
+of 15 player pairs sampled twice a second, and a playtest by people.
 
 ## Phases
 

@@ -79,6 +79,8 @@ end
 local function writing(item: Part, text: string)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
 	gui.Parent = item
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
@@ -210,9 +212,11 @@ function TestMap.Build(parent: Instance): Model
 
 	Lighting.ClockTime = 17.8
 	Lighting.Brightness = 1
-	Lighting.FogColor = Color3.fromRGB(70, 74, 80)
-	Lighting.FogStart = 30
-	Lighting.FogEnd = 220
+	Lighting.Ambient = Color3.fromRGB(100, 102, 106)
+	Lighting.OutdoorAmbient = Color3.fromRGB(150, 153, 160)
+	Lighting.FogColor = Color3.fromRGB(96, 102, 108)
+	Lighting.FogStart = 20
+	Lighting.FogEnd = 200
 	return map
 end
 

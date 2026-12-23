@@ -3,9 +3,10 @@
 Psychological co-op horror for 1 to 6 players, built on HorrorKit. This folder
 holds everything that knows the story; `src/` never refers to it.
 
-**Status: first playtest prototype, Area 2 (Permukiman Kosong) only.** Tested
-outside Studio. Not yet run in Roblox Studio, so nothing here is confirmed to
-look or feel right.
+**Status: first playtest prototype, Area 2 (Permukiman Kosong) only.** Runs in
+Roblox Studio without errors, checked by script with one and two test clients
+(2026-12-23). Not yet played by people, so nothing here is confirmed to feel
+right.
 
 ```
 tools/Scripts/build.sh build/YangMemanggil.rbxl games/YangMemanggil/default.project.json

@@ -65,8 +65,9 @@ function NotebookPanel.Init(_self: any, context: CoreTypes.ModuleContext)
 	local gui = Ui.Screen("Notebook", 10)
 	context.Trove:Add(gui)
 	local open = button(gui, "Open", "Buku catatan (J)")
-	open.AnchorPoint = Vector2.new(1, 0)
-	open.Position = UDim2.new(1, -16, 0, 16)
+	-- Mid-height: Roblox's player list covers the top-right corner.
+	open.AnchorPoint = Vector2.new(1, 0.5)
+	open.Position = UDim2.new(1, -16, 0.5, 0)
 	open.Size = UDim2.fromOffset(170, 44)
 
 	local page = Instance.new("ScrollingFrame")

@@ -3,8 +3,8 @@
 ## Unreleased
 
 Presence modules for psychological co-op horror, and the first prototype of
-YANG MEMANGGIL built on them. Tested outside Studio only. No existing module,
-kernel or profile behaviour changed.
+YANG MEMANGGIL built on them. Run in Studio by script with one and two test
+clients. No existing module, kernel or profile behaviour changed.
 
 ### Added
 - Proximity (`server/Modules/Multiplayer`): who is separated, who can see
@@ -28,6 +28,10 @@ kernel or profile behaviour changed.
   also cover `games/`.
 - Test runtime: optional ray casts against parts, other sourcemaps, parts keep
   Position and CFrame in step, correct `CFrame.lookAt`.
+
+### Fixed (first Studio run of the prototype)
+- Test map: chalk numbers were too small to read, and the light was too dark.
+- Notebook button was hidden behind Roblox's player list.
 
 26 new tests (252 total).
 
