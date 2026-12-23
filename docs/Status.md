@@ -30,6 +30,12 @@ countdown cancelled by a member, and three failed teleports followed by the room
 reopening (Studio refuses teleports in a multi-client test).
 PENDING: a group arriving together on a reserved live server.
 
+Fourth Studio run, 2026-12-23, driven by script with one client: `GlimpseAnywhere`
+placed silhouettes in the open, on a dock and among trees, 14 to 33 studs away at
+71 to 90 percent of the way to the screen edge, each gone within about a second.
+A prepared spot inside a building still worked. `MimicHintChance` marked 3 of 4
+mimic messages at 0.75.
+
 PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
 layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
 of 15 player pairs sampled twice a second, and a playtest by people.
