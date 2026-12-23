@@ -239,6 +239,16 @@ return function(t)
 			expect(#env.all("Radio.Sent")).toBe(2)
 		end)
 
+		it("marks only mimic messages, and only when the game asks for a tell", function()
+			local env = boot({ Modules = { Radio = true }, ModuleSettings = { Radio = { MimicHintChance = 1 } } })
+			local raka, citra = env.player("Raka"), env.player("Citra")
+			env.get("Radio"):Send({ To = { citra }, From = raka, Text = "a" })
+			env.get("Radio"):Send({ To = { citra }, From = raka, Text = "b", Mimic = true })
+			local sent = env.sent("Radio.Message")
+			expect(sent[1].args[1].Hint).toBeNil()
+			expect(sent[2].args[1].Hint).toBe(true)
+		end)
+
 		it("supports callsigns and refuses players who left", function()
 			local env = boot({
 				Modules = { Radio = true },

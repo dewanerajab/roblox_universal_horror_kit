@@ -2,12 +2,14 @@
 --[[
 	Radio (server, opt-in: Modules = { Radio = true })
 	One-way messages written by the game and sent to chosen players. It is not
-	a chat channel: clients cannot send anything, and it never reads or writes
-	Roblox chat.
+	a chat channel: clients cannot send anything. How a message is shown is up to
+	the game's client code.
 
 	A message may be authentic (it reports something its sender really did) or
 	a mimic. The server records which; clients receive the same remote with
-	the same fields either way, never the origin and never a UserId.
+	the same fields either way, never the origin and never a UserId. The one
+	exception is opt-in: with MimicHintChance, that share of the mimics carries
+	Hint = true, for a small visible tell. A modified client can read it too.
 
 		radio:Send({
 			To = { citra },                 -- { Player }; the sender is not added
@@ -24,6 +26,7 @@
 	Settings (ModuleSettings.Radio):
 		NameMode        "DisplayName" (default) | "Callsign"
 		CallsignFormat  string.format pattern (default "Regu %d")
+		MimicHintChance share of mimics marked for the client, 0 to 1 (default 0)
 		LogSize         records kept on the server (default 200)
 
 	API: Send(message), GetLabel(player), GetLog() --> { record } (server only)
@@ -31,7 +34,7 @@
 	Event (server only): Radio.Sent(record) with
 		{ From, SenderUserId?, Text, Mimic, Kind, To, At }
 		SenderUserId is set only for authentic player messages.
-	Remote: Radio.Message({ Id, From, Text }); Id counts per recipient, so it
+	Remote: Radio.Message({ Id, From, Text, Hint? }); Id counts per recipient, so it
 	        does not reveal messages sent to others.
 ]]
 
@@ -39,6 +42,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local HorrorKit = ReplicatedStorage.HorrorKit
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
+local Rng = require(HorrorKit.Utilities.Rng)
 local Schema = require(HorrorKit.Utilities.Schema)
 
 export type Message = {
@@ -68,6 +72,8 @@ local sentTo: { [Player]: number } = {}
 local nameMode = "DisplayName"
 local callsignFormat = "Regu %d"
 local logSize = 200
+local hintChance = 0
+local rng = Rng.new(1)
 
 local Radio = {
 	Name = "Radio",
@@ -75,6 +81,7 @@ local Radio = {
 	SettingsSchema = Schema.Record({
 		NameMode = Schema.Enum({ "DisplayName", "Callsign" }, { Optional = true }),
 		CallsignFormat = Schema.String({ Optional = true, MinLength = 1, MaxLength = 40 }),
+		MimicHintChance = Schema.Number({ Optional = true, Min = 0, Max = 1 }),
 		LogSize = Schema.Number({ Optional = true, Integer = true, Min = 1, Max = 5000 }),
 	}),
 }
@@ -144,11 +151,12 @@ function Radio.Send(_self: any, message: Message): (boolean, string?)
 		return false, "NoRecipients"
 	end
 
+	local hint = if mimic and rng:NextNumber() < hintChance then true else nil
 	local remotes = moduleContext.GetModule("RemoteManager")
 	for _, player in recipients do
 		local id = (sentTo[player] or 0) + 1
 		sentTo[player] = id
-		remotes:FireClient("Radio.Message", player, { Id = id, From = from, Text = text })
+		remotes:FireClient("Radio.Message", player, { Id = id, From = from, Text = text, Hint = hint })
 	end
 	local record: Record = {
 		From = from,
@@ -179,6 +187,8 @@ function Radio.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	sentTo = {}
 	nameMode = moduleContext.Settings.NameMode or "DisplayName"
 	callsignFormat = moduleContext.Settings.CallsignFormat or "Regu %d"
+	hintChance = moduleContext.Settings.MimicHintChance or 0
+	rng = Rng.new()
 	logSize = moduleContext.Settings.LogSize or 200
 	moduleContext.GetModule("RemoteManager"):DeclareEvent("Radio.Message")
 	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Player.Joined", function(player: Player)

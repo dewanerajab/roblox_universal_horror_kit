@@ -38,13 +38,16 @@ encounters:Register("FamiliarStranger", {
 - **A failed encounter is free.** Unlike EventDirector, Encounters returns the
   cap and the gap when Run gives up or the player never saw the figure.
 - **The client cannot tell true from false.** Radio sends `{ Id, From, Text }`
-  for both. The origin exists only in `Radio:GetLog()` and `Radio.Sent` on the
+  for both, unless a game asks for a tell: `MimicHintChance` adds `Hint = true`
+  to that share of the mimics. The origin exists only in `Radio:GetLog()` and `Radio.Sent` on the
   server, and a mimic record has no `SenderUserId`.
 - **The real player and the look-alike never share a view.** Mimic refuses to
   start, and stops, when the real one is near or visible.
-- **Nothing here touches Roblox chat.** Radio carries text written by the game,
-  in one direction, and players cannot type into it. Keep mimic lines neutral;
-  show players a notice that named messages may not be from that person.
+- **Radio is one-way text written by the game.** Players cannot type into it. A
+  game may show it in the chat window with `TextChannel:DisplaySystemMessage`,
+  but then mark every line (for example `[RADIO]`), so it never passes for
+  something a player typed. Keep mimic lines neutral, and show players a notice
+  that named messages may not be from that person.
 
 ## Changes behind the player
 

@@ -455,6 +455,32 @@ function Runtime:_installWorldServices()
 	-- PathfindingService: straight 3-waypoint paths unless runtime.pathHandler(start, goal)
 	-- returns a list of positions (or nil for "no path").
 	self.pathsComputed = 0
+	-- runtime.chat.Open: the chat window can be read; Messages: system messages shown.
+	local chat = { Open = true, Messages = {} }
+	self.chat = chat
+	self.services.StarterGui = FakeInstance.new("StarterGui", "StarterGui", {
+		GetCoreGuiEnabled = function()
+			return true
+		end,
+		GetCore = function(_, name)
+			assert(name == "ChatActive", "Runtime: GetCore(" .. tostring(name) .. ") is not modelled")
+			return chat.Open
+		end,
+	})
+	self.services.TextChatService = FakeInstance.new("TextChatService", "TextChatService", {
+		CanUserChatAsync = function()
+			return true
+		end,
+	})
+	local channels = FakeInstance.new("Folder", "TextChannels")
+	channels.Parent = self.services.TextChatService
+	FakeInstance.new("TextChannel", "RBXGeneral", {
+		DisplaySystemMessage = function(_, text)
+			table.insert(chat.Messages, text)
+		end,
+	}).Parent =
+		channels
+
 	self.services.PathfindingService = FakeInstance.new("PathfindingService", "PathfindingService", {
 		CreatePath = function(_, params)
 			local path =
