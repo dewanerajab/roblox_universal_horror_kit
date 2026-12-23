@@ -16,10 +16,14 @@
 	has had a DelayedMessage. In solo play the late message comes from
 	Pak Idar at the boat, and there is no figure yet.
 
+	For both, the forest falls silent for that player HushTime seconds before.
+	If the moment has passed by then, nothing comes and it costs nothing.
+
 	Settings (ModuleSettings.Chapter1):
 		HintTime     seconds (default 240)
 		ReportGap    seconds between two true messages of one player (default 25)
 		ArriveTime   seconds in a zone before it is reported (default 4)
+		HushTime     seconds of silence before a personal encounter (default 4, 0 = none)
 		Seed, AutoTick
 
 	API: SetClock(fn), Tick()
@@ -37,8 +41,11 @@ local Area2 = require(script.Parent.Parent.Area2)
 local RadioLines = require(script.Parent.Parent.RadioLines)
 
 type Queued = { At: number, From: Player, Pool: string, Place: string? }
+type Hushed = { At: number, Player: Player, Act: () -> boolean | string, Resolve: (boolean) -> () }
 type Arrival = { Zone: string, At: number }
 
+-- The forest returns this long after the encounter began.
+local HUSH_TAIL = 5
 local DELAYED_MIN, DELAYED_MAX = 120, 300
 -- How often each kind of true message is worth sending.
 local CHANCE: { [string]: number } = {
@@ -52,6 +59,7 @@ local CHANCE: { [string]: number } = {
 
 local context: CoreTypes.ModuleContext? = nil
 local queue: { Queued } = {}
+local hushed: { Hushed } = {}
 local arrivals: { [Player]: Arrival } = {}
 local reported: { [Player]: string } = {} -- last zone reported as reached
 local lastReport: { [Player]: number } = {}
@@ -60,7 +68,7 @@ local lastFinding = 0
 local completed = false
 local rng = Rng.new(1)
 local clock: () -> number = os.clock
-local settings = { HintTime = 240, ReportGap = 25, ArriveTime = 4 }
+local settings = { HintTime = 240, ReportGap = 25, ArriveTime = 4, HushTime = 4 }
 
 local Chapter1 = {
 	Name = "Chapter1",
@@ -73,11 +81,13 @@ local Chapter1 = {
 		"Mimic",
 		"Journal",
 		"Objectives",
+		"Audio",
 	},
 	SettingsSchema = Schema.Record({
 		HintTime = Schema.Number({ Optional = true, Min = 1, Max = 3600 }),
 		ReportGap = Schema.Number({ Optional = true, Min = 0, Max = 3600 }),
 		ArriveTime = Schema.Number({ Optional = true, Min = 0, Max = 600 }),
+		HushTime = Schema.Number({ Optional = true, Min = 0, Max = 60 }),
 		Seed = Schema.Number({ Optional = true, Integer = true }),
 		AutoTick = Schema.Boolean({ Optional = true }),
 	}),
@@ -161,6 +171,66 @@ local function strangerOptions(player: Player): { Player }
 	return options
 end
 
+-- Silence first, then act. act answers like an encounter's Run.
+local function afterHush(player: Player, resolve: (boolean) -> (), act: () -> boolean | string): boolean | string
+	if settings.HushTime == 0 then
+		return act()
+	end
+	get("Audio"):Hush(player, settings.HushTime + HUSH_TAIL)
+	table.insert(hushed, { At = clock() + settings.HushTime, Player = player, Act = act, Resolve = resolve })
+	return "Pending"
+end
+
+local function flushHushed(now: number)
+	for index = #hushed, 1, -1 do
+		local item = hushed[index]
+		if now >= item.At then
+			table.remove(hushed, index)
+			local result = item.Act()
+			if result ~= "Pending" then
+				item.Resolve(result == true)
+			end
+		end
+	end
+end
+
+local function sendDelayed(player: Player): boolean
+	if get("PlayerManager"):GetCount() == 1 then
+		return get("Radio"):Send({
+			To = { player },
+			From = "Pak Idar",
+			Text = pickLine("SoloBoat"),
+			Mimic = true,
+			Kind = "Delayed",
+		})
+	end
+	local near = get("Proximity")
+	local option = if near:IsSeparated(player) then rng:Pick(delayedOptions(player)) else nil
+	if not option then
+		return false
+	end
+	return get("Radio"):Send({
+		To = { player },
+		From = option.From,
+		Text = pickLine("Delayed"),
+		Values = { place = near:GetZoneLabel(option.Zone) },
+		Mimic = true,
+		Kind = "Delayed",
+	})
+end
+
+local function showStranger(player: Player, resolve: (boolean) -> ()): boolean | string
+	local subject = if get("Proximity"):IsSeparated(player) then rng:Pick(strangerOptions(player)) else nil
+	if not subject then
+		return false
+	end
+	local shown = get("Mimic"):ShowFigure(player, subject, {
+		Line = rng:Pick(table.clone(RadioLines.Stranger)),
+		OnEnded = resolve,
+	})
+	return if shown then "Pending" else false
+end
+
 local function registerEncounters()
 	local encounters, near = get("Encounters"), get("Proximity")
 
@@ -171,28 +241,10 @@ local function registerEncounters()
 			end
 			return near:IsSeparated(player) and #delayedOptions(player) > 0
 		end,
-		Run = function(player: Player): boolean
-			if get("PlayerManager"):GetCount() == 1 then
-				return get("Radio"):Send({
-					To = { player },
-					From = "Pak Idar",
-					Text = pickLine("SoloBoat"),
-					Mimic = true,
-					Kind = "Delayed",
-				})
-			end
-			local option = rng:Pick(delayedOptions(player))
-			if not option then
-				return false
-			end
-			return get("Radio"):Send({
-				To = { player },
-				From = option.From,
-				Text = pickLine("Delayed"),
-				Values = { place = near:GetZoneLabel(option.Zone) },
-				Mimic = true,
-				Kind = "Delayed",
-			})
+		Run = function(player: Player, resolve: (boolean) -> ()): boolean | string
+			return afterHush(player, resolve, function()
+				return sendDelayed(player)
+			end)
 		end,
 	})
 
@@ -203,15 +255,9 @@ local function registerEncounters()
 				and #strangerOptions(player) > 0
 		end,
 		Run = function(player: Player, resolve: (boolean) -> ()): boolean | string
-			local subject = rng:Pick(strangerOptions(player))
-			if not subject then
-				return false
-			end
-			local shown = get("Mimic"):ShowFigure(player, subject, {
-				Line = rng:Pick(table.clone(RadioLines.Stranger)),
-				OnEnded = resolve,
-			})
-			return if shown then "Pending" else false
+			return afterHush(player, resolve, function()
+				return showStranger(player, resolve)
+			end)
 		end,
 	})
 
@@ -255,6 +301,7 @@ end
 function Chapter1.Tick(_self: any)
 	local now = clock()
 	flush(now)
+	flushHushed(now)
 	for player, arrival in table.clone(arrivals) do
 		if now - arrival.At >= settings.ArriveTime then
 			arrivals[player] = nil
@@ -276,6 +323,7 @@ end
 function Chapter1.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
 	queue = {}
+	hushed = {}
 	arrivals = {}
 	reported = {}
 	lastReport = {}
@@ -287,6 +335,7 @@ function Chapter1.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 		HintTime = s.HintTime or 240,
 		ReportGap = s.ReportGap or 25,
 		ArriveTime = s.ArriveTime or 4,
+		HushTime = s.HushTime or 4,
 	}
 	rng = Rng.new(s.Seed)
 	registerEncounters()
@@ -313,6 +362,11 @@ function Chapter1.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	end)
 	on("Player.Leaving", function(player: Player)
 		arrivals[player], reported[player], lastReport[player] = nil, nil, nil
+		for index = #hushed, 1, -1 do
+			if hushed[index].Player == player then
+				table.remove(hushed, index)
+			end
+		end
 		for index = #queue, 1, -1 do
 			if queue[index].From == player then
 				table.remove(queue, index)
@@ -334,6 +388,7 @@ end
 
 function Chapter1.Destroy(_self: any)
 	queue = {}
+	hushed = {}
 	arrivals = {}
 	context = nil
 end

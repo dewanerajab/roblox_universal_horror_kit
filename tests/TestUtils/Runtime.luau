@@ -112,6 +112,9 @@ function Runtime.new(options)
 	})
 	game.Loaded = FakeInstance.makeSignal()
 	game.JobId = options.JobId or "test-job"
+	-- A public server; a reserved server has an id and owner 0.
+	game.PrivateServerId = options.PrivateServerId or ""
+	game.PrivateServerOwnerId = 0
 
 	local sourcemapPath = options.Sourcemap or SOURCEMAP_PATH
 	local folder = string.match(sourcemapPath, "^(.*/)") or ""

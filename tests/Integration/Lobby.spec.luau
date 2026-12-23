@@ -173,6 +173,17 @@ return function(t)
 	end)
 
 	describe("Lobby", function()
+		it("the game's bootstrap starts a lobby, and the chapter in a reserved server", function()
+			for _, case in { { "", "YM_Lobby", "Area2TestMap" }, { "reserved", "Area2TestMap", "YM_Lobby" } } do
+				local runtime = t.newRuntime({ Sourcemap = SOURCEMAP, PrivateServerId = case[1] })
+				runtime:require(GAME .. "LobbyMap").Build(runtime.workspace)
+				runtime:runScript("ServerScriptService.YangMemanggil.Bootstrap")
+				expect(runtime.workspace:FindFirstChild(case[2])).toBeTruthy()
+				expect(runtime.workspace:FindFirstChild(case[3])).toBeNil()
+				runtime:close()
+			end
+		end)
+
 		it("boots without warnings and has a boat for every room", function()
 			local env = boot()
 			expect(env.result.Report.Success).toBe(true)

@@ -1,4 +1,4 @@
--- Proximity, Radio, Encounters, Journal, Mimic and the MimicController.
+-- Proximity, Radio, Encounters, Journal, Unseen, Mimic and the MimicController.
 local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
 local CFrame = roblox.CFrame
@@ -20,10 +20,10 @@ return function(t)
 		end
 		local settings = full.ModuleSettings or {}
 		full.ModuleSettings = settings
-		for _, name in { "Proximity", "Encounters", "Mimic" } do
+		for _, name in { "Proximity", "Encounters", "Mimic", "Unseen" } do
 			settings[name] = settings[name] or {}
 			settings[name].AutoTick = false
-			if name ~= "Proximity" then
+			if name ~= "Proximity" and name ~= "Unseen" then
 				settings[name].Seed = settings[name].Seed or 7
 			end
 		end
@@ -34,7 +34,7 @@ return function(t)
 		})
 		local env = { runtime = runtime, report = result.Report, events = {}, now = 1000 }
 		local ticking = {}
-		for _, name in { "Proximity", "Encounters", "Mimic" } do
+		for _, name in { "Proximity", "Encounters", "Mimic", "Unseen" } do
 			if full.Modules[name] then
 				local module = result.Kernel:GetModule(name)
 				module:SetClock(function()
@@ -416,6 +416,94 @@ return function(t)
 				end
 			end
 			expect(select(2, env.get("Journal"):Add("Nope"))).toBe("UnknownEntry")
+		end)
+	end)
+
+	describe("Unseen", function()
+		local profile = { Modules = { Proximity = true, Unseen = true } }
+		local TO = CFrame.new(5, 5, -30)
+
+		local function setup(wall)
+			local env = boot(profile, {
+				function(runtime)
+					part(runtime, "Door", Vector3.new(4, 8, 0.4), Vector3.new(0, 5, -30))
+					if wall then
+						part(runtime, "Wall", Vector3.new(60, 40, 1), Vector3.new(0, 10, -15))
+					end
+				end,
+			})
+			env.door = env.runtime.workspace.Door
+			env.record("Unseen.Applied")
+			return env
+		end
+		local function face(player, position, degrees)
+			player.Character:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.rad(degrees), 0))
+		end
+
+		it("waits until every player has turned away", function()
+			local env = setup()
+			local a = env.player("A", Vector3.new(0, 3, 0)) -- faces the door
+			local b = env.player("B", Vector3.new(10, 3, 0))
+			face(b, Vector3.new(10, 3, 0), 180)
+			local calls = 0
+			local unseen = env.get("Unseen")
+			local options = {
+				OnApplied = function()
+					calls += 1
+				end,
+			}
+			expect(unseen:Move("Door", env.door, TO, options)).toBe(true)
+			expect(unseen:Move("Door", env.door, TO)).toBe(false) -- already waiting
+			env.pass(5)
+			expect(env.door.CFrame.Position.X).toBe(0)
+			expect(unseen:IsWaiting("Door")).toBe(true)
+			face(a, Vector3.new(0, 3, 0), 60) -- still at the edge of the view
+			env.pass(2)
+			expect(calls).toBe(0)
+			face(a, Vector3.new(0, 3, 0), 180)
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			expect(calls).toBe(1)
+			expect(#env.all("Unseen.Applied")).toBe(1)
+			env.pass(3)
+			expect(calls).toBe(1)
+		end)
+
+		it("a wall hides the change, being close never does", function()
+			local env = setup(true)
+			local a = env.player("A", Vector3.new(0, 3, -22))
+			face(a, Vector3.new(0, 3, -22), 180)
+			env.get("Unseen"):Move("Door", env.door, TO)
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(0) -- 8 studs behind the back
+			env.runtime:placeCharacter(a, Vector3.new(0, 3, 0)) -- facing it, wall between
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(5)
+		end)
+
+		it("honours the delay, the new place, the distance and Cancel", function()
+			local env = setup()
+			local unseen = env.get("Unseen")
+			local a = env.player("A", Vector3.new(0, 3, 0))
+			face(a, Vector3.new(0, 3, 0), 180)
+			unseen:Move("Late", env.door, TO, { Delay = 5 })
+			env.pass(4)
+			expect(env.door.CFrame.Position.X).toBe(0)
+			env.pass(2)
+			expect(env.door.CFrame.Position.X).toBe(5)
+
+			unseen:Move("InView", env.door, CFrame.new(0, 5, 30)) -- would appear in front of the player
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			unseen:Cancel("InView")
+			expect(unseen:IsWaiting("InView")).toBe(false)
+
+			unseen:Move("Far", env.door, CFrame.new(-5, 5, -30), { MaxDistance = 20 })
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			face(a, Vector3.new(0, 3, -12), 180)
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(-5)
 		end)
 	end)
 

@@ -171,7 +171,7 @@ end
 function methods:SetAttribute(name, value)
 	local state = stateOf(self)
 	local kind = typeof(value)
-	if value ~= nil and kind ~= "string" and kind ~= "number" and kind ~= "boolean" then
+	if value ~= nil and kind ~= "string" and kind ~= "number" and kind ~= "boolean" and kind ~= "CFrame" then
 		error("SetAttribute: unsupported value type " .. kind, 2)
 	end
 	if state.attributes[name] == value then

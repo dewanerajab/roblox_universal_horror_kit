@@ -17,7 +17,7 @@ local NOTICE = "Cerita ini fiksi. Desa, pantangan, dan tokohnya rekaan, dan seba
 
 local NotebookPanel = {
 	Name = "NotebookPanel",
-	Dependencies = { "GameplayController" },
+	Dependencies = { "RemoteClient", "GameplayController" },
 }
 
 local function button(parent: Instance, name: string, text: string): TextButton
@@ -60,6 +60,9 @@ local function showNotice(context: CoreTypes.ModuleContext)
 end
 
 function NotebookPanel.Init(_self: any, context: CoreTypes.ModuleContext)
+	if not context.GetModule("RemoteClient"):Has("Radio.Message") then
+		return -- not in the chapter (the lobby has no radio)
+	end
 	showNotice(context)
 
 	local gui = Ui.Screen("Notebook", 10)

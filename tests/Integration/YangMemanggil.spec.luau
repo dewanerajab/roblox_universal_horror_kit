@@ -8,7 +8,7 @@ return function(t)
 	local describe, it, expect = t.describe, t.it, t.expect
 	local SOURCEMAP = "games/YangMemanggil/sourcemap.json"
 	local GAME = "ServerScriptService.YangMemanggil."
-	local TICKING = { "Proximity", "Encounters", "Mimic", "Chapter1" }
+	local TICKING = { "Proximity", "Encounters", "Mimic", "Unseen", "Village", "Chapter1" }
 
 	local function boot(options)
 		options = options or {}
@@ -19,11 +19,12 @@ return function(t)
 		for _, name in TICKING do
 			local settings = table.clone(profile.ModuleSettings[name] or {})
 			settings.AutoTick = false
-			if name ~= "Proximity" then
+			if name ~= "Proximity" and name ~= "Unseen" then
 				settings.Seed = options.Seed or 11
 			end
 			profile.ModuleSettings[name] = settings
 		end
+		profile.ModuleSettings.Chapter1.HushTime = options.HushTime or 0
 		if options.NameMode then
 			profile.ModuleSettings.Radio = { NameMode = options.NameMode }
 		end
@@ -36,7 +37,7 @@ return function(t)
 		local result = runtime:require("ServerScriptService.HorrorKitServer.Core.ServerBoot").Run({
 			Profile = profile,
 			ModulesContainer = runtime:find("ServerScriptService.HorrorKitServer.Modules"),
-			Modules = { runtime:require(GAME .. "Modules.Chapter1") },
+			Modules = { runtime:require(GAME .. "Modules.Chapter1"), runtime:require(GAME .. "Modules.Village") },
 			Logger = logger,
 		})
 		local env = { runtime = runtime, map = map, result = result, logs = logs, now = 1000 }
@@ -88,7 +89,7 @@ return function(t)
 
 	describe("Boot", function()
 		it("the game's own bootstrap starts the server and the panels start on a client", function()
-			local runtime = t.newRuntime({ Sourcemap = SOURCEMAP })
+			local runtime = t.newRuntime({ Sourcemap = SOURCEMAP, PrivateServerId = "reserved" })
 			local player = runtime:addPlayer({ Local = true })
 			runtime:runScript("ServerScriptService.YangMemanggil.Bootstrap")
 			expect(runtime.workspace:FindFirstChild("Area2TestMap")).toBeTruthy()
@@ -316,6 +317,135 @@ return function(t)
 			expect(late[1].From).toBe("Pak Idar")
 			expect(late[1].Text == late[2].Text).toBe(false)
 			expect(env.get("Encounters"):GetTeamCount("FamiliarStranger")).toBe(0)
+		end)
+	end)
+
+	describe("Village", function()
+		local function tagged(env, attribute, value)
+			local found = {}
+			for _, item in env.map:GetDescendants() do
+				if item:GetAttribute(attribute) == value then
+					table.insert(found, item)
+				end
+			end
+			return found
+		end
+		local function played(env, key)
+			local count = 0
+			for _, sound in env.runtime.soundsPlayed do
+				count += if sound.Name == "HK_" .. key then 1 else 0
+			end
+			return count
+		end
+		local function moved(parts)
+			local count = 0
+			for _, item in parts do
+				count += if (item.CFrame.Position - item:GetAttribute("YM_To").Position).Magnitude < 0.01 then 1 else 0
+			end
+			return count
+		end
+		-- Characters face -Z; the houses are towards +Z.
+		local function look(env, player, turn)
+			local position = player.Character.HumanoidRootPart.Position
+			player.Character:PivotTo(CFrame.new(position) * CFrame.Angles(0, turn, 0))
+			env.pass(1)
+		end
+
+		it("opens one closed door of a recorded row, only behind the player", function()
+			local env = boot()
+			env.get("Encounters"):SetEnabled(false)
+			local citra = env.player("Citra", Vector3.new(0, 3, -110))
+			for row = 1, 6 do
+				local doors = tagged(env, "YM_Row", row)
+				expect(#doors).toBe(2)
+				env.document(citra, "Row" .. row)
+				env.runtime:placeCharacter(citra, doors[1].Position * Vector3.new(1, 0, 1) + Vector3.new(0, 3, -20))
+				look(env, citra, math.pi) -- watching the houses
+				env.pass(10)
+				expect(moved(doors)).toBe(0)
+				look(env, citra, 0)
+				env.pass(1)
+				expect(moved(doors)).toBe(1)
+				expect(played(env, "DoorCreak")).toBe(row)
+			end
+		end)
+
+		it("moves the raincoats after the second and the fourth row", function()
+			local env = boot()
+			env.get("Encounters"):SetEnabled(false)
+			local citra = env.player("Citra", Vector3.new(0, 3, -110))
+			local first, second = tagged(env, "YM_After", 2), tagged(env, "YM_After", 4)
+			for count = 1, 4 do
+				env.document(citra, "Row" .. count)
+				env.runtime:placeCharacter(citra, Vector3.new(0, 3, -65)) -- facing away from the hall
+				env.pass(6)
+				expect(moved(first)).toBe(if count >= 2 then 1 else 0)
+				expect(moved(second)).toBe(if count >= 4 then 1 else 0)
+			end
+		end)
+
+		it("creaks on wood only, and rings the bell of a recorded row nobody is at", function()
+			local env = boot()
+			env.get("Encounters"):SetEnabled(false)
+			local citra = env.player("Citra", Vector3.new(-10, 3, -110))
+			local function creaks()
+				return played(env, "Creak1") + played(env, "Creak2") + played(env, "Creak3")
+			end
+			for step = 1, 40 do
+				env.runtime:placeCharacter(citra, Vector3.new(-10 + step % 10, 3, -110))
+				env.pass(1)
+			end
+			expect(creaks()).toBe(0)
+			for step = 1, 40 do
+				env.runtime:placeCharacter(citra, Vector3.new(-5 + step % 10, 3.4, 0)) -- the hall floor
+				env.pass(1)
+			end
+			expect(creaks() >= 3).toBe(true)
+			env.pass(300)
+			expect(played(env, "Bell")).toBe(0) -- no row recorded yet
+			env.document(citra, "Row1")
+			env.pass(300) -- standing at the only recorded row
+			expect(played(env, "Bell")).toBe(0)
+			env.runtime:placeCharacter(citra, Vector3.new(0, 3.4, 0))
+			env.pass(300)
+			expect(played(env, "Bell") >= 6).toBe(true)
+			expect(played(env, "Bell") % 3).toBe(0)
+			expect(played(env, "Forest")).toBe(1)
+		end)
+
+		it("goes silent for the player before an encounter, and drops it if they reunite", function()
+			local env = boot({ HushTime = 4 })
+			local citra = env.player("Citra", env.post(1) + Vector3.new(0, 0, -4))
+			local bima = env.player("Bima", Vector3.new(0, 3, 0))
+			local function hushes()
+				local found = {}
+				for _, message in env.runtime.network.toClients do
+					if message.remote == "Audio.Hush" then
+						table.insert(found, message.player)
+					end
+				end
+				return found
+			end
+			env.pass(110)
+			env.runtime:placeCharacter(bima, env.post(6) + Vector3.new(0, 0, -4))
+			local waited = 0
+			while #hushes() == 0 and waited < 300 do
+				env.pass(1)
+				waited += 1
+			end
+			expect(#hushes()).toBe(1)
+			expect(#env.radio("Delayed")).toBe(0)
+			env.runtime:placeCharacter(bima, citra.Character.HumanoidRootPart.Position + Vector3.new(3, 0, 0))
+			env.pass(6)
+			expect(#env.radio("Delayed")).toBe(0)
+			expect(env.get("Encounters"):GetTeamCount("DelayedMessage")).toBe(0)
+
+			local solo = boot({ HushTime = 4 })
+			solo.player("Citra", Vector3.new(0, 3, 0))
+			solo.pass(122)
+			expect(#solo.radio("Delayed")).toBe(0)
+			solo.pass(6)
+			expect(#solo.radio("Delayed")).toBe(1)
 		end)
 	end)
 

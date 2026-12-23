@@ -95,7 +95,7 @@ end
 	A 16 x 14 stud house on origin (floor centre, front towards -Z): door gap
 	at the front, window at the back.
 ]]
-local function house(parent: Instance, origin: CFrame): Model
+local function house(parent: Instance, origin: CFrame, row: number, open: boolean): Model
 	local model = Instance.new("Model")
 	model.Name = "House"
 	model.Parent = parent
@@ -113,6 +113,17 @@ local function house(parent: Instance, origin: CFrame): Model
 	wall("BackBottom", 4.5, 2.5, 0.5, 0, 1.65, 6.75)
 	wall("BackTop", 4.5, 2.5, 0.5, 0, 9.15, 6.75)
 	part(model, "Roof", Vector3.new(18, 0.6, 16), origin * CFrame.new(0, 10.7, 0), DARK_WOOD)
+
+	-- Hinged on the left, opens inwards.
+	local closed = origin * CFrame.new(0, 4.15, -6.75)
+	local opened = origin * CFrame.new(-2.1, 4.15, -6.4) * CFrame.Angles(0, math.rad(-95), 0) * CFrame.new(2.2, 0, 0)
+	local door = part(model, "Door", Vector3.new(4.4, 7.4, 0.3), if open then opened else closed, DARK_WOOD)
+	if not open then
+		door:SetAttribute("YM_Row", row)
+		door:SetAttribute("YM_To", opened)
+		door:SetAttribute("YM_Sound", "DoorCreak")
+		door:AddTag("YM_Change")
+	end
 	return model
 end
 
@@ -124,10 +135,10 @@ local function buildRow(parent: Instance, row: number, origin: CFrame)
 	folder.Parent = parent
 	for index = 1, 3 do
 		local at = origin * CFrame.new((index - 2) * 24, 0, 12)
-		local model = house(folder, at)
 		-- Inside, a step behind the back window, facing out.
 		glimpseSpot(folder, at * CFrame.new(0, 0.4, 5) * CFrame.Angles(0, math.pi, 0), id)
 		local finding = FINDINGS[row]
+		local model = house(folder, at, row, finding.House == index)
 		if finding.House == index then
 			local item = part(
 				model,
@@ -178,9 +189,21 @@ local function buildDecoys(parent: Instance)
 		part(parent, "Clothesline", Vector3.new(10, 0.1, 0.1), CFrame.new(position + Vector3.new(0, 6.8, 0)), CLOTH)
 		part(parent, "Shirt", Vector3.new(2.4, 3, 0.2), CFrame.new(position + Vector3.new(1, 5.2, 0)), CLOTH)
 	end
-	for _, position in { Vector3.new(-31, 0, 30), Vector3.new(18, 0, -40) } do
-		part(parent, "CoatPost", Vector3.new(0.5, 7, 0.5), CFrame.new(position + Vector3.new(0, 3.5, 0)), DARK_WOOD)
-		part(parent, "Raincoat", Vector3.new(2, 4.2, 0.8), CFrame.new(position + Vector3.new(0, 3.6, -0.6)), RAINCOAT)
+	-- A raincoat starts on the first post and later hangs on the second.
+	for index, places in
+		{
+			{ Vector3.new(-31, 0, 30), Vector3.new(-9, 0, -19) },
+			{ Vector3.new(18, 0, -40), Vector3.new(9, 0, 19) },
+		}
+	do
+		for _, place in places do
+			part(parent, "CoatPost", Vector3.new(0.5, 7, 0.5), CFrame.new(place + Vector3.new(0, 3.5, 0)), DARK_WOOD)
+		end
+		local hook = Vector3.new(0, 3.6, -0.6)
+		local coat = part(parent, "Raincoat", Vector3.new(2, 4.2, 0.8), CFrame.new(places[1] + hook), RAINCOAT)
+		coat:SetAttribute("YM_After", index * 2)
+		coat:SetAttribute("YM_To", CFrame.new(places[2] + hook))
+		coat:AddTag("YM_Change")
 	end
 end
 

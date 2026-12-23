@@ -1,5 +1,6 @@
 -- Phase 3 tests: Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI,
 -- EventDirector and the client horror controllers.
+local task = require("@lune/task")
 local roblox = require("@lune/roblox")
 local Vector3 = roblox.Vector3
 local CFrame = roblox.CFrame
@@ -255,6 +256,40 @@ return function(t)
 			expect(audio:GetAmbient()).toBe("Scream")
 			audio:SetAmbient(nil)
 			expect(audio:GetAmbient()).toBeNil()
+		end)
+
+		it("releases the anchor of a finished 3D sound and applies the roll-off", function()
+			local near = {
+				SoundId = "rbxassetid://12",
+				RollOffMode = "InverseTapered",
+				RollOffMinDistance = 5,
+				RollOffMaxDistance = 40,
+			}
+			local env = boot({ Modules = { Audio = true }, ModuleSettings = { Audio = { Sounds = { Near = near } } } })
+			local sound = env.get("Audio"):PlayAt("Near", Vector3.new(5, 0, 0))
+			expect(sound.RollOffMode.Name).toBe("InverseTapered")
+			expect(sound.RollOffMinDistance).toBe(5)
+			expect(sound.RollOffMaxDistance).toBe(40)
+			local anchor = sound.Parent
+			sound.Ended:Fire()
+			expect(sound:IsDestroyed()).toBe(true)
+			expect(anchor:IsDestroyed()).toBe(true)
+		end)
+
+		it("hushes the ambience for one player and lets it return", function()
+			local env = boot({ Modules = { Audio = true }, ModuleSettings = { Audio = { Sounds = sounds } } })
+			local audio = env.get("Audio")
+			local player = env.runtime:addPlayer({ Local = true })
+			local other = env.runtime:addPlayer()
+			env.client()
+			audio:SetAmbient("Drone")
+			local drone = env.runtime.services.SoundService:FindFirstChild("HK_Drone")
+			audio:Hush(other, 0.05)
+			expect(drone.Volume).toBe(0.5)
+			audio:Hush(player, 0.05, 0.1)
+			expect(math.abs(drone.Volume - 0.05) < 0.001).toBe(true)
+			task.wait(0.15)
+			expect(drone.Volume).toBe(0.5)
 		end)
 	end)
 
