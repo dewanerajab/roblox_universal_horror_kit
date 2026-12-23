@@ -171,7 +171,8 @@ local function endGlimpse()
 		if current.Model then
 			current.Model:Destroy()
 		end
-		report(current.Token, current.Model ~= nil)
+		-- A turning camera can cut it to a frame or two; that one was not seen.
+		report(current.Token, current.Model ~= nil and current.Shown >= SEEN_TIME)
 	end
 end
 

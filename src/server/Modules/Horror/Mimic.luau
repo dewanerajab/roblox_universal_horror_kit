@@ -37,7 +37,8 @@
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
-			OnEnded(seen) is called exactly once after a successful start
+			OnEnded(seen) is called exactly once after a successful start. A
+			figure or glimpse in view for less than a quarter second is not seen
 		CanShowFigure(observer, subject) --> (ok, reason?)  (no place check)
 		Hide(observer), IsActive(observer), SetClock(fn), Tick()
 	Reasons: Busy, SamePlayer, NoCharacter, SubjectVisible, NoPlace, NoSpot

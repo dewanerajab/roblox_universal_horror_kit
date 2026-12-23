@@ -15,7 +15,8 @@ clients. No existing module, kernel or profile behaviour changed.
 - Encounters (`server/Modules/Horror`): rare personal encounters with
   per-player caps and a team gap that only real encounters use up.
 - Mimic (`server/Modules/Horror`) and the client MimicController: a teammate's
-  look shown to one player, and silhouettes at the edge of the screen.
+  look shown to one player, and silhouettes at the edge of the screen. A glimpse the
+  camera sweeps away within a quarter second counts as not seen.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
 - Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a
