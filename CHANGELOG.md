@@ -1,5 +1,64 @@
 # Changelog
 
+## Unreleased
+
+Presence modules for psychological co-op horror, and the first prototype of
+YANG MEMANGGIL built on them. Run in Studio by script with one and two test
+clients. No existing module, kernel or profile behaviour changed.
+
+### Added
+- Proximity (`server/Modules/Multiplayer`): who is separated, who can see
+  whom, and a five-minute history of the zones players were in.
+- Radio (`server/Modules/Multiplayer`): one-way messages written by the game.
+  True and mimic messages look identical to clients; the origin stays on the
+  server and no UserId is sent. Optional callsigns instead of names.
+- Encounters (`server/Modules/Horror`): rare personal encounters with
+  per-player caps and a team gap that only real encounters use up.
+- Mimic (`server/Modules/Horror`) and the client MimicController: a teammate's
+  look shown to one player, and silhouettes at the edge of the screen. A glimpse the
+  camera sweeps away within a quarter second counts as not seen.
+- Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
+  GameplayController keeps them in client State `Journal.Entries`.
+- Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a
+  leader, ready, limit, friends-only access and a countdown.
+- PlaceTravel (`server/Modules/Multiplayer`): sends a group to a new private
+  server and retries failed teleports.
+- `games/YangMemanggil` lobby: dock with six boats, room panel (R), StartMode
+  (lobby or chapter in one place). Run in Studio by script with one and two
+  clients, see Status.md; a group teleport on live servers is not yet tested.
+- Unseen (`server/Modules/Horror`): moves a part only while no player can see
+  its old or new place.
+- Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
+- Mimic: `GlimpseAnywhere` lets a glimpse find its place from the player's
+  camera, besides `HK_GlimpseSpot` parts.
+- Mimic: `ShowWalker`, somebody who crosses the distance and is gone when
+  something hides them; `Dress` changes the look for solo play.
+- Radio: `MimicHintChance` marks a share of the mimic messages for a small
+  visible tell on the client. Off by default.
+- Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.
+- `games/YangMemanggil`: own Rojo project, GameProfile, Chapter1 (Area 2),
+  radio lines, greybox test map, radio and notebook panels.
+- `games/YangMemanggil` Village module: doors and raincoats that change behind
+  the player, creaking floors, a distant bell, forest ambience; silence before
+  false messages and figures.
+- docs/Presence.md.
+
+### Changed
+- `check.sh`, `analyze.sh`, `test.sh`, `build.sh` and the release manifest
+  also cover `games/`.
+- Test runtime: optional ray casts against parts, other sourcemaps, parts keep
+  Position and CFrame in step, correct `CFrame.lookAt`.
+
+### Fixed
+- Audio: finished sounds and their anchor parts are released at once instead of
+  being kept until shutdown.
+
+### Fixed (first Studio run of the prototype)
+- Test map: chalk numbers were too small to read, and the light was too dark.
+- Notebook button was hidden behind Roblox's player list.
+
+53 new tests (279 total).
+
 ## 1.1.1 — 2026-12-22
 
 Bug fixes found in the first Studio integration test. No API changes.

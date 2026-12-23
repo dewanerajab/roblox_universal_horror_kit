@@ -4,4 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 rojo sourcemap default.project.json -o sourcemap.json >/dev/null
+rojo sourcemap games/YangMemanggil/default.project.json -o games/YangMemanggil/sourcemap.json >/dev/null
 lune run tests/run.luau "$@"

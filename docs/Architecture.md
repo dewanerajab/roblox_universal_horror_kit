@@ -69,7 +69,7 @@ SessionManager, RemoteManager, MapRegistry) live in `src/server/Core/Services`.
 | Spawn (opt-in) | `server/Modules/Foundation/Spawn.luau` | Spawn interface |
 | Interaction (opt-in) | `server/Modules/Foundation/Interaction.luau` | Server-authoritative interactions |
 | PlayerMeter, MeterModule | `server/Core/PlayerMeter.luau`, `server/Core/MeterModule.luau` | Reusable per-player meters (used by Fear, Sanity) |
-| Horror engine (opt-in) | `server/Modules/Horror/*.luau` | Fear, Sanity, Hallucination, Jumpscare, Audio, Atmosphere, Entities, AI, EventDirector (HorrorEngine.md) |
+| Horror engine (opt-in) | `server/Modules/Horror/*.luau` | Fear, Sanity, Hallucination, Jumpscare, Audio, Atmosphere, Entities, AI, EventDirector (HorrorEngine.md), Encounters, Mimic, Unseen (Presence.md) |
 | Horror controllers | `client/Controllers/Horror/*.luau` | Client presentation of meters, jumpscares, per-player sounds, hallucinations |
 | Gameplay (opt-in) | `server/Modules/Gameplay/*.luau` | Combat, Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth, Progression, Checkpoint, Equipment, Quest (Gameplay.md) |
 | GameplayController | `client/Controllers/Gameplay/GameplayController.luau` | Client state and requests for gameplay modules |

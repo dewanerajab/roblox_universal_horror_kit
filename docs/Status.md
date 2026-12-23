@@ -3,6 +3,49 @@
 Last verified: 2026-12-22 (v1.1.1), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
+## Unreleased: Presence modules and the YANG MEMANGGIL prototype
+
+Proximity, Radio, Encounters, Mimic, Unseen, Journal, MimicController and
+`games/YangMemanggil` (Area 2). Strict types, lint, build and the full
+suite pass (283 tests).
+
+First Studio run, 2026-12-23, driven by script: boots without framework errors;
+notice, documenting with E, notebook, objective and radio work with real input;
+a glimpse appeared at the screen edge for 0.3 s and left while the view turned.
+With two test clients, the delayed message and the figure reached only the
+separated player, the figure's feet stood on the floor, it left when looked
+away from, and its server rig was removed.
+
+Second Studio run, 2026-12-23, driven by script: with one client, a door in the
+recorded row stayed shut while watched and opened with a creak about a second
+after the player turned away; a raincoat moved, wood floors creaked, the bell
+knocked three times, and the forest faded out and back. With two clients, both
+heard silence first, then one got the false message and the other the figure.
+PENDING there: whether the volumes feel right to a person.
+
+Third Studio run, 2026-12-23, driven by script: Rooms and PlaceTravel under the
+lobby of YANG MEMANGGIL. With one client: join, leave, limit, access, countdown
+and a teleport that carried its data. With two clients: leader, ready, a
+countdown cancelled by a member, and three failed teleports followed by the room
+reopening (Studio refuses teleports in a multi-client test).
+PENDING: a group arriving together on a reserved live server.
+
+Fourth Studio run, 2026-12-23, driven by script with one client: `GlimpseAnywhere`
+placed silhouettes in the open, on a dock and among trees, 14 to 33 studs away at
+71 to 90 percent of the way to the screen edge, each gone within about a second.
+A prepared spot inside a building still worked. `MimicHintChance` marked 3 of 4
+mimic messages at 0.75.
+
+Fifth Studio run, 2026-12-23, driven by script: `Mimic:ShowWalker` on the
+decorated village map. With one client, walkers crossed 60 to 90 studs away and
+were gone after 2 to 4 seconds; a search took 5 to 34 ms on the server. With two
+clients the teammate's look reached only the observer. Not seen in Studio: a
+walker cut short because the real teammate appears (unit test only).
+
+PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
+layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
+of 15 player pairs sampled twice a second, and a playtest by people.
+
 ## Phases
 
 | Phase | Status |
