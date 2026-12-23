@@ -18,6 +18,12 @@ clients. No existing module, kernel or profile behaviour changed.
   look shown to one player, and silhouettes at the edge of the screen.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
+- Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a
+  leader, ready, limit, friends-only access and a countdown.
+- PlaceTravel (`server/Modules/Multiplayer`): sends a group to a new private
+  server and retries failed teleports.
+- `games/YangMemanggil` lobby: dock with six boats, room panel (R), StartMode
+  (lobby or chapter in one place). Not yet run in Studio.
 - Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.
 - `games/YangMemanggil`: own Rojo project, GameProfile, Chapter1 (Area 2),
   radio lines, greybox test map, radio and notebook panels.

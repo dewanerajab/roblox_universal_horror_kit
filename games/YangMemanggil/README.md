@@ -24,6 +24,23 @@ This writes a new, separate place file. It does not change any existing place.
 | `client/RadioPanel.luau` | radio, objective, caption |
 | `client/NotebookPanel.luau` | notebook (J) and opening notice |
 
+## Lobby
+
+A public server is the lobby, the private server a boat travels to is
+Chapter 1 (`server/StartMode.luau`). To test the chapter directly in Studio,
+set the attribute `StartIn` = "Chapter1" on `ServerScriptService.YangMemanggil`.
+
+| File | Holds |
+|---|---|
+| `server/LobbyBoot.luau`, `server/LobbyProfile.luau` | start and settings of a lobby server |
+| `server/LobbyMap.luau` | greybox dock, built when the place has no `YM_Lobby` |
+| `server/Modules/Lobby.luau` | boats, signs and departure |
+| `client/LobbyPanel.luau` | room list and controls (R) |
+
+`Bootstrap` has to call `StartMode` first; see the pull request. Not in yet:
+rejoining after a disconnect, waiting for the whole team, returning to the
+lobby, chapter progress, the departure log.
+
 ## In this prototype
 
 Six chalk rows (123 against the paper's 124), eight other findings, automatic
