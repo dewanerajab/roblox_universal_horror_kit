@@ -23,6 +23,13 @@ knocked three times, and the forest faded out and back. With two clients, both
 heard silence first, then one got the false message and the other the figure.
 PENDING there: whether the volumes feel right to a person.
 
+Third Studio run, 2026-12-23, driven by script: Rooms and PlaceTravel under the
+lobby of YANG MEMANGGIL. With one client: join, leave, limit, access, countdown
+and a teleport that carried its data. With two clients: leader, ready, a
+countdown cancelled by a member, and three failed teleports followed by the room
+reopening (Studio refuses teleports in a multi-client test).
+PENDING: a group arriving together on a reserved live server.
+
 PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
 layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
 of 15 player pairs sampled twice a second, and a playtest by people.

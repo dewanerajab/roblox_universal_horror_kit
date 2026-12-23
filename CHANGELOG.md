@@ -23,7 +23,8 @@ clients. No existing module, kernel or profile behaviour changed.
 - PlaceTravel (`server/Modules/Multiplayer`): sends a group to a new private
   server and retries failed teleports.
 - `games/YangMemanggil` lobby: dock with six boats, room panel (R), StartMode
-  (lobby or chapter in one place). Not yet run in Studio.
+  (lobby or chapter in one place). Run in Studio by script with one and two
+  clients, see Status.md; a group teleport on live servers is not yet tested.
 - Unseen (`server/Modules/Horror`): moves a part only while no player can see
   its old or new place.
 - Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
