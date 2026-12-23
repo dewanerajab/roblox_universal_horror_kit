@@ -17,11 +17,16 @@
 		audio:PlayFor(player, key)             only this player hears it (AudioController plays it)
 		audio:PlayGlobal(key)                  everyone hears it (server Sound in SoundService)
 		audio:SetAmbient(key | nil)            one global looping ambience; nil stops it
+		audio:Hush(player, seconds, level?)    that ambience goes quiet for one player, then returns
+
+	RollOffMinDistance, RollOffMaxDistance and RollOffMode (an Enum.RollOffMode
+	name) shape 3D sounds. With Roblox's default mode a sound never becomes
+	fully silent; use "InverseTapered" to make it end at RollOffMaxDistance.
 
 	Unknown keys return false and log a warning. Sound instances created by
 	the server are cleaned up when they finish (non-looped) or on shutdown.
 	Events: Audio.Played(key, mode)
-	Remote to the client: Audio.Play(key, sound)
+	Remotes to the client: Audio.Play(key, sound), Audio.Hush(seconds, level)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,7 +41,9 @@ type SoundDefinition = {
 	Volume: number?,
 	PlaybackSpeed: number?,
 	Looped: boolean?,
+	RollOffMinDistance: number?,
 	RollOffMaxDistance: number?,
+	RollOffMode: string?,
 }
 
 local context: CoreTypes.ModuleContext? = nil
@@ -55,7 +62,12 @@ local Audio = {
 				Volume = Schema.Number({ Optional = true, Min = 0, Max = 10 }),
 				PlaybackSpeed = Schema.Number({ Optional = true, Min = 0.1, Max = 10 }),
 				Looped = Schema.Boolean({ Optional = true }),
+				RollOffMinDistance = Schema.Number({ Optional = true, Min = 0, Max = 10000 }),
 				RollOffMaxDistance = Schema.Number({ Optional = true, Min = 1, Max = 10000 }),
+				RollOffMode = Schema.Enum(
+					{ "Inverse", "InverseTapered", "Linear", "LinearSquare" },
+					{ Optional = true }
+				),
 			}),
 			{ Optional = true }
 		),
@@ -74,20 +86,31 @@ local function lookup(key: string): SoundDefinition?
 	return definition
 end
 
-local function makeSound(key: string, definition: SoundDefinition, parent: Instance): Sound
+-- owned: released together with the sound when it ends (PlayAt's anchor part).
+local function makeSound(key: string, definition: SoundDefinition, parent: Instance, owned: Instance?): Sound
 	local sound = Instance.new("Sound")
 	sound.Name = "HK_" .. key
 	sound.SoundId = definition.SoundId
 	sound.Volume = definition.Volume or 0.5
 	sound.PlaybackSpeed = definition.PlaybackSpeed or 1
 	sound.Looped = definition.Looped == true
+	if definition.RollOffMode then
+		sound.RollOffMode = (Enum.RollOffMode :: any)[definition.RollOffMode]
+	end
+	if definition.RollOffMinDistance then
+		sound.RollOffMinDistance = definition.RollOffMinDistance
+	end
 	if definition.RollOffMaxDistance then
 		sound.RollOffMaxDistance = definition.RollOffMaxDistance
 	end
 	sound.Parent = parent
 	if not sound.Looped then
+		local trove = ctx().Trove
 		sound.Ended:Once(function()
-			sound:Destroy()
+			trove:Remove(sound)
+			if owned then
+				trove:Remove(owned)
+			end
 		end)
 	end
 	ctx().Trove:Add(sound)
@@ -105,6 +128,7 @@ function Audio.PlayAt(_self: any, key: string, target: Instance | Vector3): Soun
 		return nil
 	end
 	local parent: Instance
+	local owned: Instance? = nil
 	if typeof(target) == "Vector3" then
 		local anchor = Instance.new("Part")
 		anchor.Name = "HK_SoundAnchor"
@@ -115,11 +139,11 @@ function Audio.PlayAt(_self: any, key: string, target: Instance | Vector3): Soun
 		anchor.Position = target :: Vector3
 		anchor.Parent = workspace
 		ctx().Trove:Add(anchor)
-		parent = anchor
+		parent, owned = anchor, anchor
 	else
 		parent = target :: Instance
 	end
-	local sound = makeSound(key, definition, parent)
+	local sound = makeSound(key, definition, parent, owned)
 	sound:Play()
 	ctx().Events:Publish("Audio.Played", key, "At")
 	return sound
@@ -167,11 +191,17 @@ function Audio.SetAmbient(_self: any, key: string?): boolean
 	local looped = table.clone(definition)
 	looped.Looped = true
 	local sound = makeSound(key, looped, SoundService)
+	sound:SetAttribute("HK_AmbientVolume", sound.Volume) -- AudioController returns to it after a hush
 	sound:Play()
 	ambient = sound
 	ambientKey = key
 	ctx().Events:Publish("Audio.Played", key, "Ambient")
 	return true
+end
+
+-- Fades the ambience to level (0 to 1 of its volume, default 0) for one player.
+function Audio.Hush(_self: any, player: Player, seconds: number, level: number?)
+	ctx().GetModule("RemoteManager"):FireClient("Audio.Hush", player, seconds, math.clamp(level or 0, 0, 1))
 end
 
 function Audio.GetAmbient(_self: any): string?
@@ -184,6 +214,7 @@ function Audio.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	ambient = nil
 	ambientKey = nil
 	moduleContext.GetModule("RemoteManager"):DeclareEvent("Audio.Play")
+	moduleContext.GetModule("RemoteManager"):DeclareEvent("Audio.Hush")
 end
 
 function Audio.Destroy(_self: any)

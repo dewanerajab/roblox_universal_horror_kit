@@ -18,9 +18,15 @@ clients. No existing module, kernel or profile behaviour changed.
   look shown to one player, and silhouettes at the edge of the screen.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
+- Unseen (`server/Modules/Horror`): moves a part only while no player can see
+  its old or new place.
+- Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
 - Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.
 - `games/YangMemanggil`: own Rojo project, GameProfile, Chapter1 (Area 2),
   radio lines, greybox test map, radio and notebook panels.
+- `games/YangMemanggil` Village module: doors and raincoats that change behind
+  the player, creaking floors, a distant bell, forest ambience; silence before
+  false messages and figures.
 - docs/Presence.md.
 
 ### Changed
@@ -29,11 +35,15 @@ clients. No existing module, kernel or profile behaviour changed.
 - Test runtime: optional ray casts against parts, other sourcemaps, parts keep
   Position and CFrame in step, correct `CFrame.lookAt`.
 
+### Fixed
+- Audio: finished sounds and their anchor parts are released at once instead of
+  being kept until shutdown.
+
 ### Fixed (first Studio run of the prototype)
 - Test map: chalk numbers were too small to read, and the light was too dark.
 - Notebook button was hidden behind Roblox's player list.
 
-26 new tests (252 total).
+35 new tests (261 total).
 
 ## 1.1.1 — 2026-12-22
 

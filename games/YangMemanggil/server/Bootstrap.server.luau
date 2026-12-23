@@ -21,7 +21,7 @@ local ServerBoot = require(HorrorKitServer.Core.ServerBoot)
 local result = ServerBoot.Run({
 	Profile = GameProfile,
 	ModulesContainer = HorrorKitServer.Modules,
-	Modules = { require(script.Parent.Modules.Chapter1) :: any },
+	Modules = { require(script.Parent.Modules.Chapter1) :: any, require(script.Parent.Modules.Village) :: any },
 })
 
 if not result.Report.Success then

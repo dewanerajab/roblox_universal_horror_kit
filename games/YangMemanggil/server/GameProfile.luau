@@ -6,6 +6,18 @@
 
 local Area2 = require(script.Parent.Area2)
 
+-- A sound in the world that fades out completely at `reach` studs.
+local function near(asset: string, volume: number, reach: number, speed: number?)
+	return {
+		SoundId = "rbxassetid://" .. asset,
+		Volume = volume,
+		PlaybackSpeed = speed,
+		RollOffMode = "InverseTapered",
+		RollOffMinDistance = reach / 8,
+		RollOffMaxDistance = reach,
+	}
+end
+
 return {
 	Name = "YANG MEMANGGIL",
 	Version = "0.1.0",
@@ -23,6 +35,9 @@ return {
 		Radio = true,
 		Encounters = true,
 		Mimic = true,
+		Audio = true,
+		Unseen = true,
+		Village = true,
 		Chapter1 = true,
 	},
 
@@ -46,6 +61,17 @@ return {
 				DelayedMessage = { Weight = 1 },
 				FamiliarStranger = { Weight = 3, MaxPerPlayer = 1, MaxPerTeam = 2 },
 				Glimpse = { MaxPerPlayer = 4, PlayerGap = 300, GapJitter = 180 },
+			},
+		},
+		-- Roblox Creator Store sounds published by ProSoundEffects.
+		Audio = {
+			Sounds = {
+				Forest = { SoundId = "rbxassetid://9112808840", Volume = 0.35, Looped = true },
+				DoorCreak = near("9114135682", 0.8, 110),
+				Creak1 = near("9125563505", 0.5, 45),
+				Creak2 = near("9125563589", 0.5, 45),
+				Creak3 = near("9125563842", 0.5, 45),
+				Bell = near("9120917813", 1.5, 220, 0.8),
 			},
 		},
 		Mimic = { MinDistance = 15, MaxDistance = 25, Duration = 12 },

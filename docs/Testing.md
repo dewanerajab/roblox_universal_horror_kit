@@ -70,8 +70,8 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Integration/Gameplay.spec.luau` | Combat, Stamina, Flashlight, Inventory (pickups), Objectives, Puzzle, Stealth, Progression (DataStore, session lock, retries), GameplayController |
 | `Integration/Multiplayer.spec.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator, MultiplayerController, SpectatorController |
 | `Integration/Extensions.spec.luau` | Checkpoint, Equipment (with Combat), Quest (with Dialogue, Inventory, Progression), Hallucination and HallucinationController |
-| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 39 opt-in modules boot together |
-| `Integration/Presence.spec.luau` | Proximity, Radio, Encounters, Journal, Mimic and MimicController, with real ray casts against box geometry |
+| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 40 opt-in modules boot together |
+| `Integration/Presence.spec.luau` | Proximity, Radio, Encounters, Journal, Mimic, Unseen and MimicController, with real ray casts against box geometry |
 | `Integration/YangMemanggil.spec.luau` | The game in `games/YangMemanggil`: own bootstrap, profile, test map, Chapter1, radio lines, panels, and a simulated 45 minute session with six players |
 | `Integration/Advanced.spec.luau` | Procedural, AdvancedAI (fake PathfindingService), DynamicEvents, Evidence, Dialogue, Cutscene, Advanced controllers |
 | `Integration/HorrorEngine.spec.luau` | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI (Stalker + custom behaviours), EventDirector, client horror controllers |

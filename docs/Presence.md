@@ -10,9 +10,10 @@ Settings, reasons and events are listed in full at the top of each source file.
 | `Multiplayer/Radio` | Deliver a line of text to chosen players; remember on the server if it was true |
 | `Horror/Encounters` | Is it time for an encounter, and for whom? |
 | `Horror/Mimic` | Show one player a figure or a glimpse nobody else sees |
+| `Horror/Unseen` | Change part of the map only while nobody is looking |
 | `Gameplay/Journal` | What has the team found so far? |
 
-They work together, but each can be used alone (Mimic needs Proximity).
+They work together, but each can be used alone (Mimic and Unseen need Proximity).
 
 ```lua
 Modules = { Proximity = true, Radio = true, Encounters = true, Mimic = true, Journal = true, Interaction = true }
@@ -44,6 +45,16 @@ encounters:Register("FamiliarStranger", {
 - **Nothing here touches Roblox chat.** Radio carries text written by the game,
   in one direction, and players cannot type into it. Keep mimic lines neutral;
   show players a notice that named messages may not be from that person.
+
+## Changes behind the player
+
+`Unseen:Move(id, part, cframe, { Delay, MaxDistance, OnApplied })` waits until no
+living player can see the part at its old or its new place, then moves it. The
+check runs on the server with the facing of each character, so it uses a wide
+angle (`ViewAngle`, 75 degrees to each side) and refuses anything closer than
+`MinDistance`. With `MaxDistance` it also waits for a player to be near, for
+changes that should be heard. The move is real and the same for every player;
+use Mimic for what only one player may see.
 
 ## Server and client
 

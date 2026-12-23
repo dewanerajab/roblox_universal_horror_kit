@@ -20,6 +20,7 @@ This writes a new, separate place file. It does not change any existing place.
 | `server/Area2.luau` | approved Area 2 texts and chalk numbers |
 | `server/RadioLines.luau` | radio lines and how they are assembled |
 | `server/Modules/Chapter1.luau` | true reports, Posko hints, the three encounters |
+| `server/Modules/Village.luau` | changes behind the player, creaking floors, the bell, forest ambience |
 | `server/TestMap.luau` | greybox map, built when the place has no `Area2TestMap` |
 | `client/RadioPanel.luau` | radio, objective, caption |
 | `client/NotebookPanel.luau` | notebook (J) and opening notice |
@@ -36,9 +37,15 @@ Choices made while building, open to change after the playtest:
 - Familiar Stranger comes only after the team had a Delayed Message.
 - A figure walks back to cover when the player comes within 6 studs.
 
+- After a row is recorded, one closed door in it opens while nobody looks; a
+  raincoat hangs somewhere else after the second and the fourth row.
+- A bell knocks three times every 60 to 130 seconds from a recorded row that
+  is empty at that moment.
+- The forest goes silent four seconds before a false message or figure.
+
 Not in yet: Areas 1, 3, 4 and 5, the ending, Panggil Damar, the camera as a
-visible tool (findings are held for one second instead), sound, the solo
-figure, and closing the server to late joiners.
+visible tool (findings are held for one second instead), the solo figure, and
+closing the server to late joiners.
 
 ## Before release
 
