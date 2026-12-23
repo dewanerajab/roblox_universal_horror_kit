@@ -1,0 +1,709 @@
+-- Proximity, Radio, Encounters, Journal, Unseen, Mimic and the MimicController.
+local roblox = require("@lune/roblox")
+local Vector3 = roblox.Vector3
+local CFrame = roblox.CFrame
+
+return function(t)
+	local lookAt = t.Runtime.lookAt
+	local describe, it, expect = t.describe, t.it, t.expect
+
+	-- Boots with a manual clock: env.pass(seconds) moves it and ticks the modules.
+	local function boot(profile, before, options)
+		local runtime = t.newRuntime(options or { Geometry = true })
+		for _, setup in before or {} do
+			setup(runtime)
+		end
+		local Logger = runtime:require("ReplicatedStorage.HorrorKit.Core.Logger")
+		local full = { Name = "Presence", Version = "1.0.0" }
+		for key, value in profile do
+			full[key] = value
+		end
+		local settings = full.ModuleSettings or {}
+		full.ModuleSettings = settings
+		for _, name in { "Proximity", "Encounters", "Mimic", "Unseen" } do
+			settings[name] = settings[name] or {}
+			settings[name].AutoTick = false
+			if name ~= "Proximity" and name ~= "Unseen" then
+				settings[name].Seed = settings[name].Seed or 7
+			end
+		end
+		local result = runtime:require("ServerScriptService.HorrorKitServer.Core.ServerBoot").Run({
+			Profile = full,
+			ModulesContainer = runtime:find("ServerScriptService.HorrorKitServer.Modules"),
+			Logger = Logger.new({ UseDefaultSink = false }),
+		})
+		local env = { runtime = runtime, report = result.Report, events = {}, now = 1000 }
+		local ticking = {}
+		for _, name in { "Proximity", "Encounters", "Mimic", "Unseen" } do
+			if full.Modules[name] then
+				local module = result.Kernel:GetModule(name)
+				module:SetClock(function()
+					return env.now
+				end)
+				table.insert(ticking, module)
+			end
+		end
+		function env.get(name)
+			return result.Kernel:GetModule(name)
+		end
+		function env.pass(seconds, step)
+			step = step or 1
+			for _ = 1, math.ceil(seconds / step) do
+				env.now += step
+				for _, module in ticking do
+					module:Tick()
+				end
+			end
+		end
+		function env.record(name)
+			result.Kernel.Events:Subscribe(name, function(...)
+				table.insert(env.events, { name = name, args = table.pack(...) })
+			end)
+		end
+		function env.all(name)
+			local found = {}
+			for _, event in env.events do
+				if event.name == name then
+					table.insert(found, event.args)
+				end
+			end
+			return found
+		end
+		function env.sent(remote)
+			local found = {}
+			for _, message in runtime.network.toClients do
+				if message.remote == remote then
+					table.insert(found, message)
+				end
+			end
+			return found
+		end
+		function env.client()
+			local client = runtime:require("StarterPlayer.StarterPlayerScripts.HorrorKitClient.ClientBoot").Run({
+				Logger = Logger.new({ UseDefaultSink = false }),
+				Timeout = 1,
+				ControllersContainer = runtime:find("StarterPlayer.StarterPlayerScripts.HorrorKitClient.Controllers"),
+			})
+			assert(client.Success, client.Error)
+			return client.Kernel
+		end
+		function env.player(name, position, isLocal)
+			local player = runtime:addPlayer({ Name = name, Local = isLocal })
+			if position then
+				runtime:placeCharacter(player, position)
+			end
+			return player
+		end
+		return env
+	end
+
+	local function part(runtime, name, size, position, tag, attributes)
+		local p = runtime.Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.Position = position
+		p.CFrame = CFrame.new(position)
+		for key, value in attributes or {} do
+			p:SetAttribute(key, value)
+		end
+		if tag then
+			p:AddTag(tag)
+		end
+		p.Parent = runtime.workspace
+		return p
+	end
+
+	local function ground(runtime)
+		part(runtime, "Ground", Vector3.new(400, 2, 400), Vector3.new(0, -1, 0))
+	end
+
+	describe("Proximity", function()
+		local profile = { Modules = { Proximity = true } }
+
+		it("separates only players who are far away and out of sight for long enough", function()
+			local env = boot(profile, {
+				function(runtime)
+					part(runtime, "Wall", Vector3.new(2, 40, 200), Vector3.new(50, 10, 0))
+				end,
+			})
+			env.record("Proximity.Separated")
+			env.record("Proximity.Reunited")
+			local a = env.player("A", Vector3.new(0, 3, 0))
+			local b = env.player("B", Vector3.new(10, 3, 0))
+			local c = env.player("C", Vector3.new(100, 3, 0))
+			local proximity = env.get("Proximity")
+			env.pass(19)
+			expect(proximity:IsSeparated(c)).toBe(false)
+			env.pass(3)
+			expect(proximity:IsSeparated(c)).toBe(true)
+			expect(proximity:IsSeparated(a)).toBe(false) -- b is near
+			expect(#env.all("Proximity.Separated")).toBe(1)
+			expect(proximity:CanSee(a, c)).toBe(false)
+
+			-- Far but in plain view counts as together.
+			env.runtime.workspace.Wall.Transparency = 1
+			env.pass(1)
+			expect(proximity:CanSee(a, c)).toBe(true)
+			expect(proximity:IsSeparated(c)).toBe(false)
+			expect(env.all("Proximity.Reunited")[1][1]).toBe(c)
+
+			local nearest, distance = proximity:GetNearest(a)
+			expect(nearest).toBe(b)
+			expect(distance).toBe(10)
+		end)
+
+		it("uses the shorter distance for pairs and never separates a lone player", function()
+			local env = boot(profile, {
+				function(runtime)
+					part(runtime, "Wall", Vector3.new(2, 40, 200), Vector3.new(17, 10, 0))
+				end,
+			})
+			local a = env.player("A", Vector3.new(0, 3, 0))
+			env.pass(30)
+			expect(env.get("Proximity"):IsSeparated(a)).toBe(false)
+			local b = env.player("B", Vector3.new(35, 3, 0))
+			env.pass(22)
+			expect(env.get("Proximity"):IsSeparated(a)).toBe(true)
+			env.runtime:removePlayer(b)
+			env.pass(1)
+			expect(env.get("Proximity"):IsSeparated(a)).toBe(false)
+		end)
+
+		it("remembers where players were, without the zone they are in now", function()
+			local env = boot(profile, {
+				function(runtime)
+					local size = Vector3.new(20, 20, 20)
+					part(runtime, "Z1", size, Vector3.new(0, 0, 0), "HK_Zone", { HK_Id = "hall", HK_Label = "balai" })
+					part(runtime, "Z2", size, Vector3.new(100, 0, 0), "HK_Zone", { HK_Id = "row4" })
+				end,
+			})
+			env.record("Proximity.ZoneChanged")
+			local a = env.player("A", Vector3.new(0, 3, 0))
+			local proximity = env.get("Proximity")
+			env.pass(60)
+			expect(proximity:GetZone(a)).toBe("hall")
+			expect(#proximity:GetZonesBetween(a, 0, 300)).toBe(0) -- still there: not late
+			env.runtime:placeCharacter(a, Vector3.new(100, 3, 0))
+			env.pass(60)
+			expect(proximity:GetZone(a)).toBe("row4")
+			expect(#proximity:GetZonesBetween(a, 120, 300)).toBe(0) -- left only a minute ago, came two minutes ago
+			env.pass(60)
+			expect(proximity:GetZonesBetween(a, 120, 300)[1]).toBe("hall")
+			expect(proximity:GetZoneLabel("hall")).toBe("balai")
+			expect(proximity:GetZoneLabel("row4")).toBe("row4")
+			env.pass(400)
+			expect(#proximity:GetZonesBetween(a, 0, 1000)).toBe(0) -- forgotten
+			expect(#env.all("Proximity.ZoneChanged")).toBe(2)
+		end)
+	end)
+
+	describe("Radio", function()
+		it("gives clients the same data for true and mimic messages", function()
+			local env = boot({ Modules = { Radio = true } })
+			env.record("Radio.Sent")
+			local raka = env.player("Raka")
+			local citra = env.player("Citra")
+			local radio = env.get("Radio")
+			expect(radio:Send({ To = { citra }, From = raka, Text = "aku di {place}", Values = { place = "balai" } })).toBe(
+				true
+			)
+			expect(radio:Send({
+				To = { citra },
+				From = raka,
+				Text = "{who} kamu di mana",
+				Values = { who = citra },
+				Mimic = true,
+			})).toBe(true)
+			local sent = env.sent("Radio.Message")
+			expect(#sent).toBe(2)
+			for index, message in sent do
+				expect(message.player).toBe(citra)
+				expect(message.args.n).toBe(1)
+				local keys = {}
+				for key in message.args[1] do
+					table.insert(keys, key)
+				end
+				table.sort(keys)
+				expect(table.concat(keys, ",")).toBe("From,Id,Text")
+				expect(message.args[1].Id).toBe(index)
+				expect(message.args[1].From).toBe("Raka")
+			end
+			expect(sent[1].args[1].Text).toBe("aku di balai")
+			expect(sent[2].args[1].Text).toBe("Citra kamu di mana")
+			-- Only the server knows, and it never pretends to know a sender.
+			local log = radio:GetLog()
+			expect(log[1].Mimic).toBe(false)
+			expect(log[1].SenderUserId).toBe(raka.UserId)
+			expect(log[2].Mimic).toBe(true)
+			expect(log[2].SenderUserId).toBeNil()
+			expect(#env.all("Radio.Sent")).toBe(2)
+		end)
+
+		it("supports callsigns and refuses players who left", function()
+			local env = boot({
+				Modules = { Radio = true },
+				ModuleSettings = { Radio = { NameMode = "Callsign" } },
+			})
+			env.player("Raka")
+			local citra = env.player("Citra")
+			local bima = env.player("Bima")
+			local radio = env.get("Radio")
+			expect(radio:Send({ To = { bima }, From = citra, Text = "oke {who}", Values = { who = bima } })).toBe(true)
+			local message = env.sent("Radio.Message")[1].args[1]
+			expect(message.From).toBe("Regu 2")
+			expect(message.Text).toBe("oke Regu 3")
+			expect(select(2, radio:Send({ To = { bima }, From = citra, Text = "di {place}" }))).toBe("MissingValue")
+			env.runtime:removePlayer(citra)
+			expect(select(2, radio:Send({ To = { bima }, From = citra, Text = "x" }))).toBe("SenderGone")
+			expect(select(2, radio:Send({ To = { citra }, From = "Posko", Text = "x" }))).toBe("NoRecipients")
+		end)
+	end)
+
+	describe("Encounters", function()
+		local function profile(settings)
+			settings.StartDelay = settings.StartDelay or 0
+			return { Modules = { Encounters = true }, ModuleSettings = { Encounters = settings } }
+		end
+
+		it("uses up caps and gaps only for encounters that happened", function()
+			local env = boot(profile({ TeamGap = 100, RetryDelay = 10, MaxPerPlayer = 2 }))
+			env.record("Encounters.Started")
+			env.record("Encounters.Skipped")
+			local works = false
+			local encounters = env.get("Encounters")
+			encounters:Register("Test", {
+				Run = function()
+					return works
+				end,
+			})
+			local player = env.player("A")
+			env.pass(25)
+			expect(#env.all("Encounters.Skipped")).toBe(3) -- at once, then every RetryDelay
+			expect(encounters:GetCount(player)).toBe(0)
+			works = true
+			env.pass(10)
+			expect(encounters:GetCount(player)).toBe(1)
+			env.pass(90)
+			expect(encounters:GetCount(player)).toBe(1) -- team gap
+			env.pass(20)
+			expect(encounters:GetCount(player)).toBe(2)
+			env.pass(1000)
+			expect(encounters:GetCount(player)).toBe(2) -- cap
+			expect(#env.all("Encounters.Started")).toBe(2)
+			expect(select(2, encounters:Trigger("Test", player))).toBe("PlayerCap")
+
+			-- Leaving and rejoining does not reset the cap.
+			env.runtime:removePlayer(player)
+			local again = env.runtime:addPlayer({ UserId = player.UserId })
+			expect(encounters:GetCount(again)).toBe(2)
+		end)
+
+		it("gives the budget back when a pending encounter was not seen", function()
+			local env = boot(profile({ TeamGap = 100, RetryDelay = 10, PendingTime = 30 }))
+			env.record("Encounters.Started")
+			local answer
+			local encounters = env.get("Encounters")
+			encounters:Register("Test", {
+				Run = function(_, resolve)
+					answer = resolve
+					return "Pending"
+				end,
+			})
+			local player = env.player("A")
+			env.pass(1)
+			expect(encounters:GetCount(player)).toBe(1) -- reserved
+			answer(false)
+			answer(true) -- a second answer is ignored
+			expect(encounters:GetCount(player)).toBe(0)
+			expect(#env.all("Encounters.Started")).toBe(0)
+			env.pass(11) -- the team gap was given back too
+			expect(encounters:GetCount(player)).toBe(1)
+			env.pass(31) -- never answered: counts as happened
+			expect(#env.all("Encounters.Started")).toBe(1)
+			expect(encounters:GetCount(player)).toBe(1)
+		end)
+
+		it("shortens the gap with pressure to half at most and keeps ambient ones apart", function()
+			local env = boot(profile({
+				TeamGap = 100,
+				MaxPerPlayer = 5,
+				Limits = { Glimpse = { MaxPerPlayer = 2, PlayerGap = 30 } },
+			}))
+			local encounters = env.get("Encounters")
+			local function always()
+				return true
+			end
+			encounters:Register("Main", { Run = always })
+			encounters:Register("Glimpse", { Run = always, Ambient = true })
+			local player = env.player("A")
+			env.pass(1)
+			expect(encounters:GetCount(player)).toBe(1) -- ambient not counted
+			expect(encounters:GetCount(player, "Glimpse")).toBe(1)
+			env.pass(20)
+			expect(encounters:GetCount(player, "Glimpse")).toBe(1)
+			env.pass(200)
+			expect(encounters:GetCount(player, "Glimpse")).toBe(2)
+			encounters:AddPressure(5)
+			expect(encounters:GetPressure()).toBe(1)
+			local before = encounters:GetCount(player)
+			encounters:SetEnabled(false)
+			env.pass(200)
+			expect(encounters:GetCount(player)).toBe(before)
+			encounters:SetEnabled(true)
+			env.pass(1)
+			expect(encounters:GetPressure()).toBe(0) -- spent
+			encounters:AddPressure(1)
+			env.pass(48)
+			expect(encounters:GetCount(player)).toBe(before + 1)
+			env.pass(3)
+			expect(encounters:GetCount(player)).toBe(before + 2)
+		end)
+
+		it("reports failing encounters without using the budget", function()
+			local env = boot(profile({}))
+			local encounters = env.get("Encounters")
+			encounters:Register("Bad", {
+				Run = function()
+					error("boom")
+				end,
+			})
+			local player = env.player("A")
+			expect(select(2, encounters:Trigger("Bad", player))).toBe("Error")
+			expect(select(2, encounters:Trigger("Nope", player))).toBe("Unknown")
+			expect(encounters:GetCount(player)).toBe(0)
+		end)
+	end)
+
+	describe("Journal", function()
+		it("writes each finding once, moves objectives and hides undiscovered text", function()
+			local env = boot({
+				Modules = { Journal = true, Interaction = true, Objectives = true },
+				ModuleSettings = {
+					Journal = {
+						Entries = {
+							Row1 = { Title = "Deret 1", Text = "22", Category = "Chalk" },
+							Secret = { Title = "Rahasia", Text = "belum ditemukan" },
+						},
+					},
+					Objectives = {
+						List = { { Id = "Chalk", Event = "Journal.EntryAdded", Match = "Chalk", Required = 1 } },
+					},
+				},
+			}, {
+				function(runtime)
+					part(runtime, "Post", Vector3.new(1, 1, 1), Vector3.new(0, 0, 0), "HK_Interactable", {
+						HK_Action = "Document",
+						HK_Entry = "Row1",
+						HK_Cooldown = 0,
+					})
+				end,
+			})
+			env.record("Journal.EntryAdded")
+			local a = env.player("A", Vector3.new(0, 3, 0), true)
+			local b = env.player("B", Vector3.new(0, 3, 2))
+			local client = env.client()
+			local interaction = env.get("Interaction")
+			expect(interaction:TryInteract(a, env.runtime.workspace.Post)).toBe(true)
+			expect(select(2, interaction:TryInteract(b, env.runtime.workspace.Post))).toBe("Known")
+			expect(#env.all("Journal.EntryAdded")).toBe(1)
+			expect(env.get("Objectives"):IsCompleted("Chalk")).toBe(true)
+			local entries = client.State:Get("Journal.Entries")
+			expect(#entries).toBe(1)
+			expect(entries[1].Text).toBe("22")
+			for _, message in env.sent("Journal.Update") do
+				for _, entry in message.args[1] do
+					expect(entry.Id).never_toBe("Secret")
+				end
+			end
+			expect(select(2, env.get("Journal"):Add("Nope"))).toBe("UnknownEntry")
+		end)
+	end)
+
+	describe("Unseen", function()
+		local profile = { Modules = { Proximity = true, Unseen = true } }
+		local TO = CFrame.new(5, 5, -30)
+
+		local function setup(wall)
+			local env = boot(profile, {
+				function(runtime)
+					part(runtime, "Door", Vector3.new(4, 8, 0.4), Vector3.new(0, 5, -30))
+					if wall then
+						part(runtime, "Wall", Vector3.new(60, 40, 1), Vector3.new(0, 10, -15))
+					end
+				end,
+			})
+			env.door = env.runtime.workspace.Door
+			env.record("Unseen.Applied")
+			return env
+		end
+		local function face(player, position, degrees)
+			player.Character:PivotTo(CFrame.new(position) * CFrame.Angles(0, math.rad(degrees), 0))
+		end
+
+		it("waits until every player has turned away", function()
+			local env = setup()
+			local a = env.player("A", Vector3.new(0, 3, 0)) -- faces the door
+			local b = env.player("B", Vector3.new(10, 3, 0))
+			face(b, Vector3.new(10, 3, 0), 180)
+			local calls = 0
+			local unseen = env.get("Unseen")
+			local options = {
+				OnApplied = function()
+					calls += 1
+				end,
+			}
+			expect(unseen:Move("Door", env.door, TO, options)).toBe(true)
+			expect(unseen:Move("Door", env.door, TO)).toBe(false) -- already waiting
+			env.pass(5)
+			expect(env.door.CFrame.Position.X).toBe(0)
+			expect(unseen:IsWaiting("Door")).toBe(true)
+			face(a, Vector3.new(0, 3, 0), 60) -- still at the edge of the view
+			env.pass(2)
+			expect(calls).toBe(0)
+			face(a, Vector3.new(0, 3, 0), 180)
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			expect(calls).toBe(1)
+			expect(#env.all("Unseen.Applied")).toBe(1)
+			env.pass(3)
+			expect(calls).toBe(1)
+		end)
+
+		it("a wall hides the change, being close never does", function()
+			local env = setup(true)
+			local a = env.player("A", Vector3.new(0, 3, -22))
+			face(a, Vector3.new(0, 3, -22), 180)
+			env.get("Unseen"):Move("Door", env.door, TO)
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(0) -- 8 studs behind the back
+			env.runtime:placeCharacter(a, Vector3.new(0, 3, 0)) -- facing it, wall between
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(5)
+		end)
+
+		it("honours the delay, the new place, the distance and Cancel", function()
+			local env = setup()
+			local unseen = env.get("Unseen")
+			local a = env.player("A", Vector3.new(0, 3, 0))
+			face(a, Vector3.new(0, 3, 0), 180)
+			unseen:Move("Late", env.door, TO, { Delay = 5 })
+			env.pass(4)
+			expect(env.door.CFrame.Position.X).toBe(0)
+			env.pass(2)
+			expect(env.door.CFrame.Position.X).toBe(5)
+
+			unseen:Move("InView", env.door, CFrame.new(0, 5, 30)) -- would appear in front of the player
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			unseen:Cancel("InView")
+			expect(unseen:IsWaiting("InView")).toBe(false)
+
+			unseen:Move("Far", env.door, CFrame.new(-5, 5, -30), { MaxDistance = 20 })
+			env.pass(3)
+			expect(env.door.CFrame.Position.X).toBe(5)
+			face(a, Vector3.new(0, 3, -12), 180)
+			env.pass(1)
+			expect(env.door.CFrame.Position.X).toBe(-5)
+		end)
+	end)
+
+	describe("Mimic", function()
+		local profile = { Modules = { Mimic = true, Proximity = true } }
+
+		-- Observer at the origin facing -Z, cover ahead, the subject far behind a wall.
+		local function world(runtime)
+			ground(runtime)
+			part(runtime, "Cover", Vector3.new(10, 12, 1), Vector3.new(0, 6, -14))
+			part(runtime, "Wall", Vector3.new(400, 60, 1), Vector3.new(0, 30, 60))
+		end
+		local function scene(before)
+			local env = boot(profile, before or { world })
+			env.record("Mimic.Shown")
+			env.record("Mimic.Ended")
+			env.observer = env.player("Citra", Vector3.new(0, 3, 0), true)
+			env.subject = env.player("Bima", Vector3.new(0, 3, 100))
+			env.camera = env.runtime.workspace.CurrentCamera
+			env.camera.CFrame = CFrame.new(0, 4.5, 0)
+			env.kernel = env.client()
+			env.controller = env.kernel:GetModule("MimicController")
+			env.controller.AutoRun = false
+			env.ended = {}
+			env.onEnded = function(seen)
+				table.insert(env.ended, seen)
+			end
+			-- Runs client frames until done() or the limit; returns whether done.
+			env.frames = function(seconds, done)
+				for _ = 1, math.ceil(seconds * 20) do
+					env.controller:Tick(0.05)
+					if done and done() then
+						return true
+					end
+				end
+				return false
+			end
+			env.figure = function()
+				return env.runtime.workspace:FindFirstChild("Figure")
+			end
+			env.glimpse = function()
+				return env.runtime.workspace:FindFirstChild("Glimpse")
+			end
+			return env
+		end
+
+		it("walks a teammate's look into view from behind cover, for one player only", function()
+			local env = scene()
+			local lines = {}
+			env.kernel.Events:Subscribe("Mimic.Line", function(text)
+				table.insert(lines, text)
+			end)
+			local mimic, proximity = env.get("Mimic"), env.get("Proximity")
+			expect(mimic:ShowFigure(env.observer, env.subject, { Line = "Lagi cari apa?", OnEnded = env.onEnded })).toBe(
+				true
+			)
+			local sent = env.sent("Mimic.Show")
+			expect(#sent).toBe(1)
+			expect(sent[1].player).toBe(env.observer)
+			local data = sent[1].args[1]
+			local eye = Vector3.new(0, 4.5, 0)
+			local flat = Vector3.new(data.From.X, 3, data.From.Z)
+			expect((flat - Vector3.new(0, 3, 0)).Magnitude >= 15).toBe(true)
+			expect((flat - Vector3.new(0, 3, 0)).Magnitude <= 25.01).toBe(true)
+			expect(proximity:IsClear(eye, data.From + Vector3.new(0, 4.5, 0))).toBe(false) -- starts hidden
+			expect(proximity:IsClear(eye, data.To + Vector3.new(0, 4.5, 0))).toBe(true) -- ends in view
+			expect(select(2, mimic:ShowFigure(env.observer, env.subject))).toBe("Busy")
+
+			-- Look at where it stops.
+			local to = data.To
+			env.camera.CFrame = lookAt(eye, Vector3.new(to.X, 4.5, to.Z))
+			env.frames(4, function()
+				return #lines > 0
+			end)
+			expect(lines[1]).toBe("Lagi cari apa?")
+			env.frames(0.5)
+			local figure = env.figure()
+			expect(figure.HumanoidRootPart.Anchored).toBe(true)
+			expect(figure.HumanoidRootPart.CanCollide).toBe(false)
+			local at = figure:GetPivot().Position
+			expect((at - to).Magnitude < 4).toBe(true)
+
+			-- Look away: gone, and the server hears that it was seen.
+			env.camera.CFrame = lookAt(eye, eye - (Vector3.new(to.X, 4.5, to.Z) - eye))
+			env.frames(0.05)
+			expect(env.figure()).toBeNil()
+			expect(#env.ended).toBe(1)
+			expect(env.ended[1]).toBe(true)
+			expect(mimic:IsActive(env.observer)).toBe(false)
+			expect(#env.runtime:find("ReplicatedStorage.HorrorKitMimicRigs"):GetChildren()).toBe(0)
+			expect(env.all("Mimic.Ended")[1][3]).toBe(true)
+		end)
+
+		it("walks back behind cover when watched, and is dropped when never seen", function()
+			local env = scene()
+			local mimic = env.get("Mimic")
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			local to = env.sent("Mimic.Show")[1].args[1].To
+			local eye = Vector3.new(0, 4.5, 0)
+			env.camera.CFrame = lookAt(eye, Vector3.new(to.X, 4.5, to.Z))
+			env.frames(11)
+			expect(env.figure()).toBeTruthy()
+			expect(env.frames(6, function()
+				return env.figure() == nil
+			end)).toBe(true)
+			expect(env.ended[1]).toBe(true)
+
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			env.camera.CFrame = lookAt(eye, Vector3.new(0, 4.5, 50)) -- never turns around
+			env.frames(13)
+			expect(env.figure()).toBeNil()
+			expect(env.ended[2]).toBe(false)
+		end)
+
+		it("never shows the figure together with the real player", function()
+			local env = scene()
+			local mimic = env.get("Mimic")
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			expect(env.figure()).toBeTruthy()
+			env.pass(1)
+			expect(env.figure()).toBeTruthy()
+			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 50)) -- in front of the wall
+			env.pass(0.25, 0.25)
+			expect(env.figure()).toBeNil()
+			expect(#env.ended).toBe(1)
+			expect(select(2, mimic:ShowFigure(env.observer, env.subject))).toBe("SubjectVisible")
+			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 100))
+			mimic:ShowFigure(env.observer, env.subject)
+			env.runtime:removePlayer(env.subject) -- a player who left is not shown any more
+			expect(env.figure()).toBeNil()
+		end)
+
+		it("refuses figures without cover and ignores forged answers", function()
+			local env = scene({
+				ground,
+				function(runtime)
+					part(runtime, "Wall", Vector3.new(400, 60, 1), Vector3.new(0, 30, 60))
+				end,
+			})
+			local mimic = env.get("Mimic")
+			expect(select(2, mimic:ShowFigure(env.observer, env.subject))).toBe("NoPlace")
+			expect(select(2, mimic:ShowFigure(env.observer, env.observer))).toBe("SamePlayer")
+			expect(select(2, mimic:ShowGlimpse(env.observer))).toBe("NoSpot")
+
+			part(env.runtime, "Cover", Vector3.new(10, 12, 1), Vector3.new(0, 6, -14))
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			local remotes = env.kernel:GetModule("RemoteClient")
+			remotes:Fire("Mimic.Finished", 999, true)
+			remotes:Fire("Mimic.Finished", "x", true)
+			expect(#env.ended).toBe(0)
+			env.pass(40) -- the client never answers
+			expect(env.ended[1]).toBe(true)
+		end)
+
+		it("stands a silhouette at the edge of the screen that a look removes", function()
+			local env = scene({
+				function(runtime)
+					world(runtime)
+					part(runtime, "Spot", Vector3.new(1, 0.2, 1), Vector3.new(0, 0, 20), "HK_GlimpseSpot").CanQuery =
+						false
+				end,
+			})
+			local mimic = env.get("Mimic")
+			local eye = Vector3.new(0, 4.5, 0)
+			-- Facing +Z, turned by an angle; the screen edge is at about 51 degrees.
+			local function turn(degrees)
+				local angle = math.rad(degrees)
+				env.camera.CFrame = lookAt(eye, eye + Vector3.new(math.sin(angle), 0, math.cos(angle)))
+			end
+			expect(mimic:ShowGlimpse(env.observer, { OnEnded = env.onEnded })).toBe(true)
+			turn(0)
+			env.frames(1)
+			expect(env.glimpse()).toBeNil() -- in the middle: nothing
+			turn(120)
+			env.frames(1)
+			expect(env.glimpse()).toBeNil() -- off screen: nothing
+			turn(46)
+			env.frames(0.05)
+			expect(env.glimpse()).toBeTruthy()
+			expect(#env.glimpse():GetChildren()).toBe(3)
+			turn(25)
+			env.frames(0.05)
+			expect(env.glimpse()).toBeNil()
+			expect(env.ended[1]).toBe(true)
+			expect(#env.runtime.soundsPlayed).toBe(0)
+
+			-- At most a second when the player does not react.
+			turn(46)
+			mimic:ShowGlimpse(env.observer, { OnEnded = env.onEnded })
+			env.frames(0.5)
+			expect(env.glimpse()).toBeTruthy()
+			env.frames(0.7)
+			expect(env.glimpse()).toBeNil()
+			expect(env.ended[2]).toBe(true)
+
+			-- No good moment within the window: nothing happened.
+			turn(0)
+			mimic:ShowGlimpse(env.observer, { OnEnded = env.onEnded })
+			env.frames(61)
+			expect(env.ended[3]).toBe(false)
+		end)
+	end)
+end

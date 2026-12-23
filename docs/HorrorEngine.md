@@ -71,9 +71,12 @@ full-screen image and plays the sound; replace it with
 ## Audio
 
 A sound library in `Sounds` (`SoundId`, `Volume`, `PlaybackSpeed`, `Looped`,
-`RollOffMaxDistance`). `PlayAt(key, part | attachment | Vector3)` for 3D
+`RollOffMinDistance`, `RollOffMaxDistance`, `RollOffMode`). `PlayAt(key, part | attachment | Vector3)` for 3D
 sound, `PlayFor(player, key)` for one player (played by `AudioController`),
 `PlayGlobal(key)`, and `SetAmbient(key | nil)` for one looping ambience.
+`Hush(player, seconds, level?)` fades that ambience for one player only and
+brings it back afterwards: silence as a warning, without a new sound. Set
+`RollOffMode = "InverseTapered"` when a 3D sound must end at its maximum distance.
 Server-created sounds are named `HK_<key>` and cleaned up when they end or on
 shutdown.
 
