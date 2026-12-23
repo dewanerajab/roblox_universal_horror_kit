@@ -75,6 +75,7 @@ local EYE = Vector3.new(0, 1.5, 0) -- from the root part
 local MAX_STEP = 6 -- highest ground difference between observer and figure
 local WALK_MIN, WALK_MAX = 20, 36 -- studs a walker crosses
 local STRIDE = 4 -- studs between two points of its path
+local MAX_CROSSINGS = 16 -- tried per call, so that a search stays cheap
 local MAX_CLIMB = 1.5 -- between two of those points
 
 local context: CoreTypes.ModuleContext? = nil
@@ -259,6 +260,7 @@ local function findCrossing(root: BasePart): { Vector3 }?
 		table.insert(angles, math.rad(degrees))
 	end
 	rng:Shuffle(angles)
+	local tried = 0
 	for _, angle in angles do
 		local distance = settings.WalkerNear + rng:NextNumber() * (settings.WalkerFar - settings.WalkerNear)
 		local start = groundAt(
@@ -269,8 +271,12 @@ local function findCrossing(root: BasePart): { Vector3 }?
 			continue
 		end
 		local first = rng:NextInteger(0, 7)
-		for step = 0, 7 do
-			local turn = math.pi / 4 * (first + step)
+		for step = 0, 3 do
+			if tried >= MAX_CROSSINGS then
+				return nil
+			end
+			tried += 1
+			local turn = math.pi / 4 * (first + step * 3)
 			local length = WALK_MIN + rng:NextNumber() * (WALK_MAX - WALK_MIN)
 			local path = crossing(start, Vector3.new(math.sin(turn), 0, math.cos(turn)), length, floor)
 			if not path then

@@ -7,7 +7,7 @@ StyLua 2.7.0, Rojo 7.6.1.
 
 Proximity, Radio, Encounters, Mimic, Unseen, Journal, MimicController and
 `games/YangMemanggil` (Area 2). Strict types, lint, build and the full
-suite pass (279 tests).
+suite pass (283 tests).
 
 First Studio run, 2026-12-23, driven by script: boots without framework errors;
 notice, documenting with E, notebook, objective and radio work with real input;
@@ -35,6 +35,12 @@ placed silhouettes in the open, on a dock and among trees, 14 to 33 studs away a
 71 to 90 percent of the way to the screen edge, each gone within about a second.
 A prepared spot inside a building still worked. `MimicHintChance` marked 3 of 4
 mimic messages at 0.75.
+
+Fifth Studio run, 2026-12-23, driven by script: `Mimic:ShowWalker` on the
+decorated village map. With one client, walkers crossed 60 to 90 studs away and
+were gone after 2 to 4 seconds; a search took 5 to 34 ms on the server. With two
+clients the teammate's look reached only the observer. Not seen in Studio: a
+walker cut short because the real teammate appears (unit test only).
 
 PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
 layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
