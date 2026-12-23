@@ -9,7 +9,7 @@ Settings, reasons and events are listed in full at the top of each source file.
 | `Multiplayer/Proximity` | Who is separated, who can see whom, where was everyone? |
 | `Multiplayer/Radio` | Deliver a line of text to chosen players; remember on the server if it was true |
 | `Horror/Encounters` | Is it time for an encounter, and for whom? |
-| `Horror/Mimic` | Show one player a figure or a glimpse nobody else sees |
+| `Horror/Mimic` | Show one player a figure, a distant walker or a glimpse nobody else sees |
 | `Horror/Unseen` | Change part of the map only while nobody is looking |
 | `Gameplay/Journal` | What has the team found so far? |
 
@@ -62,7 +62,7 @@ use Mimic for what only one player may see.
 ## Server and client
 
 The server picks the player, the moment and a figure's path. The camera exists
-only on the client, so MimicController decides when a figure or glimpse ends
+only on the client, so MimicController decides when a figure, walker or glimpse ends
 and reports `Mimic.Finished(token, seen)`. The report is validated, rate
 limited and affects only the encounter budget. If no answer comes, the
 encounter counts as seen.
@@ -86,3 +86,9 @@ nothing but the surprise.
 
 A figure needs no markers, only cover 15 to 25 studs ahead of the player with
 open ground beside it. Without cover it is refused (`NoPlace`), at no cost.
+
+A walker (`Mimic:ShowWalker(observer, subject, { Dress, OnEnded })`) needs cover 35
+to 70 studs away. It starts out of sight, waits until the player looks that way,
+crosses the open ground and never comes out from behind the next cover. It has a
+teammate's look under the same rules as a figure. For solo play pass the
+observer as the subject and change the rig in `Dress`.

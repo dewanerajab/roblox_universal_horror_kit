@@ -152,7 +152,7 @@ returned by `context.GetModule(name)`.
 | Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
 | Radio | `Send({ To, From, Text, Values?, Mimic?, Kind? }) -> (ok, reason?)`, `GetLabel(player)`, `GetLog()` |
 | Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
-| Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowGlimpse(observer, options?)`, `Hide(observer)`, `IsActive(observer)` |
+| Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowGlimpse(observer, options?)`, `Hide(observer)`, `IsActive(observer)` |
 | Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, part)` |
 | Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `GetAll()`, `Reset()` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |

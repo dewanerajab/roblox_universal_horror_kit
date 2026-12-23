@@ -30,6 +30,8 @@ clients. No existing module, kernel or profile behaviour changed.
 - Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
 - Mimic: `GlimpseAnywhere` lets a glimpse find its place from the player's
   camera, besides `HK_GlimpseSpot` parts.
+- Mimic: `ShowWalker`, somebody who crosses the distance and is gone when
+  something hides them; `Dress` changes the look for solo play.
 - Radio: `MimicHintChance` marks a share of the mimic messages for a small
   visible tell on the client. Off by default.
 - Map tags `HK_Zone` and `HK_GlimpseSpot`, attributes `HK_Label`, `HK_Entry`.

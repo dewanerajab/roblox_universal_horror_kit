@@ -9,6 +9,11 @@
 	screen. If the player keeps watching for Duration, or walks up to it, it
 	walks back behind cover. Unseen for UNSEEN_TIME, it is dropped.
 
+	Walker: waits up to Window until the player looks at its path, then crosses
+	it at a distance. Once seen for WALKER_SEEN it is gone for good the moment
+	something hides it or it leaves the screen, and fades when the player comes
+	close or its path ends in the open.
+
 	Glimpse: waits up to Window for a prepared spot to fall near the edge of
 	the screen, in clear view, and stands a dark silhouette there. It is gone
 	when the player turns towards it, turns away, or after GLIMPSE_TIME. It
@@ -51,6 +56,18 @@ type Figure = {
 	Age: number,
 	Walk: AnimationTrack?,
 }
+type Walker = {
+	Token: number,
+	Model: Model,
+	Path: { Vector3 },
+	Lift: Vector3,
+	Remaining: number, -- seconds left to wait for the player's look
+	Walking: boolean,
+	Progress: number, -- studs
+	SeenTime: number,
+	Fade: number?, -- seconds since it began to fade
+	Walk: AnimationTrack?,
+}
 type Glimpse = {
 	Token: number,
 	Spots: { CFrame },
@@ -66,6 +83,10 @@ local WALK_SPEED = 8
 local SEEN_TIME = 0.25
 local UNSEEN_TIME = 12
 local PERSONAL_SPACE = 6
+local WALKER_SPEED = 9
+local WALKER_SEEN = 0.8
+local WALKER_NEAR = 20
+local WALKER_FADE = 0.5
 local EDGE_MIN, EDGE_MAX, EDGE_GONE = 0.7, 0.95, 0.5
 local GLIMPSE_NEAR, GLIMPSE_FAR = 12, 35
 local GLIMPSE_TIME = 1
@@ -77,6 +98,7 @@ local CHEST = Vector3.new(0, 3.5, 0)
 
 local context: CoreTypes.ModuleContext? = nil
 local figure: Figure? = nil
+local walker: Walker? = nil
 local glimpse: Glimpse? = nil
 local running = false
 local rng = Rng.new()
@@ -133,6 +155,15 @@ local function endFigure(seen: boolean?)
 	end
 end
 
+local function endWalker()
+	local current = walker
+	if current then
+		walker = nil
+		current.Model:Destroy()
+		report(current.Token, current.SeenTime >= SEEN_TIME)
+	end
+end
+
 local function endGlimpse()
 	local current = glimpse
 	if current then
@@ -172,17 +203,42 @@ local function loadTrack(model: Model, state: string): AnimationTrack?
 	return track
 end
 
-local function startFigure(data: any)
+-- The rig the server prepared, or nil after telling it that nothing was shown.
+local function takeRig(data: any): (Model?, BasePart?)
 	local folder = ReplicatedStorage:FindFirstChild("HorrorKitMimicRigs")
 	local source = folder and folder:WaitForChild(data.Rig, 5)
-	if not source then
+	local model = if source then source:Clone() :: Model else nil
+	local root = model and model:FindFirstChild("HumanoidRootPart")
+	if not model or not root or not root:IsA("BasePart") then
 		report(data.Token, false)
+		return nil, nil
+	end
+	return model, root
+end
+
+local function startWalker(data: any)
+	local model = takeRig(data)
+	if not model then
 		return
 	end
-	local model = source:Clone() :: Model
-	local root = model:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		report(data.Token, false)
+	model.Name = "Walker"
+	walker = {
+		Token = data.Token,
+		Model = model,
+		Path = data.Path,
+		Lift = Vector3.new(0, data.Height, 0),
+		Remaining = data.Window,
+		Walking = false,
+		Progress = 0,
+		SeenTime = 0,
+		Fade = nil,
+		Walk = nil,
+	}
+end
+
+local function startFigure(data: any)
+	local model, root = takeRig(data)
+	if not model or not root then
 		return
 	end
 	model.Name = "Figure"
@@ -282,6 +338,74 @@ local function tickFigure(current: Figure, dt: number)
 		end
 	elseif current.Phase == "Leaving" and current.Progress <= 0 then
 		endFigure()
+	end
+end
+
+-- Feet on the path after `progress` studs, the point ahead, and whether it ends there.
+local function along(path: { Vector3 }, progress: number): (Vector3, Vector3, boolean)
+	for index = 1, #path - 1 do
+		local from, to = path[index], path[index + 1]
+		local length = (to - from).Magnitude
+		if progress < length then
+			return from:Lerp(to, progress / length), to, false
+		end
+		progress -= length
+	end
+	return path[#path], path[#path] + (path[#path] - path[1]), true
+end
+
+local function hiddenAt(feet: Vector3, model: Instance): boolean
+	return not isClear(feet + CHEST, model) and not isClear(feet + Vector3.new(0, 5, 0), model)
+end
+
+local function tickWalker(current: Walker, dt: number)
+	local path, model = current.Path, current.Model
+	if not current.Walking then
+		current.Remaining -= dt
+		if current.Remaining <= 0 then
+			endWalker()
+			return
+		end
+		-- It must not pop up in view, and the player must be looking its way.
+		local middle = path[math.ceil(#path / 2)] + CHEST
+		local x, visible = onScreen(middle)
+		local _, startOnScreen = onScreen(path[1] + CHEST)
+		if not visible or math.abs(x) > 0.8 or (startOnScreen and not hiddenAt(path[1], model)) then
+			return
+		end
+		current.Walking = true
+		model:PivotTo(facing(path[1] + current.Lift, path[2]))
+		model.Parent = Workspace
+		current.Walk = loadTrack(model, "walk")
+		if current.Walk then
+			current.Walk:Play()
+		end
+	end
+	current.Progress += WALKER_SPEED * dt
+	local feet, ahead, arrived = along(path, current.Progress)
+	model:PivotTo(facing(feet + current.Lift, ahead))
+
+	local _, visible = onScreen(feet + CHEST)
+	local hidden = hiddenAt(feet, model)
+	if visible and not hidden then
+		current.SeenTime += dt
+	end
+	if (current.SeenTime >= WALKER_SEEN and (hidden or not visible)) or (arrived and (hidden or not visible)) then
+		endWalker()
+		return
+	end
+	local distance = (feet - Workspace.CurrentCamera.CFrame.Position).Magnitude
+	if arrived or distance < WALKER_NEAR or current.Fade then
+		local fade = (current.Fade or 0) + dt
+		current.Fade = fade
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") or item:IsA("Decal") then
+				(item :: any).LocalTransparencyModifier = math.min(fade / WALKER_FADE, 1)
+			end
+		end
+		if fade >= WALKER_FADE then
+			endWalker()
+		end
 	end
 end
 
@@ -394,6 +518,9 @@ function MimicController.Tick(_self: any, dt: number)
 	if figure then
 		tickFigure(figure, dt)
 	end
+	if walker then
+		tickWalker(walker, dt)
+	end
 	if glimpse then
 		tickGlimpse(glimpse, dt)
 	end
@@ -402,6 +529,7 @@ end
 function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
 	figure = nil
+	walker = nil
 	glimpse = nil
 	running = false
 	local client = moduleContext.GetModule("RemoteClient")
@@ -412,6 +540,9 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 		if data.Kind == "Figure" then
 			endFigure()
 			startFigure(data)
+		elseif data.Kind == "Walker" then
+			endWalker()
+			startWalker(data)
 		elseif data.Kind == "Glimpse" then
 			endGlimpse()
 			glimpse = {
@@ -431,7 +562,7 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 		if self.AutoRun and not running then
 			running = true
 			task.spawn(function()
-				while running and (figure or glimpse) do
+				while running and (figure or walker or glimpse) do
 					MimicController.Tick(MimicController, task.wait())
 				end
 				running = false
@@ -441,6 +572,8 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 	moduleContext.Trove:Add(client:On("Mimic.Hide", function(token: any)
 		if figure and figure.Token == token then
 			endFigure()
+		elseif walker and walker.Token == token then
+			endWalker()
 		elseif glimpse and glimpse.Token == token then
 			endGlimpse()
 		end
@@ -452,6 +585,10 @@ function MimicController.Destroy(_self: any)
 	if figure then
 		figure.Model:Destroy()
 		figure = nil
+	end
+	if walker then
+		walker.Model:Destroy()
+		walker = nil
 	end
 	if glimpse and glimpse.Model then
 		glimpse.Model:Destroy()

@@ -716,6 +716,119 @@ return function(t)
 			expect(env.ended[3]).toBe(false)
 		end)
 
+		describe("Walker", function()
+			local EYE = Vector3.new(0, 4.5, 0)
+			-- Two blocks of cover ahead with open ground between and around them.
+			local function covers(runtime)
+				ground(runtime)
+				part(runtime, "Left", Vector3.new(24, 14, 2), Vector3.new(-20, 7, -40))
+				part(runtime, "Right", Vector3.new(24, 14, 2), Vector3.new(20, 7, -40))
+				part(runtime, "Wall", Vector3.new(400, 60, 1), Vector3.new(0, 30, 60))
+			end
+			local function walker(env)
+				return env.runtime.workspace:FindFirstChild("Walker")
+			end
+			local function start(env, subject, options)
+				options = options or {}
+				options.OnEnded = env.onEnded
+				local ok = false
+				for _ = 1, 40 do -- the search is random
+					ok = env.get("Mimic"):ShowWalker(env.observer, subject, options)
+					if ok then
+						break
+					end
+				end
+				expect(ok).toBe(true)
+				local data = env.sent("Mimic.Show")[1].args[1]
+				local middle = data.Path[math.ceil(#data.Path / 2)]
+				env.camera.CFrame = lookAt(EYE, Vector3.new(middle.X, 4.5, middle.Z))
+				return data
+			end
+
+			it("crosses the distance once, and is gone when something hides it", function()
+				local env = scene({ covers })
+				local data = start(env, env.subject)
+				local proximity = env.get("Proximity")
+				local function clear(feet)
+					return proximity:IsClear(EYE, feet + Vector3.new(0, 4.5, 0))
+				end
+				expect(data.Kind).toBe("Walker")
+				expect(clear(data.Path[1])).toBe(false)
+				local open = 0
+				for index, feet in data.Path do
+					expect((feet - EYE).Magnitude >= 28).toBe(true)
+					open += if clear(feet) then 1 else 0
+					if index > 1 then
+						expect((feet - data.Path[index - 1]).Magnitude < 4.5).toBe(true)
+					end
+				end
+				expect(open >= 2).toBe(true)
+				env.frames(0.1)
+				expect(walker(env)).toBeTruthy()
+				expect(walker(env).HumanoidRootPart.CanCollide).toBe(false)
+				expect(env.frames(12, function()
+					return walker(env) == nil
+				end)).toBe(true)
+				expect(#env.ended).toBe(1)
+				expect(env.ended[1]).toBe(true)
+				expect(env.get("Mimic"):IsActive(env.observer)).toBe(false)
+			end)
+
+			it("waits for the player's look, and costs nothing when it never comes", function()
+				local env = scene({ covers })
+				start(env, env.subject)
+				env.camera.CFrame = lookAt(EYE, EYE + Vector3.new(0, 0, 10))
+				env.frames(10)
+				expect(walker(env)).toBeNil()
+				env.frames(11)
+				expect(#env.ended).toBe(1)
+				expect(env.ended[1]).toBe(false)
+			end)
+
+			it("is gone when the player turns away, or when the real one appears", function()
+				local env = scene({ covers })
+				start(env, env.subject)
+				env.frames(12, function()
+					local model = walker(env)
+					local at = model and model:GetPivot().Position
+					return at ~= nil and env.get("Proximity"):IsClear(EYE, at + Vector3.new(0, 1, 0))
+				end)
+				env.frames(1)
+				expect(walker(env)).toBeTruthy()
+				env.camera.CFrame = lookAt(EYE, EYE + Vector3.new(0, 0, 10))
+				env.frames(0.05)
+				expect(walker(env)).toBeNil()
+				expect(env.ended[1]).toBe(true)
+
+				local other = scene({ covers })
+				start(other, other.subject)
+				other.frames(0.1)
+				expect(walker(other)).toBeTruthy()
+				other.runtime:placeCharacter(other.subject, Vector3.new(0, 3, 20))
+				other.get("Mimic"):Tick()
+				expect(walker(other)).toBeNil()
+			end)
+
+			it("solo: the player's own rig in another look, and refused without cover", function()
+				local env = scene({ covers })
+				local dressed = nil
+				start(env, env.observer, {
+					Dress = function(rig)
+						dressed = rig
+						rig:SetAttribute("Dressed", true)
+					end,
+				})
+				expect(dressed).toBeTruthy()
+				env.frames(0.1)
+				expect(walker(env):GetAttribute("Dressed")).toBe(true)
+				env.get("Mimic"):Tick()
+				expect(walker(env)).toBeTruthy() -- there is no real one to appear
+
+				local bare = scene({ ground })
+				expect(select(2, bare.get("Mimic"):ShowWalker(bare.observer, bare.observer))).toBe("NoPlace")
+			end)
+		end)
+
 		describe("GlimpseAnywhere", function()
 			local anywhere = {
 				Modules = { Mimic = true, Proximity = true },
