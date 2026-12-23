@@ -379,6 +379,11 @@ function Runtime:_installWorldServices()
 	serverStorage.Parent = self.game
 	self.services.ServerStorage = serverStorage
 
+	-- Only the failure signal; tests that teleport give PlaceTravel a transport.
+	local teleportService = FakeInstance.new("TeleportService", "TeleportService")
+	teleportService.TeleportInitFailed = FakeInstance.makeSignal()
+	self.services.TeleportService = teleportService
+
 	-- Tweens apply their goals immediately when played.
 	self.services.TweenService = FakeInstance.new("TweenService", "TweenService", {
 		Create = function(_, instance, info, goals)
