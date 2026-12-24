@@ -35,7 +35,7 @@ local FogPresets: { [string]: Preset } = {
 	-- Cold, knee-deep fog with a long visible trail.
 	Graveyard = {
 		FogMode = "Ground",
-		FogRadius = 16,
+		FogRadius = 14,
 		Density = 0.75,
 		ParticleLifetime = 4.5,
 		ParticleSpeed = 0.3,
@@ -47,7 +47,7 @@ local FogPresets: { [string]: Preset } = {
 	-- Heavy greenish ground fog that moves slowly.
 	Swamp = {
 		FogMode = "Ground",
-		FogRadius = 15,
+		FogRadius = 14,
 		Density = 0.85,
 		ParticleLifetime = 5,
 		ParticleSpeed = 0.2,
@@ -71,7 +71,7 @@ local FogPresets: { [string]: Preset } = {
 	-- Thick fog around the whole body.
 	DenseFog = {
 		FogMode = "FullBody",
-		FogRadius = 16,
+		FogRadius = 14,
 		Density = 0.85,
 		ParticleLifetime = 5,
 		ParticleSpeed = 0.3,

@@ -245,7 +245,7 @@ end
 
 function FogRenderer.SetRate(_self: Renderer, handle: Handle, rate: number)
 	-- Small changes are not worth a property write.
-	if math.abs(rate - handle.Rate) > 0.1 * math.max(rate, 0.5) then
+	if rate == 0 or math.abs(rate - handle.Rate) > 0.1 * math.max(rate, 0.5) then
 		handle.Rate = rate
 		handle.Emitter.Rate = rate
 	end
@@ -253,6 +253,12 @@ function FogRenderer.SetRate(_self: Renderer, handle: Handle, rate: number)
 	if handle.Emitter.Enabled ~= enabled then
 		handle.Emitter.Enabled = enabled
 	end
+end
+
+-- Stops emission and removes living particles, so nothing is drawn.
+function FogRenderer.Hide(self: Renderer, handle: Handle)
+	self:SetRate(handle, 0)
+	handle.Emitter:Clear()
 end
 
 function FogRenderer.Burst(_self: Renderer, handle: Handle, count: number)

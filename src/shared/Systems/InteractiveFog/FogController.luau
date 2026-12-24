@@ -75,9 +75,16 @@ local function isMobile(): boolean
 	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 end
 
-local function maximumFor(config: FogConfig.Config): number
-	local scale = if isMobile() then config.MobileQuality else 1
-	return math.max(math.floor(config.MaximumActiveEmitters * scale), 4)
+-- The settings this device really uses. On touch devices MobileQuality lowers
+-- the emitter limit and the fog area, so fewer particles are drawn as well.
+local function forDevice(config: FogConfig.Config): FogConfig.Config
+	if not isMobile() or config.MobileQuality >= 1 then
+		return config
+	end
+	local result = table.clone(config)
+	result.MaximumActiveEmitters = math.max(math.floor(config.MaximumActiveEmitters * config.MobileQuality), 4)
+	result.FogRadius = config.FogRadius * math.sqrt(config.MobileQuality)
+	return result
 end
 
 local function same(a: any, b: any): boolean
@@ -98,8 +105,9 @@ local function same(a: any, b: any): boolean
 end
 
 -- connect = false leaves out the Heartbeat connection (tests call Update).
-function FogController.new(config: FogConfig.Config, connect: boolean?): Controller
-	local maximum = maximumFor(config)
+function FogController.new(settings: FogConfig.Config, connect: boolean?): Controller
+	local config = forDevice(settings)
+	local maximum = config.MaximumActiveEmitters
 	local renderer = FogRenderer.new(config, maximum)
 	local self = setmetatable(
 		{
@@ -132,7 +140,8 @@ function FogController.new(config: FogConfig.Config, connect: boolean?): Control
 	return self
 end
 
-function FogController.Configure(self: Controller, config: FogConfig.Config)
+function FogController.Configure(self: Controller, settings: FogConfig.Config)
+	local config = forDevice(settings)
 	local previous = self._config
 	local rebuild = false
 	for _, field in REBUILD_FIELDS do
@@ -142,7 +151,7 @@ function FogController.Configure(self: Controller, config: FogConfig.Config)
 		end
 	end
 	self._config = config
-	self._maximum = maximumFor(config)
+	self._maximum = config.MaximumActiveEmitters
 	self._renderer:Configure(config, self._maximum, rebuild)
 	self._characters:Configure(config)
 	self._field:Configure(config, rebuild)
@@ -188,6 +197,8 @@ function FogController.Update(self: Controller, dt: number)
 	end
 	-- Switched off and fully faded out: nothing to do.
 	if not self._config.Enabled and not self._dirty and self._renderer:GetCounts() == 0 then
+		self._field:Rest()
+		self._updateMs = 0
 		return
 	end
 	local started = os.clock()

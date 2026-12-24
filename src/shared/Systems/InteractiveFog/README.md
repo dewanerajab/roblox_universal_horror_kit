@@ -4,9 +4,11 @@ Fog around every player that is pushed aside by their bodies, drags along with
 their movement and slowly closes again. Every client draws the fog of every
 player it can see, so players see each other's reactions.
 
-**Test status:** simulation tests pass outside Studio (one client, two
-clients, streaming, limits, cleanup). The look, real device performance and a
-real two-player session still have to be checked in Roblox Studio.
+**Test status:** simulation tests pass outside Studio. A first two-client
+Studio test (PC) confirmed that each player sees the other's fog react in both
+modes and that respawn and leaving clean up. It also found a frame rate that
+was too low; the lighter version still has to be measured again. Phones, real
+server latency and three or more players are untested.
 
 ## How it works
 
@@ -109,7 +111,7 @@ Fog:Configure({ MaximumActiveEmitters = 60, Density = 0.4 })
 | `MaximumActiveEmitters` | `140` | Hard limit per client, all players together |
 | `UpdateInterval` | `1/30` | Seconds between simulation steps; 0 = every frame |
 | `DistanceQuality` | 3 tiers | See below |
-| `MobileQuality` | `0.55` | Multiplies the emitter limit on touch devices |
+| `MobileQuality` | `0.55` | On touch devices: multiplies the emitter limit and the fog area |
 | `KeepCharactersLoaded` | `false` | See Streaming |
 | `Color`, `LightInfluence`, `Texture` | grey, `1`, Roblox smoke | Look |
 | `Modes` | `Ground`, `FullBody` | Layout per mode: spacing, layer heights, sizes, reach, limbs, wake |
@@ -117,11 +119,15 @@ Fog:Configure({ MaximumActiveEmitters = 60, Density = 0.4 })
 `DistanceQuality` is a list ordered by `MaxDistance` (camera to character).
 Beyond the last tier there is no fog.
 
-| Tier | Up to | Stride | UpdateEvery | Limbs | Wake |
-|---|---|---|---|---|---|
-| 1 | 70 | 1 | 1 | yes | yes |
-| 2 | 150 | 2 (a quarter of the puffs, larger) | 2 | no | yes |
-| 3 | 300 | 2, 80 % radius, 2 layers | 4 | no | no |
+| Tier | Up to | RadiusScale | OpacityScale | UpdateEvery | Limbs | Wake |
+|---|---|---|---|---|---|---|
+| 1 | 70 | 1 | 1 | 1 | yes | yes |
+| 2 | 150 | 0.75 | 0.8 | 2 | no | yes |
+| 3 | 300 | 0.65 | 0.55 | 4 | no | no |
+
+`MaxLayers` limits the layers. `Stride = 2` uses every second cell with larger
+puffs: cheaper, but a straight walk can then pass between puffs without a
+reaction, so the default tiers keep 1.
 
 Arrays replace the default completely, so pass every tier you want.
 
@@ -144,9 +150,14 @@ client always knows where every player is.
   loses the outer rings first.
 - Raycasts happen only when a cell appears (at most 24 per plan), never per frame.
 - Standing still: calm puffs update four times less often and no raycasts run.
-- Large transparent particles cost GPU fill rate, more than script time. For
-  weak devices lower, in this order: `MobileQuality`, `FogRadius`, `FullBody`
-  → `Ground`, `ParticlesPerPuff`.
+- Large transparent particles cost GPU fill rate, far more than script time.
+  Puffs within 3.5 studs of the camera would cover the whole screen, so they
+  are not drawn at all; invisible puffs (`Density = 0`) are not drawn either.
+- Estimated drawing, in full screens of particles (third person, walking):
+  Graveyard about 2.5, DenseFog about 5.7. FullBody costs about twice Ground.
+- For weak devices lower, in this order: `FogRadius`, `ParticlesPerPuff`,
+  `SizeMin`/`SizeMax`, `FullBody` → `Ground`; for phones `MobileQuality`.
+  `Density` changes opacity only and does not make it faster (except 0).
 
 ## Limitations
 

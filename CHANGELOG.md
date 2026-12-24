@@ -7,9 +7,10 @@
   `InteractiveFog`, client `InteractiveFogController`): fog around every
   player that reacts to their body, in Ground and FullBody modes, drawn on
   every client from replicated characters without RemoteEvents. Off unless a
-  GameProfile enables it. Not yet verified in Studio.
+  GameProfile enables it. First Studio test done; frame rate to be measured
+  again after the fixes.
 - `examples/InteractiveFogDemo`: a place for the two-player Studio test.
-- 23 new tests in `Integration/InteractiveFog.spec.luau`.
+- 26 new tests in `Integration/InteractiveFog.spec.luau`.
 
 ## 1.1.1 — 2026-12-22
 

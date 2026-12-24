@@ -29,6 +29,7 @@ type Puff = {
 	Target: number, -- fade target; 0 = retiring
 	Pending: number, -- seconds since the last simulation
 	Asleep: boolean,
+	Shown: boolean, -- false: emits nothing, so it costs no drawing
 }
 
 type Column = {
@@ -75,14 +76,14 @@ local FLOOR_TOLERANCE = 10 -- studs; larger height differences are separate floo
 local RAY_UP = 4
 local RAY_DOWN = FLOOR_TOLERANCE -- covers a normal jump, so fog stays while a character is in the air
 local FADE_SPEED = 1.5 -- 1/s
-local EDGE_START = 0.6 -- part of the radius where the fog starts to thin out
-local EDGE_MINIMUM = 0.35
+local EDGE_START = 0.45 -- part of the radius where the fog starts to thin out
+local EDGE_MINIMUM = 0.2
 local MAX_NEW_COLUMNS = 24 -- per planning pass, bounds raycasts and emitter creation
 local IDLE_EVERY = 4
 local DRIFT = 0.25 -- studs
 local THINNING = 0.75 -- how much a fully disturbed puff thins out
-local CAMERA_CLEAR = 1.5
-local CAMERA_FULL = 6
+local CAMERA_CLEAR = 3.5
+local CAMERA_FULL = 8
 local LIMB_STRENGTH = 0.7 -- a hand or foot moves less air than the body
 local TAU = math.pi * 2
 local ZERO = Vector3.new(0, 0, 0)
@@ -165,7 +166,7 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 						X = x,
 						Z = z,
 						Stride = tier.Stride,
-						Edge = EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge,
+						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * tier.OpacityScale,
 						Priority = ratio,
 					})
 				end
@@ -232,11 +233,8 @@ local function addPuff(self: Field, column: Column, layer: number, candidate: Ca
 		Target = candidate.Edge,
 		Pending = 0,
 		Asleep = false,
+		Shown = false, -- Step shows it once it is visible
 	}
-	local renderer, config = self._renderer, self._config
-	renderer:SetOpacity(handle, config.Density * layout.Opacity * puff.Fade)
-	renderer:SetRate(handle, layout.ParticlesPerPuff / (config.ParticleLifetime * 0.8))
-	renderer:Burst(handle, math.ceil(layout.ParticlesPerPuff * 0.6))
 	column.Puffs[layer] = puff
 	table.insert(self._puffs, puff)
 	return true
@@ -449,12 +447,21 @@ function FogField.Step(self: Field, dt: number, sources: { FogCharacters.Source 
 		position = puff.Home + motion.Offset + drift
 		renderer:Move(puff.Handle, position)
 
-		-- Fog right in front of the lens would cover the whole screen.
+		-- Fog right in front of the lens would cover the whole screen, which is
+		-- by far the most expensive thing to draw, so it is not drawn at all.
 		local lens = ((position - cameraPosition).Magnitude - CAMERA_CLEAR) / (CAMERA_FULL - CAMERA_CLEAR)
-		renderer:SetOpacity(
+		local level = renderer:SetOpacity(
 			puff.Handle,
 			baseOpacity * puff.Fade * (1 - THINNING * motion.Disturbance) * math.clamp(lens, 0, 1)
 		)
+		if puff.Shown and level == 0 then
+			puff.Shown = false
+			renderer:Hide(puff.Handle)
+		elseif not puff.Shown and level >= 2 then
+			puff.Shown = true
+			renderer:SetRate(puff.Handle, layout.ParticlesPerPuff / (config.ParticleLifetime * 0.8))
+			renderer:Burst(puff.Handle, math.ceil(layout.ParticlesPerPuff * 0.6))
+		end
 		index += 1
 	end
 end
@@ -482,6 +489,11 @@ function FogField.Measure(self: Field, center: Vector3, radius: number): (number
 		end
 	end
 	return count, disturbed, farthest
+end
+
+-- The controller skipped its update; statistics must not show old work.
+function FogField.Rest(self: Field)
+	self._updated = 0
 end
 
 function FogField.GetCounts(self: Field): (number, number)

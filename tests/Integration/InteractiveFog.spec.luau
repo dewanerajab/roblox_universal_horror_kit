@@ -157,7 +157,7 @@ return function(t)
 
 	describe("InteractiveFog on one client", function()
 		it("surrounds the character, not the map, in both modes", function()
-			for mode, layers in { Ground = 1, FullBody = 3 } do
+			for mode, layers in { Ground = 1, FullBody = 2 } do
 				local runtime, controller = newClient(Vector3.new(100, 12, 80), { FogMode = mode })
 				local player = runtime:addPlayer({ Local = true })
 				place(runtime, player, 100, 50)
@@ -248,6 +248,73 @@ return function(t)
 			wait(controller, 3)
 			expect(stats(controller, "B").Tier).toBe(0)
 			expect(stats(controller, "B").Puffs).toBe(0)
+		end)
+
+		it("has no gaps in the reaction at 100 and 200 studs", function()
+			-- Found in Studio: straight walks could pass between coarse far puffs.
+			for _, mode in { "Ground", "FullBody" } do
+				for _, distance in { 100, 200 } do
+					for _, offset in { 0, 1.3, 2.7 } do
+						local runtime, controller = newClient(Vector3.new(0, 8, distance), { FogMode = mode })
+						local player = runtime:addPlayer({ Name = "A" })
+						place(runtime, player, offset, -30)
+						wait(controller, 1)
+						local calm, longest = 0, 0
+						for step = 1, 112 do
+							place(runtime, player, offset, -30 + step * 16 / 30)
+							controller:Update(1 / 30)
+							if step > 15 then
+								calm = if stats(controller, "A").DisturbedPuffs == 0 then calm + 1 else 0
+								longest = math.max(longest, calm)
+							end
+						end
+						expect(longest <= 6).toBe(true) -- 0.2 seconds
+					end
+				end
+			end
+		end)
+
+		it("fits two players side by side in FullBody and draws few particles", function()
+			local runtime, controller = newClient(nil, { FogMode = "FullBody" })
+			local players = {}
+			for index = 1, 2 do
+				players[index] = runtime:addPlayer({ Local = index == 1 })
+			end
+			local most = 0
+			for step = 1, 120 do
+				place(runtime, players[1], 0, -step * 16 / 30)
+				place(runtime, players[2], 8, -step * 16 / 30)
+				controller:Update(1 / 30)
+				most = math.max(most, controller:GetStats().ActiveEmitters)
+			end
+			expect(most < 120).toBe(true)
+			local particles = 0
+			for _, emitter in emitters(runtime) do
+				if emitter.Enabled then
+					particles += emitter.Rate * (emitter.Lifetime.Min + emitter.Lifetime.Max) / 2
+				end
+			end
+			expect(particles < 250).toBe(true)
+		end)
+
+		it("does not draw fog right in front of the camera", function()
+			local runtime, controller = newClient(Vector3.new(0, 2, 0))
+			local player = runtime:addPlayer({ Local = true })
+			place(runtime, player, 0, 0)
+			local function near()
+				local shown = 0
+				for _, emitter in emitters(runtime) do
+					if emitter.Enabled and (emitter.Parent.Position - Vector3.new(0, 2, 0)).Magnitude < 3.5 then
+						shown += 1
+					end
+				end
+				return shown
+			end
+			wait(controller, 1)
+			expect(near()).toBe(0)
+			runtime.workspace.CurrentCamera.CFrame = CFrame.new(0, 12, 20)
+			wait(controller, 1)
+			expect(near() > 0).toBe(true)
 		end)
 
 		it("shares fog between players who stand together", function()
@@ -492,10 +559,12 @@ return function(t)
 			-- A mode change crossfades and ends with the new layers.
 			Fog:SetMode("FullBody")
 			frames(180)
-			expect(Fog:GetStats().Puffs > 60).toBe(true)
+			expect(Fog:GetStats().Puffs > 40).toBe(true)
 			Fog:SetEnabled(false)
 			frames(120)
 			expect(Fog:GetStats().ActiveEmitters).toBe(0)
+			expect(Fog:GetStats().UpdatedPuffs).toBe(0)
+			expect(Fog:GetStats().UpdateMs).toBe(0)
 			Fog:SetEnabled(true)
 			frames(60)
 			expect(Fog:GetStats().ActiveEmitters > 20).toBe(true)
@@ -533,7 +602,7 @@ return function(t)
 			end
 			replicate()
 			expect(clientFog:IsRunning()).toBe(true)
-			expect(clientFog:GetConfig().FogRadius).toBe(16)
+			expect(clientFog:GetConfig().FogRadius).toBe(14)
 			serverFog:SetMode("FullBody")
 			replicate()
 			expect(clientFog:GetConfig().FogMode).toBe("FullBody")
