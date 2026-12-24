@@ -6,6 +6,8 @@
 	    cover, says one line and is gone when the player looks away
 	  - a walker, somebody crossing the distance between two hiding places who
 	    never comes out again
+	  - a watcher, somebody standing still behind the player, in plain sight
+	    once they turn around and gone when they look away again
 	  - a glimpse, a dark silhouette at the edge of the screen that is gone
 	    when the player turns towards it
 
@@ -25,6 +27,8 @@
 		WalkerNear, WalkerFar  studs from observer to a walker (35, 70)
 		WalkerWindow    seconds the client may wait until the player looks the
 		                right way (default 20)
+		WatcherNear, WatcherFar  studs from observer to a watcher (16, 30)
+		WatcherWindow   seconds a watcher waits for the player to turn (default 15)
 		GlimpseWindow   seconds the client may wait for the right moment (default 60)
 		GlimpseRange    studs around the player to offer HK_GlimpseSpot (default 70)
 		GlimpseAnywhere also let the client find a place from its camera (default
@@ -36,6 +40,10 @@
 		ShowWalker(observer, subject, { Dress?, OnEnded? }) --> (ok, reason?)
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
+		ShowWatcher(observer, subject, { Dress?, OnEnded?, At? }) --> (ok, reason?, at?)
+			subject as for ShowWalker, but a teammate may be near or in view:
+			change the look in Dress. at is the ground CFrame that was used;
+			pass it as At to show teammates the same one
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
 			OnEnded(seen) is called exactly once after a successful start. A
 			figure or glimpse in view for less than a quarter second is not seen
@@ -57,6 +65,7 @@ export type Options = {
 	Line: string?,
 	OnEnded: ((seen: boolean) -> ())?,
 	Dress: ((rig: Model) -> ())?,
+	At: CFrame?,
 }
 
 type Active = {
@@ -77,6 +86,7 @@ local MAX_STEP = 6 -- highest ground difference between observer and figure
 local WALK_MIN, WALK_MAX = 20, 36 -- studs a walker crosses
 local STRIDE = 4 -- studs between two points of its path
 local MAX_CROSSINGS = 16 -- tried per call, so that a search stays cheap
+local WATCHER_ROOM = 12 -- studs between a watcher and any player
 local MAX_CLIMB = 1.5 -- between two of those points
 
 local context: CoreTypes.ModuleContext? = nil
@@ -93,6 +103,9 @@ local settings = {
 	WalkerNear = 35,
 	WalkerFar = 70,
 	WalkerWindow = 20,
+	WatcherNear = 16,
+	WatcherFar = 30,
+	WatcherWindow = 15,
 	GlimpseWindow = 60,
 	GlimpseRange = 70,
 	GlimpseAnywhere = false,
@@ -109,6 +122,9 @@ local Mimic = {
 		WalkerNear = Schema.Number({ Optional = true, Min = 1, Max = 1000 }),
 		WalkerFar = Schema.Number({ Optional = true, Min = 1, Max = 1000 }),
 		WalkerWindow = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
+		WatcherNear = Schema.Number({ Optional = true, Min = 1, Max = 500 }),
+		WatcherFar = Schema.Number({ Optional = true, Min = 1, Max = 500 }),
+		WatcherWindow = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
 		GlimpseWindow = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
 		GlimpseRange = Schema.Number({ Optional = true, Min = 1, Max = 1000 }),
 		GlimpseAnywhere = Schema.Boolean({ Optional = true }),
@@ -305,6 +321,40 @@ local function findCrossing(root: BasePart): { Vector3 }?
 	return nil
 end
 
+--[[
+	Open ground behind the observer with a clear view of it and room to stand,
+	nobody close to it. Directly behind is tried first, then further aside.
+]]
+local function findStanding(root: BasePart): CFrame?
+	local near = proximity()
+	local eye = root.Position + EYE
+	local under = near:Raycast(root.Position, Vector3.new(0, -12, 0))
+	local floor = if under then under.Position.Y else root.Position.Y - 3
+	local back = -root.CFrame.LookVector
+	local behind = math.atan2(back.X, back.Z)
+	for try = 0, 35 do
+		local spread = math.rad(30 + try * 2)
+		local angle = behind + (rng:NextNumber() * 2 - 1) * spread
+		local distance = settings.WatcherNear + rng:NextNumber() * (settings.WatcherFar - settings.WatcherNear)
+		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
+		local feet = groundAt(root.Position + direction * distance, floor)
+		if not feet or not near:IsClear(eye, feet + HEAD) or not near:IsClear(eye, feet + KNEE) then
+			continue
+		end
+		local side = Vector3.new(direction.Z, 0, -direction.X) * 1.5
+		local crowded = not walkable(feet - side, feet + side)
+		for _, player in ctx().GetModule("PlayerManager"):GetPlayers() do
+			local at = near:GetPosition(player)
+			crowded = crowded or (at ~= nil and (at - feet).Magnitude < WATCHER_ROOM)
+		end
+		if not crowded then
+			local eyes = Vector3.new(eye.X, feet.Y, eye.Z)
+			return CFrame.lookAt(feet, eyes)
+		end
+	end
+	return nil
+end
+
 local function animationId(character: Instance, state: string): string?
 	local animate = character:FindFirstChild("Animate")
 	local values = animate and animate:FindFirstChild(state)
@@ -451,6 +501,55 @@ function Mimic.ShowWalker(_self: any, observer: Player, subject: Player, options
 	return true, nil
 end
 
+function Mimic.ShowWatcher(
+	_self: any,
+	observer: Player,
+	subject: Player,
+	options: Options?
+): (boolean, string?, CFrame?)
+	if active[observer] then
+		return false, "Busy", nil
+	end
+	local character = subject.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if
+		not proximity():GetPosition(observer)
+		or not character
+		or not humanoid
+		or not root
+		or not root:IsA("BasePart")
+	then
+		return false, "NoCharacter", nil
+	end
+	local opts: Options = options or {}
+	local at = opts.At or findStanding((observer.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart)
+	if not at then
+		return false, "NoPlace", nil
+	end
+	local rig = buildRig(character)
+	if not rig then
+		return false, "NoCharacter", nil
+	end
+	if opts.Dress then
+		opts.Dress(rig)
+	end
+	-- No subject: this is nobody's double, so a real teammate does not end it.
+	local token = begin(observer, "Watcher", settings.WatcherWindow, opts, { Rig = rig })
+	rig.Name = "Rig" .. token
+	rig.Parent = folder
+	ctx().GetModule("RemoteManager"):FireClient("Mimic.Show", observer, {
+		Token = token,
+		Kind = "Watcher",
+		Rig = rig.Name,
+		At = at,
+		Height = hipOffset(humanoid, root),
+		Window = settings.WatcherWindow,
+	})
+	ctx().Events:Publish("Mimic.Shown", "Watcher", observer, subject)
+	return true, nil, at
+end
+
 function Mimic.ShowGlimpse(_self: any, observer: Player, options: Options?): (boolean, string?)
 	if active[observer] then
 		return false, "Busy"
@@ -523,12 +622,16 @@ function Mimic.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 		WalkerNear = s.WalkerNear or 35,
 		WalkerFar = s.WalkerFar or 70,
 		WalkerWindow = s.WalkerWindow or 20,
+		WatcherNear = s.WatcherNear or 16,
+		WatcherFar = s.WatcherFar or 30,
+		WatcherWindow = s.WatcherWindow or 15,
 		GlimpseWindow = s.GlimpseWindow or 60,
 		GlimpseRange = s.GlimpseRange or 70,
 		GlimpseAnywhere = s.GlimpseAnywhere == true,
 	}
 	assert(settings.MaxDistance >= settings.MinDistance, "Mimic: MaxDistance must be at least MinDistance")
 	assert(settings.WalkerFar >= settings.WalkerNear, "Mimic: WalkerFar must be at least WalkerNear")
+	assert(settings.WatcherFar >= settings.WatcherNear, "Mimic: WatcherFar must be at least WatcherNear")
 	rng = Rng.new(s.Seed)
 
 	local rigs = Instance.new("Folder")

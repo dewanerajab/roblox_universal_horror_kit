@@ -839,6 +839,67 @@ return function(t)
 			end)
 		end)
 
+		describe("Watcher", function()
+			local EYE = Vector3.new(0, 4.5, 0)
+			local function watcher(env)
+				return env.runtime.workspace:FindFirstChild("Watcher")
+			end
+			local function start()
+				local env = scene()
+				local ok, _, at = env.get("Mimic"):ShowWatcher(env.observer, env.observer, { OnEnded = env.onEnded })
+				expect(ok).toBe(true)
+				local function turn(point)
+					env.camera.CFrame = lookAt(EYE, Vector3.new(point.X, 4.5, point.Z))
+				end
+				turn(Vector3.new(0, 0, -10))
+				return env, at, turn
+			end
+
+			it("stands behind the player, and is gone once they look away", function()
+				local env, at, turn = start()
+				local feet = at.Position
+				expect(feet.Z > 5).toBe(true) -- the player faces -Z
+				expect(feet.Magnitude >= 15.9 and feet.Magnitude <= 30.1).toBe(true)
+				expect(at.LookVector:Dot(-feet.Unit) > 0.99).toBe(true)
+				env.frames(0.5)
+				expect(watcher(env)).toBeTruthy()
+				expect(watcher(env).HumanoidRootPart.CanCollide).toBe(false)
+				turn(feet)
+				env.frames(1)
+				expect(watcher(env)).toBeTruthy()
+				turn(-feet)
+				env.frames(0.1)
+				expect(watcher(env)).toBeNil()
+				expect(env.ended[1]).toBe(true)
+			end)
+
+			it("is not there when it would pop up in view, and leaves a player who stares", function()
+				local env, at, turn = start()
+				turn(at.Position)
+				env.frames(1)
+				expect(watcher(env)).toBeNil()
+				turn(-at.Position)
+				env.frames(0.1)
+				turn(at.Position)
+				env.frames(3)
+				expect(watcher(env)).toBeTruthy()
+				env.frames(1.5)
+				expect(watcher(env)).toBeNil()
+				expect(env.ended[1]).toBe(true)
+			end)
+
+			it("costs nothing when the player never turns, and can be shared", function()
+				local env, at = start()
+				env.frames(31)
+				expect(watcher(env)).toBeNil()
+				expect(env.ended[1]).toBe(false)
+				local _, _, same = env.get("Mimic"):ShowWatcher(env.subject, env.subject, { At = at })
+				expect(same).toBe(at)
+				env.get("Mimic"):Tick()
+				expect(env.get("Mimic"):IsActive(env.subject)).toBe(true)
+			end)
+		end)
+
 		describe("GlimpseAnywhere", function()
 			local anywhere = {
 				Modules = { Mimic = true, Proximity = true },

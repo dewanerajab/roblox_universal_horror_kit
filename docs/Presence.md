@@ -92,3 +92,9 @@ to 70 studs away. It starts out of sight, waits until the player looks that way,
 crosses the open ground and never comes out from behind the next cover. It has a
 teammate's look under the same rules as a figure. For solo play pass the
 observer as the subject and change the rig in `Dress`.
+
+A watcher (`Mimic:ShowWatcher(observer, subject, { Dress, OnEnded, At })`) needs
+no cover: it stands 16 to 30 studs behind the player on open ground and waits.
+Give the player a reason to turn around, such as a sound. Once seen for over half
+a second it is gone when they look away, come close, or after a few seconds.
+Pass the returned place as `At` to show teammates the same one.

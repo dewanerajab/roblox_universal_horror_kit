@@ -68,6 +68,16 @@ type Walker = {
 	Fade: number?, -- seconds since it began to fade
 	Walk: AnimationTrack?,
 }
+type Watcher = {
+	Token: number,
+	Model: Model,
+	At: CFrame, -- on the ground, facing the player
+	Lift: Vector3,
+	Remaining: number, -- seconds left to wait for the player to turn
+	Standing: boolean,
+	SeenTime: number,
+	Fade: number?,
+}
 type Glimpse = {
 	Token: number,
 	Spots: { CFrame },
@@ -87,6 +97,10 @@ local WALKER_SPEED = 9
 local WALKER_SEEN = 0.8
 local WALKER_NEAR = 20
 local WALKER_FADE = 0.5
+local WATCHER_SEEN = 0.6 -- seconds in view before it counts and may go
+local WATCHER_TIME = 3.5 -- and the longest it lets itself be watched
+local WATCHER_NEAR = 9
+local WATCHER_FADE = 0.3
 local EDGE_MIN, EDGE_MAX, EDGE_GONE = 0.7, 0.95, 0.5
 local GLIMPSE_NEAR, GLIMPSE_FAR = 12, 35
 local GLIMPSE_TIME = 1
@@ -99,6 +113,7 @@ local CHEST = Vector3.new(0, 3.5, 0)
 local context: CoreTypes.ModuleContext? = nil
 local figure: Figure? = nil
 local walker: Walker? = nil
+local watcher: Watcher? = nil
 local glimpse: Glimpse? = nil
 local running = false
 local rng = Rng.new()
@@ -161,6 +176,15 @@ local function endWalker()
 		walker = nil
 		current.Model:Destroy()
 		report(current.Token, current.SeenTime >= SEEN_TIME)
+	end
+end
+
+local function endWatcher()
+	local current = watcher
+	if current then
+		watcher = nil
+		current.Model:Destroy()
+		report(current.Token, current.SeenTime >= WATCHER_SEEN)
 	end
 end
 
@@ -234,6 +258,24 @@ local function startWalker(data: any)
 		SeenTime = 0,
 		Fade = nil,
 		Walk = nil,
+	}
+end
+
+local function startWatcher(data: any)
+	local model = takeRig(data)
+	if not model then
+		return
+	end
+	model.Name = "Watcher"
+	watcher = {
+		Token = data.Token,
+		Model = model,
+		At = data.At,
+		Lift = Vector3.new(0, data.Height, 0),
+		Remaining = data.Window,
+		Standing = false,
+		SeenTime = 0,
+		Fade = nil,
 	}
 end
 
@@ -359,6 +401,14 @@ local function hiddenAt(feet: Vector3, model: Instance): boolean
 	return not isClear(feet + CHEST, model) and not isClear(feet + Vector3.new(0, 5, 0), model)
 end
 
+local function fadeModel(model: Model, share: number)
+	for _, item in model:GetDescendants() do
+		if item:IsA("BasePart") or item:IsA("Decal") then
+			(item :: any).LocalTransparencyModifier = math.min(share, 1)
+		end
+	end
+end
+
 local function tickWalker(current: Walker, dt: number)
 	local path, model = current.Path, current.Model
 	if not current.Walking then
@@ -399,13 +449,52 @@ local function tickWalker(current: Walker, dt: number)
 	if arrived or distance < WALKER_NEAR or current.Fade then
 		local fade = (current.Fade or 0) + dt
 		current.Fade = fade
-		for _, item in model:GetDescendants() do
-			if item:IsA("BasePart") or item:IsA("Decal") then
-				(item :: any).LocalTransparencyModifier = math.min(fade / WALKER_FADE, 1)
-			end
-		end
+		fadeModel(model, fade / WALKER_FADE)
 		if fade >= WALKER_FADE then
 			endWalker()
+		end
+	end
+end
+
+local function tickWatcher(current: Watcher, dt: number)
+	local model, feet = current.Model, current.At.Position
+	local x, onIt = onScreen(feet + CHEST)
+	local hidden = hiddenAt(feet, model)
+	if not current.Standing then
+		current.Remaining -= dt
+		if current.Remaining <= 0 then
+			endWatcher()
+			return
+		end
+		-- Never pops up in view: it is simply there when the player turns.
+		if math.abs(x) < 1.2 and not hidden then
+			return
+		end
+		current.Standing = true
+		model:PivotTo(current.At + current.Lift)
+		model.Parent = Workspace
+		local idle = loadTrack(model, "idle")
+		if idle then
+			idle:Play()
+		end
+	end
+	local visible = onIt and not hidden
+	if visible then
+		current.SeenTime += dt
+	else
+		current.Remaining -= dt
+	end
+	if not visible and (current.SeenTime >= WATCHER_SEEN or current.Remaining <= 0) then
+		endWatcher()
+		return
+	end
+	local distance = (feet - Workspace.CurrentCamera.CFrame.Position).Magnitude
+	if current.SeenTime >= WATCHER_TIME or distance < WATCHER_NEAR or current.Fade then
+		local fade = (current.Fade or 0) + dt
+		current.Fade = fade
+		fadeModel(model, fade / WATCHER_FADE)
+		if fade >= WATCHER_FADE then
+			endWatcher()
 		end
 	end
 end
@@ -522,6 +611,9 @@ function MimicController.Tick(_self: any, dt: number)
 	if walker then
 		tickWalker(walker, dt)
 	end
+	if watcher then
+		tickWatcher(watcher, dt)
+	end
 	if glimpse then
 		tickGlimpse(glimpse, dt)
 	end
@@ -531,6 +623,7 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
 	figure = nil
 	walker = nil
+	watcher = nil
 	glimpse = nil
 	running = false
 	local client = moduleContext.GetModule("RemoteClient")
@@ -544,6 +637,9 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 		elseif data.Kind == "Walker" then
 			endWalker()
 			startWalker(data)
+		elseif data.Kind == "Watcher" then
+			endWatcher()
+			startWatcher(data)
 		elseif data.Kind == "Glimpse" then
 			endGlimpse()
 			glimpse = {
@@ -563,7 +659,7 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 		if self.AutoRun and not running then
 			running = true
 			task.spawn(function()
-				while running and (figure or walker or glimpse) do
+				while running and (figure or walker or watcher or glimpse) do
 					MimicController.Tick(MimicController, task.wait())
 				end
 				running = false
@@ -575,6 +671,8 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 			endFigure()
 		elseif walker and walker.Token == token then
 			endWalker()
+		elseif watcher and watcher.Token == token then
+			endWatcher()
 		elseif glimpse and glimpse.Token == token then
 			endGlimpse()
 		end
@@ -590,6 +688,10 @@ function MimicController.Destroy(_self: any)
 	if walker then
 		walker.Model:Destroy()
 		walker = nil
+	end
+	if watcher then
+		watcher.Model:Destroy()
+		watcher = nil
 	end
 	if glimpse and glimpse.Model then
 		glimpse.Model:Destroy()
