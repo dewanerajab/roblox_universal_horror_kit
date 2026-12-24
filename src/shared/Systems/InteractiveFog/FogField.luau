@@ -15,10 +15,14 @@ local FogConfig = require(script.Parent.FogConfig)
 local FogInteraction = require(script.Parent.FogInteraction)
 local FogRenderer = require(script.Parent.FogRenderer)
 
+-- How far a puff may move along each axis before it reaches a wall.
+type Room = { MinX: number, MaxX: number, MinZ: number, MaxZ: number }
+
 type Puff = {
 	Handle: FogRenderer.Handle,
 	Slots: { [number]: Puff }, -- the column's puff list this puff is in
 	Layer: number,
+	Column: Column,
 	Home: Vector3,
 	Motion: FogInteraction.Motion,
 	Side: number, -- -1 or 1
@@ -43,6 +47,7 @@ type Column = {
 	CheckedBy: FogCharacters.Source?,
 	CheckedFrom: Vector3,
 	CheckedAt: number,
+	Room: Room?, -- free space to the sides, when a wall is near
 	Puffs: { [number]: Puff }, -- by layer
 }
 
@@ -53,6 +58,7 @@ type Candidate = {
 	X: number,
 	Z: number,
 	Stride: number,
+	SizeScale: number,
 	Edge: number,
 	Priority: number,
 }
@@ -61,7 +67,7 @@ type FieldData = {
 	_config: FogConfig.Config,
 	_layout: FogConfig.ModeLayout,
 	_renderer: FogRenderer.Renderer,
-	_grids: { [number]: { [number]: { Column } } }, -- [stride][cell key]
+	_grids: { [number]: { [number]: { Column } } }, -- [stride and size][cell key]
 	_puffs: { Puff },
 	_stamp: number,
 	_clock: number,
@@ -96,7 +102,7 @@ local CAMERA_BELOW = 2 -- studs under the camera
 local CAMERA_CLEAR_BELOW = 2.5
 local CAMERA_FULL_BELOW = 5
 local WALL_HEIGHT = 4.5 -- studs above the ground; lower obstacles do not stop fog
-local WALL_MARGIN = 1.8 -- distance puffs keep from a wall behind them
+local WALL_MARGIN = 2.4 -- distance puffs keep from a wall behind them
 local WALL_DETOUR = 4 -- fog flows around obstacles narrower than about twice this
 local WALL_RECHECK_DISTANCE = 4 -- studs a character walks before a cell is checked again
 local WALL_RECHECK_TIME = 3 -- seconds, for cells behind a wall (a door may open)
@@ -173,6 +179,10 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 		local radius = config.FogRadius * tier.RadiusScale
 		local cell = layout.Spacing * tier.Stride
 		local px, pz = source.Position.X, source.Position.Z
+		-- Fewer puffs (Stride) are larger. Larger puffs overlap more, so each is
+		-- fainter and the fog as a whole keeps its density.
+		local sizeScale = tier.SizeScale * tier.Stride ^ 0.75
+		local opacity = source.OpacityScale / (tier.SizeScale * tier.SizeScale)
 		local own: { Candidate } = {}
 		for ix = math.floor((px - radius) / cell), math.floor((px + radius) / cell) do
 			for iz = math.floor((pz - radius) / cell), math.floor((pz + radius) / cell) do
@@ -188,7 +198,8 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 						X = x,
 						Z = z,
 						Stride = tier.Stride,
-						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * source.OpacityScale,
+						SizeScale = sizeScale,
+						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * opacity,
 						Priority = ratio,
 					})
 				end
@@ -259,12 +270,56 @@ local function checkWalls(self: Field, column: Column, source: FogCharacters.Sou
 	local across = Vector3.new(to.Z - from.Z, 0, from.X - to.X).Unit * WALL_DETOUR
 	for side = -1, 1, 2 do
 		local corner = middle + across * side
-		-- Both halves reach past the corner, so a wall exactly there is found.
-		if not wallBetween(self, from, corner, 1) and not wallBetween(self, to, corner, 1) then
+		-- Both rays run away from the character: a ray that starts inside a wall
+		-- would not notice it, and the cell itself may lie in one.
+		if not wallBetween(self, from, corner, 0) and not wallBetween(self, corner, to, 0) then
 			return true
 		end
 	end
 	return false
+end
+
+--[[
+	Looks for walls beside a new column: puffs start away from them, and Room
+	keeps a body from pushing fog into them, where it would be cut off in a line.
+]]
+local function measureRoom(self: Field, column: Column)
+	local reach = WALL_MARGIN + self._layout.MaxDisplacement
+	local origin = Vector3.new(column.X, column.GroundY :: number + WALL_HEIGHT, column.Z)
+	local function free(x: number, z: number): number
+		return wallBetween(self, origin, origin + Vector3.new(x * reach, 0, z * reach), 0) or math.huge
+	end
+	local left, right, back, front = free(-1, 0), free(1, 0), free(0, -1), free(0, 1)
+	if math.min(left, right, back, front) == math.huge then
+		return
+	end
+	-- In a gap narrower than both margins the puff ends up in the middle.
+	local function shift(low: number, high: number): number
+		local fromLow = math.max(WALL_MARGIN - low, 0)
+		local fromHigh = math.max(WALL_MARGIN - high, 0)
+		return if fromLow > 0 and fromHigh > 0
+			then (high - low) / 2
+			else math.min(fromLow, high) - math.min(fromHigh, low)
+	end
+	local moveX, moveZ = shift(left, right), shift(back, front)
+	column.X += moveX
+	column.Z += moveZ
+	column.Room = {
+		MinX = -math.max(left + moveX - WALL_MARGIN, 0),
+		MaxX = math.max(right - moveX - WALL_MARGIN, 0),
+		MinZ = -math.max(back + moveZ - WALL_MARGIN, 0),
+		MaxZ = math.max(front - moveZ - WALL_MARGIN, 0),
+	}
+end
+
+local function keepInRoom(motion: FogInteraction.Motion, room: Room)
+	local offset, velocity = motion.Offset, motion.Velocity
+	local x, z = math.clamp(offset.X, room.MinX, room.MaxX), math.clamp(offset.Z, room.MinZ, room.MaxZ)
+	if x ~= offset.X or z ~= offset.Z then
+		motion.Offset = Vector3.new(x, offset.Y, z)
+		motion.Velocity =
+			Vector3.new(if x ~= offset.X then 0 else velocity.X, velocity.Y, if z ~= offset.Z then 0 else velocity.Z)
+	end
 end
 
 local function findColumn(columns: { Column }, footY: number): Column?
@@ -281,7 +336,7 @@ local function addPuff(self: Field, column: Column, layer: number, candidate: Ca
 	local ix, iz = candidate.IX, candidate.IZ
 	local height = layout.Heights[layer] + (hash(ix, iz, 10 + layer) - 0.5) * 0.6
 	local home = Vector3.new(column.X, column.GroundY :: number + height, column.Z)
-	local handle = self._renderer:Acquire("Puff", candidate.Stride, home)
+	local handle = self._renderer:Acquire("Puff", candidate.SizeScale, home)
 	if not handle then
 		return false
 	end
@@ -290,6 +345,7 @@ local function addPuff(self: Field, column: Column, layer: number, candidate: Ca
 		Handle = handle,
 		Slots = column.Puffs,
 		Layer = layer,
+		Column = column,
 		Home = home,
 		Motion = { Offset = ZERO, Velocity = ZERO, Disturbance = 0 },
 		Side = if hash(ix, iz, 20 + layer) < 0.5 then -1 else 1,
@@ -333,10 +389,12 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 		if budget < layers then
 			break
 		end
-		local grid = self._grids[candidate.Stride]
+		-- Tiers with another cell or puff size get their own grid and crossfade.
+		local gridKey = candidate.Stride * 100 + candidate.SizeScale
+		local grid = self._grids[gridKey]
 		if not grid then
 			grid = {}
-			self._grids[candidate.Stride] = grid
+			self._grids[gridKey] = grid
 		end
 		local key = cellKey(candidate.IX, candidate.IZ)
 		local columns = grid[key]
@@ -362,6 +420,7 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 				CheckedBy = nil,
 				CheckedFrom = ZERO,
 				CheckedAt = 0,
+				Room = nil,
 				Puffs = {},
 			}
 			table.insert(columns, created)
@@ -390,7 +449,11 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 			if (stale and ownCheck) or otherSide then
 				if wallChecks < MAX_WALL_CHECKS then
 					wallChecks += 1
+					local isNew = current.Open == nil
 					current.Open = checkWalls(self, current, source)
+					if isNew then
+						measureRoom(self, current)
+					end
 					current.CheckedBy = source
 					current.CheckedFrom = source.Position
 					current.CheckedAt = self._clock
@@ -535,6 +598,9 @@ function FogField.Step(self: Field, dt: number, sources: { FogCharacters.Source 
 		local position = puff.Home + motion.Offset
 		local flow, weight = sampleAll(self, puff, position, sources)
 		FogInteraction.Integrate(motion, flow, weight, elapsed, config.RecoverySpeed, layout.MaxDisplacement)
+		if puff.Column.Room then
+			keepInRoom(motion, puff.Column.Room)
+		end
 		puff.Asleep = weight == 0 and FogInteraction.IsSettled(motion)
 
 		local drift = Vector3.new(

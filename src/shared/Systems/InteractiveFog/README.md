@@ -4,11 +4,13 @@ Fog around every player that is pushed aside by their bodies, drags along with
 their movement and slowly closes again. Every client draws the fog of every
 player it can see, so players see each other's reactions.
 
-**Test status:** simulation tests pass outside Studio. Two rounds of Studio
-tests (PC) confirmed that players see each other's fog react, that respawn,
-leaving, `Reset()` and stairs work, and a clearly better frame rate than the
-first version. The walls, the first-person path and the softer far look are
-newer than those tests. Phones and three or more players are untested.
+**Test status:** simulation tests pass outside Studio. Three rounds of Studio
+tests (PC) confirmed that players see each other's fog react, that the path
+opens in first person, that walls and doors work, and that respawn, leaving,
+`Reset()` and stairs are safe. Frames per second while walking in first person
+on a weak PC: 45 without fog, 38 in Ground, 31 in FullBody. The softer edges at
+floors and walls and the current look beyond 70 studs are newer than those
+tests. Phones and three or more players are untested.
 
 ## How it works
 
@@ -95,6 +97,11 @@ function Blackout:Start(context)
 end
 ```
 
+If you call `Start` or `FollowServer` from your own LocalScript, keep it in
+`StarterPlayerScripts`, or in a ScreenGui with `ResetOnSpawn = false`. A script
+that Roblox removes on respawn takes the fog's update loop with it, and the fog
+freezes. The HorrorKit client is not affected.
+
 A graphics setting for one player (client):
 
 ```lua
@@ -124,13 +131,19 @@ Fog:Configure({ MaximumActiveEmitters = 60, Density = 0.4 })
 `DistanceQuality` is a list ordered by `MaxDistance` (camera to character).
 Beyond the last tier there is no fog.
 
-| Tier | Up to | RadiusScale | OpacityScale | UpdateEvery | Limbs | Wake |
-|---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 0.7 | 1 | yes | yes |
-| 2 | 150 | 0.75 | 0.4 | 2 | no | no |
-| 3 | 300 | 0.65 | 0.18 | 4 | no | no |
+| Tier | Up to | RadiusScale | SizeScale | OpacityScale | UpdateEvery | Limbs | Wake |
+|---|---|---|---|---|---|---|---|
+| 1 | 70 | 1 | 1 | 0.7 | 1 | yes | yes |
+| 2 | 150 | 0.75 | 1.4 | 0.6 | 2 | no | no |
+| 3 | 300 | 0.65 | 1.4 | 0.5 | 4 | no | no |
 
-`OpacityScale` is the opacity at `MaxDistance`; it blends smoothly from the tier
+The reaction is easy to see up to about 80 studs and faint around 120. Beyond
+that the fog is simulated but only a hint, because a character is just a few
+pixels tall there. For a clearer signal at long range raise `OpacityScale` of
+tiers 2 and 3; the price is a pale patch around each player.
+
+`SizeScale` enlarges puffs so they blend better; their opacity is lowered to
+match. `OpacityScale` is the opacity at `MaxDistance`; it blends smoothly from the tier
 before (from 1 at the camera). `MaxLayers` limits the layers. `Stride = 2` uses every second cell with larger
 puffs: cheaper, but a straight walk can then pass between puffs without a
 reaction, so the default tiers keep 1.
@@ -155,14 +168,15 @@ client always knows where every player is.
   is reached characters share it: everyone keeps the fog near the body and
   loses the outer rings first.
 - Raycasts run only while planning, at most ten times per second: up to 24
-  ground checks and 24 wall checks (1 to 5 rays each) per plan.
+  ground checks and 24 wall checks (1 to 5 rays each, 4 more for a new cell)
+  per plan.
 - Standing still: calm puffs update four times less often and no
   raycasts run, except a recheck every 3 seconds of cells behind a wall.
 - Large transparent particles cost GPU fill rate, far more than script time.
   Puffs within 3.5 studs of the camera would cover the whole screen, so they
   are not drawn at all; invisible puffs (`Density = 0`) are not drawn either.
 - Estimated drawing, in full screens of particles (third person, walking):
-  Graveyard about 2.5, DenseFog about 5.7. FullBody costs about twice Ground.
+  Graveyard about 2.3, DenseFog about 5.2. FullBody costs about twice Ground.
 - For weak devices lower, in this order: `FogRadius`, `ParticlesPerPuff`,
   `SizeMin`/`SizeMax`, `FullBody` → `Ground`; for phones `MobileQuality`.
   `Density` changes opacity only and does not make it faster (except 0).
@@ -172,6 +186,9 @@ client always knows where every player is.
 - Puffs move, single particles do not; very fine swirls are not possible.
 - Fog finds the ground when a cell appears. It does not follow moving
   platforms.
+- Particles are flat images. Puffs keep about 2.4 studs from walls and are drawn
+  slightly towards the camera to hide where they meet a surface, but Roblox has
+  no soft particles, so a faint straight line can remain from some angles.
 - Walls need `CanCollide = true` to hold fog. A puff is several studs wide, so
   in tight corners a soft edge can still show through a thin wall, and a door
   that opens lets fog in after up to 3 seconds.

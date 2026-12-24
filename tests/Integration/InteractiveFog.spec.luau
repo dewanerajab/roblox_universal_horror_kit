@@ -422,6 +422,29 @@ return function(t)
 			end
 		end)
 
+		it("keeps fog away from walls, also while a body pushes it", function()
+			local runtime, controller = newClient()
+			-- A corridor 12 studs wide.
+			runtime.walls = { { -7, -200, -6, 200 }, { 6, -200, 7, 200 } }
+			local player = runtime:addPlayer({ Local = true, Name = "A" })
+			place(runtime, player, 0, 0)
+			wait(controller, 1)
+			local largest, moved = 0, 0
+			for step = 1, 90 do
+				place(runtime, player, 2.5, -step * 16 / 30)
+				controller:Update(1 / 30)
+				for _, emitter in emitters(runtime) do
+					if emitter.Enabled and emitter.LockedToPart then
+						largest = math.max(largest, math.abs(emitter.Parent.Position.X))
+					end
+				end
+				moved = math.max(moved, stats(controller, "A").LargestDisplacement)
+			end
+			-- 6 minus the margin of 2.4, plus the small idle drift.
+			expect(largest < 3.9).toBe(true)
+			expect(moved > 1.5).toBe(true)
+		end)
+
 		it("gets softer with distance and has no wisps far away", function()
 			local function look(distance)
 				local runtime, controller = newClient(Vector3.new(0, 8, distance))

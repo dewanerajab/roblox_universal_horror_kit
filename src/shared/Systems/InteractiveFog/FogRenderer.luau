@@ -43,6 +43,7 @@ FogRenderer.__index = FogRenderer
 export type Renderer = typeof(setmetatable({} :: RendererData, FogRenderer))
 
 local OPACITY_LEVELS = 48
+local SURFACE_OFFSET = 1 -- studs
 local WAKE_LIFETIME = NumberRange.new(0.8, 1.5)
 FogRenderer.HOST_NAME = "HorrorKitFog"
 
@@ -104,7 +105,7 @@ function FogRenderer.Advance(self: Renderer, dt: number)
 	self._clock += dt
 end
 
-local function applyStyle(self: Renderer, handle: Handle, style: string, stride: number)
+local function applyStyle(self: Renderer, handle: Handle, style: string, scale: number)
 	local config, layout, emitter = self._config, self._layout, handle.Emitter
 	emitter.Texture = config.Texture
 	emitter.Color = ColorSequence.new(Color3.fromRGB(config.Color[1], config.Color[2], config.Color[3]))
@@ -124,8 +125,6 @@ local function applyStyle(self: Renderer, handle: Handle, style: string, stride:
 			NumberSequenceKeypoint.new(1, size * 1.6),
 		})
 	else
-		-- Far tiers use fewer puffs, so each one covers more ground.
-		local scale = stride ^ 0.75
 		emitter.LockedToPart = true
 		emitter.Lifetime = NumberRange.new(config.ParticleLifetime * 0.6, config.ParticleLifetime)
 		emitter.Speed = NumberRange.new(config.ParticleSpeed * 0.5, config.ParticleSpeed)
@@ -137,7 +136,10 @@ local function applyStyle(self: Renderer, handle: Handle, style: string, stride:
 			NumberSequenceKeypoint.new(1, layout.SizeMax * scale),
 		})
 	end
-	handle.Style = style .. stride
+	-- Drawn slightly towards the camera, so the straight line where a particle
+	-- meets the floor or a wall falls on its soft edge.
+	emitter.ZOffset = SURFACE_OFFSET
+	handle.Style = style .. scale
 	handle.Revision = self._revision
 end
 
@@ -165,14 +167,14 @@ end
 
 --[[
 	Takes an emitter from the pool, or returns nil when the limit is reached.
-	style: "Puff" or "Wake". The emitter is placed but does not emit yet.
+	style: "Puff" or "Wake"; scale: size of the puffs. The emitter is placed but does not emit yet.
 ]]
-function FogRenderer.Acquire(self: Renderer, style: string, stride: number, position: Vector3): Handle?
+function FogRenderer.Acquire(self: Renderer, style: string, scale: number, position: Vector3): Handle?
 	if self._active >= self._maximum then
 		return nil
 	end
 	-- Prefer a free emitter that already has this style; released first, reused first.
-	local key = style .. stride
+	local key = style .. scale
 	local index: number? = nil
 	for candidate, handle in self._free do
 		if handle.ReadyAt <= self._clock then
@@ -193,7 +195,7 @@ function FogRenderer.Acquire(self: Renderer, style: string, stride: number, posi
 	end
 	handle.Emitter:Clear()
 	if handle.Style ~= key or handle.Revision ~= self._revision then
-		applyStyle(self, handle, style, stride)
+		applyStyle(self, handle, style, scale)
 	end
 	handle.Pooled = false
 	handle.Attachment.Position = position

@@ -36,6 +36,7 @@ export type QualityTier = {
 	MaxDistance: number, -- camera distance up to which this tier applies
 	Stride: number, -- 1 = every cell, 2 = every second cell with larger puffs
 	RadiusScale: number,
+	SizeScale: number, -- larger puffs overlap more and look smoother from afar; opacity is adjusted
 	OpacityScale: number, -- opacity at MaxDistance; blends in between, so far fog is not a pale patch
 	UpdateEvery: number, -- simulate a puff every N fog updates
 	MaxLayers: number,
@@ -86,6 +87,7 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			MaxDistance = 70,
 			Stride = 1,
 			RadiusScale = 1,
+			SizeScale = 1,
 			OpacityScale = 0.7,
 			UpdateEvery = 1,
 			MaxLayers = 3,
@@ -96,7 +98,8 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			MaxDistance = 150,
 			Stride = 1,
 			RadiusScale = 0.75,
-			OpacityScale = 0.4,
+			SizeScale = 1.4,
+			OpacityScale = 0.6,
 			UpdateEvery = 2,
 			MaxLayers = 3,
 			Limbs = false,
@@ -106,7 +109,8 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			MaxDistance = 300,
 			Stride = 1,
 			RadiusScale = 0.65,
-			OpacityScale = 0.18,
+			SizeScale = 1.4,
+			OpacityScale = 0.5,
 			UpdateEvery = 4,
 			MaxLayers = 2,
 			Limbs = false,
@@ -122,9 +126,9 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 	Modes = {
 		Ground = {
 			Spacing = 4,
-			Heights = { 0.9 },
-			SizeMin = 4.5,
-			SizeMax = 6.5,
+			Heights = { 1.3 },
+			SizeMin = 4.2,
+			SizeMax = 6,
 			Opacity = 0.5,
 			ParticlesPerPuff = 2.5,
 			BodyReach = 3.6,
@@ -135,9 +139,9 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 		},
 		FullBody = {
 			Spacing = 5.2,
-			Heights = { 1.5, 4.8 },
-			SizeMin = 5.5,
-			SizeMax = 7.5,
+			Heights = { 2, 5.1 },
+			SizeMin = 5.2,
+			SizeMax = 7,
 			Opacity = 0.5,
 			ParticlesPerPuff = 2,
 			BodyReach = 4.5,
@@ -199,6 +203,7 @@ local fields: { [string]: Schema.SchemaNode } = {
 			MaxDistance = number(1, 2000),
 			Stride = number(1, 4, true),
 			RadiusScale = number(0.1, 1),
+			SizeScale = number(0.5, 3),
 			OpacityScale = number(0, 1),
 			UpdateEvery = number(1, FogConfig.MAX_UPDATE_EVERY, true),
 			MaxLayers = number(1, 5, true),
