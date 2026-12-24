@@ -40,11 +40,13 @@
 		ShowWalker(observer, subject, { Dress?, OnEnded? }) --> (ok, reason?)
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
-		ShowWatcher(observer, subject, { Dress?, OnEnded?, At? }) --> (ok, reason?, at?)
+		ShowWatcher(observer, subject, { Dress?, OnEnded?, At?, Ahead? }) --> (ok, reason?, at?)
 			Of a teammate without Dress it is a double, with the rules of a
 			figure. Dressed up, or of the observer, it is nobody's, and
 			teammates may be near or in view. at is the ground CFrame that was used;
-			pass it as At to show teammates the same one
+			pass it as At to show teammates the same one. Ahead looks for a
+			place in front of the observer: it still never pops up in view,
+			so cover the screen for a moment (client State "View.Covered")
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
 			OnEnded(seen) is called exactly once after a successful start. A
 			figure or glimpse in view for less than a quarter second is not seen
@@ -67,6 +69,7 @@ export type Options = {
 	OnEnded: ((seen: boolean) -> ())?,
 	Dress: ((rig: Model) -> ())?,
 	At: CFrame?,
+	Ahead: boolean?,
 }
 
 type Active = {
@@ -323,19 +326,20 @@ local function findCrossing(root: BasePart): { Vector3 }?
 end
 
 --[[
-	Open ground behind the observer with a clear view of it and room to stand,
-	nobody close to it. Directly behind is tried first, then further aside.
+	Open ground behind (or ahead of) the observer with a clear view of it and
+	room to stand, nobody close to it. The middle is tried first, then further
+	aside; ahead it stays within what a phone in landscape shows.
 ]]
-local function findStanding(root: BasePart): CFrame?
+local function findStanding(root: BasePart, ahead: boolean?): CFrame?
 	local near = proximity()
 	local eye = root.Position + EYE
 	local under = near:Raycast(root.Position, Vector3.new(0, -12, 0))
 	local floor = if under then under.Position.Y else root.Position.Y - 3
-	local back = -root.CFrame.LookVector
-	local behind = math.atan2(back.X, back.Z)
+	local way = if ahead then root.CFrame.LookVector else -root.CFrame.LookVector
+	local middle = math.atan2(way.X, way.Z)
 	for try = 0, 35 do
-		local spread = math.rad(30 + try * 2)
-		local angle = behind + (rng:NextNumber() * 2 - 1) * spread
+		local spread = math.rad(if ahead then 12 + try * 0.7 else 30 + try * 2)
+		local angle = middle + (rng:NextNumber() * 2 - 1) * spread
 		local distance = settings.WatcherNear + rng:NextNumber() * (settings.WatcherFar - settings.WatcherNear)
 		local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local feet = groundAt(root.Position + direction * distance, floor)
@@ -531,7 +535,8 @@ function Mimic.ShowWatcher(
 	then
 		return false, "NoCharacter", nil
 	end
-	local at = opts.At or findStanding((observer.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart)
+	local observerRoot = (observer.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+	local at = opts.At or findStanding(observerRoot, opts.Ahead)
 	if not at then
 		return false, "NoPlace", nil
 	end

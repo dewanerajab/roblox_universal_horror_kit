@@ -17,7 +17,9 @@ clients. No existing module, kernel or profile behaviour changed.
 - Mimic (`server/Modules/Horror`) and the client MimicController: a teammate's
   look shown to one player, and silhouettes at the edge of the screen. A glimpse the
   camera sweeps away within a quarter second counts as not seen.
-  `ShowWatcher` puts somebody in plain sight behind the player.
+  `ShowWatcher` puts somebody in plain sight behind the player, or ahead of
+  them while the game covers the screen (`Ahead`, client State `View.Covered`).
+- Audio: `Equalizer` per sound, so that a sound can be shaped for phone speakers.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
 - Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a

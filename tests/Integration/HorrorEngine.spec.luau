@@ -264,12 +264,17 @@ return function(t)
 				RollOffMode = "InverseTapered",
 				RollOffMinDistance = 5,
 				RollOffMaxDistance = 40,
+				Equalizer = { Low = -20, High = 8 },
 			}
 			local env = boot({ Modules = { Audio = true }, ModuleSettings = { Audio = { Sounds = { Near = near } } } })
 			local sound = env.get("Audio"):PlayAt("Near", Vector3.new(5, 0, 0))
 			expect(sound.RollOffMode.Name).toBe("InverseTapered")
 			expect(sound.RollOffMinDistance).toBe(5)
 			expect(sound.RollOffMaxDistance).toBe(40)
+			local equalizer = sound:FindFirstChildOfClass("EqualizerSoundEffect")
+			expect(equalizer.LowGain).toBe(-20)
+			expect(equalizer.MidGain).toBe(0)
+			expect(equalizer.HighGain).toBe(8)
 			local anchor = sound.Parent
 			sound.Ended:Fire()
 			expect(sound:IsDestroyed()).toBe(true)

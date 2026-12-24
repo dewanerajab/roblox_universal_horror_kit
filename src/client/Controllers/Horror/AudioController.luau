@@ -47,6 +47,14 @@ function AudioController.Init(_self: any, context: CoreTypes.ModuleContext)
 		sound.SoundId = definition.SoundId
 		sound.Volume = if type(definition.Volume) == "number" then definition.Volume else 0.5
 		sound.PlaybackSpeed = if type(definition.PlaybackSpeed) == "number" then definition.PlaybackSpeed else 1
+		local shape = definition.Equalizer
+		if type(shape) == "table" then
+			local equalizer = Instance.new("EqualizerSoundEffect")
+			equalizer.LowGain = if type(shape.Low) == "number" then shape.Low else 0
+			equalizer.MidGain = if type(shape.Mid) == "number" then shape.Mid else 0
+			equalizer.HighGain = if type(shape.High) == "number" then shape.High else 0
+			equalizer.Parent = sound
+		end
 		sound.Parent = SoundService
 		sound.Ended:Once(function()
 			sound:Destroy()

@@ -23,6 +23,10 @@
 	name) shape 3D sounds. With Roblox's default mode a sound never becomes
 	fully silent; use "InverseTapered" to make it end at RollOffMaxDistance.
 
+	Equalizer = { Low, Mid, High } (dB, -80 to 10) shapes a sound. Phone speakers
+	play almost nothing below 500 Hz: for a sound that has to be noticed there,
+	cut Low and raise Mid and High instead of the volume alone.
+
 	Unknown keys return false and log a warning. Sound instances created by
 	the server are cleaned up when they finish (non-looped) or on shutdown.
 	Events: Audio.Played(key, mode)
@@ -44,6 +48,7 @@ type SoundDefinition = {
 	RollOffMinDistance: number?,
 	RollOffMaxDistance: number?,
 	RollOffMode: string?,
+	Equalizer: { Low: number?, Mid: number?, High: number? }?,
 }
 
 local context: CoreTypes.ModuleContext? = nil
@@ -68,6 +73,11 @@ local Audio = {
 					{ "Inverse", "InverseTapered", "Linear", "LinearSquare" },
 					{ Optional = true }
 				),
+				Equalizer = Schema.Record({
+					Low = Schema.Number({ Optional = true, Min = -80, Max = 10 }),
+					Mid = Schema.Number({ Optional = true, Min = -80, Max = 10 }),
+					High = Schema.Number({ Optional = true, Min = -80, Max = 10 }),
+				}, { Optional = true }),
 			}),
 			{ Optional = true }
 		),
@@ -102,6 +112,14 @@ local function makeSound(key: string, definition: SoundDefinition, parent: Insta
 	end
 	if definition.RollOffMaxDistance then
 		sound.RollOffMaxDistance = definition.RollOffMaxDistance
+	end
+	local shape = definition.Equalizer
+	if shape then
+		local equalizer = Instance.new("EqualizerSoundEffect")
+		equalizer.LowGain = shape.Low or 0
+		equalizer.MidGain = shape.Mid or 0
+		equalizer.HighGain = shape.High or 0
+		equalizer.Parent = sound
 	end
 	sound.Parent = parent
 	if not sound.Looped then

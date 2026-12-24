@@ -101,3 +101,7 @@ Pass the returned place as `At` to show teammates the same one.
 Of a teammate without `Dress` it is that teammate's double, and follows the rules
 of a figure: refused while the real one is near or in view, and gone when they
 come back.
+With `Ahead = true` it stands in front of the player instead. It still never pops
+up in view: cover the screen for a moment and set the client State `View.Covered`
+to true meanwhile, and it is there when the view comes back. Players who never
+turn around do not miss this one.

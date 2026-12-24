@@ -466,8 +466,10 @@ local function tickWatcher(current: Watcher, dt: number)
 			endWatcher()
 			return
 		end
-		-- Never pops up in view: it is simply there when the player turns.
-		if math.abs(x) < 1.2 and not hidden then
+		-- Never pops up in view: it is simply there when the player turns, or
+		-- when the game has just covered the screen.
+		local covered = context and context.State:Get("View.Covered")
+		if math.abs(x) < 1.2 and not hidden and not covered then
 			return
 		end
 		current.Standing = true
