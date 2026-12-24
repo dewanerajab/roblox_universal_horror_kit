@@ -98,3 +98,6 @@ no cover: it stands 16 to 30 studs behind the player on open ground and waits.
 Give the player a reason to turn around, such as a sound. Once seen for over half
 a second it is gone when they look away, come close, or after a few seconds.
 Pass the returned place as `At` to show teammates the same one.
+Of a teammate without `Dress` it is that teammate's double, and follows the rules
+of a figure: refused while the real one is near or in view, and gone when they
+come back.

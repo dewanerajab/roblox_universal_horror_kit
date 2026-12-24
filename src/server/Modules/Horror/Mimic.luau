@@ -41,8 +41,9 @@
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
 		ShowWatcher(observer, subject, { Dress?, OnEnded?, At? }) --> (ok, reason?, at?)
-			subject as for ShowWalker, but a teammate may be near or in view:
-			change the look in Dress. at is the ground CFrame that was used;
+			Of a teammate without Dress it is a double, with the rules of a
+			figure. Dressed up, or of the observer, it is nobody's, and
+			teammates may be near or in view. at is the ground CFrame that was used;
 			pass it as At to show teammates the same one
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
 			OnEnded(seen) is called exactly once after a successful start. A
@@ -510,6 +511,14 @@ function Mimic.ShowWatcher(
 	if active[observer] then
 		return false, "Busy", nil
 	end
+	local opts: Options = options or {}
+	local double = observer ~= subject and not opts.Dress
+	if double then
+		local ok, reason = Mimic.CanShowFigure(Mimic, observer, subject)
+		if not ok then
+			return false, reason, nil
+		end
+	end
 	local character = subject.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
@@ -522,7 +531,6 @@ function Mimic.ShowWatcher(
 	then
 		return false, "NoCharacter", nil
 	end
-	local opts: Options = options or {}
 	local at = opts.At or findStanding((observer.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart)
 	if not at then
 		return false, "NoPlace", nil
@@ -534,8 +542,11 @@ function Mimic.ShowWatcher(
 	if opts.Dress then
 		opts.Dress(rig)
 	end
-	-- No subject: this is nobody's double, so a real teammate does not end it.
-	local token = begin(observer, "Watcher", settings.WatcherWindow, opts, { Rig = rig })
+	-- Without a subject no real teammate ends it.
+	local token = begin(observer, "Watcher", settings.WatcherWindow, opts, {
+		Subject = if double then subject else nil,
+		Rig = rig,
+	})
 	rig.Name = "Rig" .. token
 	rig.Parent = folder
 	ctx().GetModule("RemoteManager"):FireClient("Mimic.Show", observer, {
