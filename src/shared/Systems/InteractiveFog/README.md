@@ -4,11 +4,11 @@ Fog around every player that is pushed aside by their bodies, drags along with
 their movement and slowly closes again. Every client draws the fog of every
 player it can see, so players see each other's reactions.
 
-**Test status:** simulation tests pass outside Studio. A first two-client
-Studio test (PC) confirmed that each player sees the other's fog react in both
-modes and that respawn and leaving clean up. It also found a frame rate that
-was too low; the lighter version still has to be measured again. Phones, real
-server latency and three or more players are untested.
+**Test status:** simulation tests pass outside Studio. Two rounds of Studio
+tests (PC) confirmed that players see each other's fog react, that respawn,
+leaving, `Reset()` and stairs work, and a clearly better frame rate than the
+first version. The walls, the first-person path and the softer far look are
+newer than those tests. Phones and three or more players are untested.
 
 ## How it works
 
@@ -22,6 +22,11 @@ simulation moves their Attachments.
 - Bodies (and feet or hands when close) create an air flow: outwards in front,
   dragged along beside, curling back behind. Puffs follow it, thin out, and
   drift home at `RecoverySpeed`.
+- The fog opens slightly ahead of a body. For your own character in first
+  person it opens further ahead, because the ground right at your feet is
+  outside the view. Other players see the normal reaction.
+- Fog stays on the character's side of walls. It flows around pillars and
+  other obstacles up to about 8 studs wide and over anything lower than 4.5.
 - Speed and limb movement are measured on each client from the characters
   Roblox already replicates. No RemoteEvents. The grid depends only on world
   coordinates, so all clients build the same fog.
@@ -121,11 +126,12 @@ Beyond the last tier there is no fog.
 
 | Tier | Up to | RadiusScale | OpacityScale | UpdateEvery | Limbs | Wake |
 |---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 1 | 1 | yes | yes |
-| 2 | 150 | 0.75 | 0.8 | 2 | no | yes |
-| 3 | 300 | 0.65 | 0.55 | 4 | no | no |
+| 1 | 70 | 1 | 0.7 | 1 | yes | yes |
+| 2 | 150 | 0.75 | 0.4 | 2 | no | no |
+| 3 | 300 | 0.65 | 0.18 | 4 | no | no |
 
-`MaxLayers` limits the layers. `Stride = 2` uses every second cell with larger
+`OpacityScale` is the opacity at `MaxDistance`; it blends smoothly from the tier
+before (from 1 at the camera). `MaxLayers` limits the layers. `Stride = 2` uses every second cell with larger
 puffs: cheaper, but a straight walk can then pass between puffs without a
 reaction, so the default tiers keep 1.
 
@@ -148,8 +154,10 @@ client always knows where every player is.
 - Emitters are pooled and never exceed `MaximumActiveEmitters`. When the limit
   is reached characters share it: everyone keeps the fog near the body and
   loses the outer rings first.
-- Raycasts happen only when a cell appears (at most 24 per plan), never per frame.
-- Standing still: calm puffs update four times less often and no raycasts run.
+- Raycasts run only while planning, at most ten times per second: up to 24
+  ground checks and 24 wall checks (1 to 5 rays each) per plan.
+- Standing still: calm puffs update four times less often and no
+  raycasts run, except a recheck every 3 seconds of cells behind a wall.
 - Large transparent particles cost GPU fill rate, far more than script time.
   Puffs within 3.5 studs of the camera would cover the whole screen, so they
   are not drawn at all; invisible puffs (`Density = 0`) are not drawn either.
@@ -163,7 +171,10 @@ client always knows where every player is.
 
 - Puffs move, single particles do not; very fine swirls are not possible.
 - Fog finds the ground when a cell appears. It does not follow moving
-  platforms, and may poke through thin walls.
+  platforms.
+- Walls need `CanCollide = true` to hold fog. A puff is several studs wide, so
+  in tight corners a soft edge can still show through a thin wall, and a door
+  that opens lets fog in after up to 3 seconds.
 - Only player characters disturb the fog, not monsters or props.
 - Roblox lowers particle rates by itself on low graphics settings.
 - Other players' positions arrive with network delay, so their fog reacts as

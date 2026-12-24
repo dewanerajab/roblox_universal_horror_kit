@@ -6,6 +6,7 @@
 	Bodies are treated as moving obstacles in air. Sample returns the air flow a
 	body creates at a point:
 	  - in front of the body the air is pushed outwards (the body parts the fog),
+	    starting a little ahead of it, so players see it open from their own eyes,
 	  - beside and behind it the air is dragged along the direction of movement,
 	  - behind it the air curls back inwards (the fog closes again),
 	  - a body that stands still only keeps its own volume clear.
@@ -19,6 +20,7 @@ export type Collider = {
 	Reach: number, -- influence distance measured from the surface
 	Bottom: number, -- world Y range of the collider
 	Top: number,
+	Lead: number, -- seconds of movement ahead in which the fog already opens
 }
 
 export type Motion = {
@@ -37,6 +39,8 @@ local CLEARING_SPEED = 3 -- outward flow of a body that stands still, studs/s
 local COUPLING = 14 -- how quickly a puff takes over the flow, 1/s
 local FULL_DISTURBANCE_SPEED = 12 -- studs/s
 local MIN_DAMPING = 1.6
+local MAX_LEAD = 11 -- studs
+local LEAD_FALLOFF = 0.35 -- how much weaker the reaction is at the far end of the lead
 
 local ZERO = Vector3.new(0, 0, 0)
 
@@ -63,8 +67,16 @@ function FogInteraction.Sample(
 		return ZERO, 0
 	end
 
-	-- Closest point of the horizontal path from -> to.
-	local pathX, pathZ = to.X - from.X, to.Z - from.Z
+	local velocity = collider.Velocity
+	local speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
+	local dirX, dirZ = 0, 0
+	if speed > 0.01 then
+		dirX, dirZ = velocity.X / speed, velocity.Z / speed
+	end
+
+	-- Closest point of the horizontal path: from -> to, plus the lead ahead.
+	local lead = math.min(speed * collider.Lead, MAX_LEAD)
+	local pathX, pathZ = to.X + dirX * lead - from.X, to.Z + dirZ * lead - from.Z
 	local lengthSquared = pathX * pathX + pathZ * pathZ
 	local t = 1
 	if lengthSquared > 1e-6 then
@@ -75,13 +87,6 @@ function FogInteraction.Sample(
 	local distance = math.sqrt(awayX * awayX + awayZ * awayZ)
 	if distance >= range then
 		return ZERO, 0
-	end
-
-	local velocity = collider.Velocity
-	local speed = math.sqrt(velocity.X * velocity.X + velocity.Z * velocity.Z)
-	local dirX, dirZ = 0, 0
-	if speed > 0.01 then
-		dirX, dirZ = velocity.X / speed, velocity.Z / speed
 	end
 
 	if distance > 0.05 then
@@ -95,6 +100,11 @@ function FogInteraction.Sample(
 
 	local falloff = math.clamp(1 - math.max(distance - collider.Radius, 0) / collider.Reach, 0, 1)
 	local weight = falloff * falloff * (3 - 2 * falloff) * (1 - gap / collider.Reach)
+
+	if lead > 0 then
+		local ahead = (from.X + pathX * t - to.X) * dirX + (from.Z + pathZ * t - to.Z) * dirZ
+		weight *= 1 - LEAD_FALLOFF * math.clamp(ahead / lead, 0, 1)
+	end
 
 	-- 1 straight ahead, 0.5 beside, 0 straight behind (relative to where the body is now).
 	local toPointX, toPointZ = point.X - to.X, point.Z - to.Z

@@ -36,7 +36,7 @@ export type QualityTier = {
 	MaxDistance: number, -- camera distance up to which this tier applies
 	Stride: number, -- 1 = every cell, 2 = every second cell with larger puffs
 	RadiusScale: number,
-	OpacityScale: number, -- far fog is softer, so it does not mark players as pale patches
+	OpacityScale: number, -- opacity at MaxDistance; blends in between, so far fog is not a pale patch
 	UpdateEvery: number, -- simulate a puff every N fog updates
 	MaxLayers: number,
 	Limbs: boolean,
@@ -86,7 +86,7 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			MaxDistance = 70,
 			Stride = 1,
 			RadiusScale = 1,
-			OpacityScale = 1,
+			OpacityScale = 0.7,
 			UpdateEvery = 1,
 			MaxLayers = 3,
 			Limbs = true,
@@ -96,17 +96,17 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			MaxDistance = 150,
 			Stride = 1,
 			RadiusScale = 0.75,
-			OpacityScale = 0.8,
+			OpacityScale = 0.4,
 			UpdateEvery = 2,
 			MaxLayers = 3,
 			Limbs = false,
-			Wake = true,
+			Wake = false,
 		},
 		{
 			MaxDistance = 300,
 			Stride = 1,
 			RadiusScale = 0.65,
-			OpacityScale = 0.55,
+			OpacityScale = 0.18,
 			UpdateEvery = 4,
 			MaxLayers = 2,
 			Limbs = false,

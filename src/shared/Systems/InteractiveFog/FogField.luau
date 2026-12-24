@@ -37,7 +37,12 @@ type Column = {
 	Z: number,
 	GroundY: number?, -- nil: no ground found here
 	FootY: number, -- height the ground search started from
-	Stamp: number,
+	Stamp: number, -- plan in which the column was chosen to have fog
+	Seen: number, -- plan in which any character asked for it
+	Open: boolean?, -- false: behind a wall; nil: not checked yet
+	CheckedBy: FogCharacters.Source?,
+	CheckedFrom: Vector3,
+	CheckedAt: number,
 	Puffs: { [number]: Puff }, -- by layer
 }
 
@@ -64,6 +69,7 @@ type FieldData = {
 	_turns: number,
 	_updated: number,
 	_params: RaycastParams,
+	_wallParams: RaycastParams,
 }
 
 local FogField = {}
@@ -77,13 +83,24 @@ local RAY_UP = 4
 local RAY_DOWN = FLOOR_TOLERANCE -- covers a normal jump, so fog stays while a character is in the air
 local FADE_SPEED = 1.5 -- 1/s
 local EDGE_START = 0.45 -- part of the radius where the fog starts to thin out
-local EDGE_MINIMUM = 0.2
+local EDGE_MINIMUM = 0.12
 local MAX_NEW_COLUMNS = 24 -- per planning pass, bounds raycasts and emitter creation
 local IDLE_EVERY = 4
 local DRIFT = 0.25 -- studs
-local THINNING = 0.75 -- how much a fully disturbed puff thins out
+local THINNING = 0.85 -- how much a fully disturbed puff thins out
 local CAMERA_CLEAR = 3.5
 local CAMERA_FULL = 8
+-- Fog at the feet is mostly below the screen, and it is where players see their
+-- own body part the fog, so it may come closer.
+local CAMERA_BELOW = 2 -- studs under the camera
+local CAMERA_CLEAR_BELOW = 2.5
+local CAMERA_FULL_BELOW = 5
+local WALL_HEIGHT = 4.5 -- studs above the ground; lower obstacles do not stop fog
+local WALL_MARGIN = 1.8 -- distance puffs keep from a wall behind them
+local WALL_DETOUR = 4 -- fog flows around obstacles narrower than about twice this
+local WALL_RECHECK_DISTANCE = 4 -- studs a character walks before a cell is checked again
+local WALL_RECHECK_TIME = 3 -- seconds, for cells behind a wall (a door may open)
+local MAX_WALL_CHECKS = 24 -- per planning pass
 local LIMB_STRENGTH = 0.7 -- a hand or foot moves less air than the body
 local TAU = math.pi * 2
 local ZERO = Vector3.new(0, 0, 0)
@@ -93,6 +110,10 @@ function FogField.new(config: FogConfig.Config, renderer: FogRenderer.Renderer):
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.RespectCanCollide = true
 	params.IgnoreWater = false
+	local wallParams = RaycastParams.new()
+	wallParams.FilterType = Enum.RaycastFilterType.Exclude
+	wallParams.RespectCanCollide = true
+	wallParams.IgnoreWater = true
 	return setmetatable(
 		{
 			_config = config,
@@ -106,6 +127,7 @@ function FogField.new(config: FogConfig.Config, renderer: FogRenderer.Renderer):
 			_turns = 0,
 			_updated = 0,
 			_params = params,
+			_wallParams = wallParams,
 		} :: FieldData,
 		FogField
 	)
@@ -166,7 +188,7 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 						X = x,
 						Z = z,
 						Stride = tier.Stride,
-						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * tier.OpacityScale,
+						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * source.OpacityScale,
 						Priority = ratio,
 					})
 				end
@@ -198,6 +220,51 @@ local function findGround(self: Field, x: number, z: number, footY: number): num
 		return footY
 	end
 	return hit.Position.Y
+end
+
+-- Distance to the first wall between two points, or nil when the way is free.
+local function wallBetween(self: Field, from: Vector3, to: Vector3, extra: number): number?
+	local way = to - from
+	local length = way.Magnitude
+	if length < 0.1 then
+		return nil
+	end
+	local hit = workspace:Raycast(from, way * ((length + extra) / length), self._wallParams)
+	return if hit then (hit.Position - from).Magnitude else nil
+end
+
+--[[
+	Is the column on the same side of the walls as the character? A blocked
+	straight line still counts as open when the way around one side is free, so
+	pillars and trees do not cut holes into the fog.
+	For new columns, puffs close to a wall are moved away from it.
+]]
+local function checkWalls(self: Field, column: Column, source: FogCharacters.Source): boolean
+	local from = Vector3.new(source.Position.X, source.FootY + WALL_HEIGHT, source.Position.Z)
+	local to = Vector3.new(column.X, column.GroundY :: number + WALL_HEIGHT, column.Z)
+	local length = (to - from).Magnitude
+	local wall = wallBetween(self, from, to, WALL_MARGIN)
+	if not wall then
+		return true
+	end
+	if wall >= length then
+		if next(column.Puffs) == nil then
+			local back = math.min(length + WALL_MARGIN - wall, length) / length
+			column.X += (from.X - to.X) * back
+			column.Z += (from.Z - to.Z) * back
+		end
+		return true
+	end
+	local middle = (from + to) / 2
+	local across = Vector3.new(to.Z - from.Z, 0, from.X - to.X).Unit * WALL_DETOUR
+	for side = -1, 1, 2 do
+		local corner = middle + across * side
+		-- Both halves reach past the corner, so a wall exactly there is found.
+		if not wallBetween(self, from, corner, 1) and not wallBetween(self, to, corner, 1) then
+			return true
+		end
+	end
+	return false
 end
 
 local function findColumn(columns: { Column }, footY: number): Column?
@@ -255,9 +322,10 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 		table.insert(ignored, source.Character)
 	end
 	self._params.FilterDescendantsInstances = ignored
+	self._wallParams.FilterDescendantsInstances = ignored
 
 	local unfinished = false
-	local newColumns = 0
+	local newColumns, wallChecks = 0, 0
 	for _, candidate in gather(self, sources) do
 		local source = candidate.Source
 		local tier = tiers[source.TierIndex]
@@ -289,12 +357,18 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 				GroundY = findGround(self, candidate.X, candidate.Z, source.FootY),
 				FootY = source.FootY,
 				Stamp = 0,
+				Seen = 0,
+				Open = nil,
+				CheckedBy = nil,
+				CheckedFrom = ZERO,
+				CheckedAt = 0,
 				Puffs = {},
 			}
 			table.insert(columns, created)
 			column = created
 		end
 		local current = column :: Column
+		current.Seen = stamp
 		if current.Stamp == stamp then
 			-- Already covered by a closer character; the denser edge value wins.
 			for _, puff in current.Puffs do
@@ -303,6 +377,30 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 				end
 			end
 			continue
+		end
+		if current.GroundY then
+			local stale = current.Open == nil
+				or (current.CheckedFrom - source.Position).Magnitude > WALL_RECHECK_DISTANCE
+				or (current.Open == false and self._clock - current.CheckedAt > WALL_RECHECK_TIME)
+			-- Another character may stand on the other side of the wall.
+			local otherSide = current.Open == false and current.CheckedBy ~= source
+			local ownCheck = current.CheckedBy == source
+				or current.Open ~= true
+				or self._clock - current.CheckedAt > WALL_RECHECK_TIME
+			if (stale and ownCheck) or otherSide then
+				if wallChecks < MAX_WALL_CHECKS then
+					wallChecks += 1
+					current.Open = checkWalls(self, current, source)
+					current.CheckedBy = source
+					current.CheckedFrom = source.Position
+					current.CheckedAt = self._clock
+				elseif current.Open == nil then
+					unfinished = true
+				end
+			end
+			if not current.Open then
+				continue
+			end
 		end
 		current.Stamp = stamp
 		if current.GroundY then
@@ -335,7 +433,7 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 					for _, puff in column.Puffs do
 						puff.Target = 0
 					end
-					if next(column.Puffs) == nil then
+					if column.Seen ~= stamp and next(column.Puffs) == nil then
 						table.remove(columns, index)
 					end
 				end
@@ -358,7 +456,7 @@ local function sampleAll(self: Field, puff: Puff, point: Vector3, sources: { Fog
 			continue
 		end
 		local body = source.Body
-		local reach = body.Radius + body.Reach + 4
+		local reach = body.Radius + body.Reach + 4 + source.Speed * body.Lead
 		local dx, dz = point.X - body.Position.X, point.Z - body.Position.Z
 		if dx * dx + dz * dz > reach * reach then
 			continue
@@ -449,7 +547,10 @@ function FogField.Step(self: Field, dt: number, sources: { FogCharacters.Source 
 
 		-- Fog right in front of the lens would cover the whole screen, which is
 		-- by far the most expensive thing to draw, so it is not drawn at all.
-		local lens = ((position - cameraPosition).Magnitude - CAMERA_CLEAR) / (CAMERA_FULL - CAMERA_CLEAR)
+		local below = position.Y < cameraPosition.Y - CAMERA_BELOW
+		local clear = if below then CAMERA_CLEAR_BELOW else CAMERA_CLEAR
+		local full = if below then CAMERA_FULL_BELOW else CAMERA_FULL
+		local lens = ((position - cameraPosition).Magnitude - clear) / (full - clear)
 		local level = renderer:SetOpacity(
 			puff.Handle,
 			baseOpacity * puff.Fade * (1 - THINNING * motion.Disturbance) * math.clamp(lens, 0, 1)

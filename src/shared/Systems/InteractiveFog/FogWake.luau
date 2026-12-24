@@ -77,10 +77,11 @@ end
 function FogWake.Step(self: Wake, sources: { FogCharacters.Source })
 	local config, renderer = self._config, self._renderer
 	local wake = self._layout.Wake
-	local opacity = math.min(config.Density * wake.Opacity * config.InteractionSensitivity, 1)
+	local baseOpacity = math.min(config.Density * wake.Opacity * config.InteractionSensitivity, 1)
 
 	for _, source in sources do
 		local tier = config.DistanceQuality[source.TierIndex]
+		local opacity = baseOpacity * source.OpacityScale
 		local pair: Pair? = self._pairs[source]
 		local threshold = if pair then STOP_SPEED else START_SPEED
 		if not config.Enabled or not tier or not tier.Wake or source.Speed < threshold or opacity <= 0 then

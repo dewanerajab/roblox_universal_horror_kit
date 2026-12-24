@@ -17,8 +17,32 @@ return function(t)
 		local ground = runtime.Instance.new("Part")
 		ground.Parent = runtime.workspace
 		runtime.raycasts = 0
+		runtime.walls = {}
 		runtime.raycastHandler = function(origin, direction)
 			runtime.raycasts += 1
+			-- runtime.walls: axis-aligned boxes { minX, minZ, maxX, maxZ } of any height.
+			local entry = nil
+			for _, wall in runtime.walls do
+				local near, far = 0, 1
+				for axis, span in { X = { wall[1], wall[3] }, Z = { wall[2], wall[4] } } do
+					if math.abs(direction[axis]) < 1e-9 then
+						if origin[axis] < span[1] or origin[axis] > span[2] then
+							near = 2
+						end
+					else
+						local a = (span[1] - origin[axis]) / direction[axis]
+						local b = (span[2] - origin[axis]) / direction[axis]
+						near, far = math.max(near, math.min(a, b)), math.min(far, math.max(a, b))
+					end
+				end
+				-- Like Roblox, a ray that starts inside a part does not hit it.
+				if near > 0 and near <= far and (not entry or near < entry) then
+					entry = near
+				end
+			end
+			if entry then
+				return { Instance = ground, Position = origin + direction * entry }
+			end
 			if origin.Y < 0 or origin.Y + direction.Y > 0 then
 				return nil
 			end
@@ -81,7 +105,7 @@ return function(t)
 			return runtime:require(SYSTEM .. ".FogInteraction")
 		end
 		local function body(position, velocity)
-			return { Position = position, Velocity = velocity, Radius = 1.1, Reach = 3.6, Bottom = 0, Top = 5 }
+			return { Position = position, Velocity = velocity, Radius = 1.1, Reach = 3.6, Bottom = 0, Top = 5, Lead = 0 }
 		end
 		local walking = Vector3.new(16, 0, 0)
 
@@ -105,6 +129,21 @@ return function(t)
 			local behind = Interaction.Sample(Vector3.new(-2.5, 1, 1.5), collider, from, 1, 1)
 			expect(ahead.Z > behind.Z).toBe(true)
 			expect(behind.X > 0).toBe(true)
+		end)
+
+		it("opens the fog ahead of the body when it has a lead", function()
+			local Interaction = setup()
+			local collider = body(ZERO, walking)
+			local point = Vector3.new(8, 1, 1)
+			local _, without = Interaction.Sample(point, collider, ZERO, 1, 1)
+			collider.Lead = 0.5
+			local flow, with = Interaction.Sample(point, collider, ZERO, 1, 1)
+			expect(without).toBe(0)
+			expect(with > 0.4).toBe(true)
+			expect(flow.Z > 3).toBe(true) -- sideways, out of the way
+			collider.Velocity = ZERO
+			local _, standing = Interaction.Sample(point, collider, ZERO, 1, 1)
+			expect(standing).toBe(0)
 		end)
 
 		it("ignores fog out of reach and below or above the body", function()
@@ -295,6 +334,123 @@ return function(t)
 				end
 			end
 			expect(particles < 250).toBe(true)
+		end)
+
+		it("opens the path a first-person player looks at", function()
+			-- Found in Studio: the parted path was hardly visible from the own eyes.
+			local function ahead(sensitivity)
+				local runtime, controller = newClient(nil, { InteractionSensitivity = sensitivity })
+				local player = runtime:addPlayer({ Local = true })
+				local total = 0
+				for step = 1, 120 do
+					local z = -step * 16 / 30
+					place(runtime, player, 0, z)
+					runtime.workspace.CurrentCamera.CFrame = CFrame.new(0, 4.5, z)
+					controller:Update(1 / 30)
+					if step > 40 then
+						for _, emitter in emitters(runtime) do
+							local position = emitter.Parent.Position
+							local distance = z - position.Z
+							if emitter.Enabled and math.abs(position.X) < 1.5 and distance > 6.5 and distance < 10 then
+								total += 1 - emitter.Transparency.Keypoints[2].Value
+							end
+						end
+					end
+				end
+				return total
+			end
+			expect(ahead(1) < ahead(0) * 0.6).toBe(true)
+		end)
+
+		it("does not pass walls, but flows around pillars and through open doors", function()
+			local function behind(walls)
+				local runtime, controller = newClient()
+				runtime.walls = walls
+				local player = runtime:addPlayer({ Local = true })
+				place(runtime, player, 0, 0)
+				wait(controller, 1)
+				local function count()
+					local found = 0
+					for _, emitter in emitters(runtime) do
+						local position = emitter.Parent.Position
+						if emitter.Enabled and position.Z < -5 and math.abs(position.X) < 6 then
+							found += 1
+						end
+					end
+					return found
+				end
+				return count, runtime, controller, player
+			end
+			local open = behind({})
+			expect(open() > 3).toBe(true)
+			local pillar = behind({ { -1.5, -5.5, 1.5, -3.5 } })
+			expect(pillar()).toBe(open())
+			local wall = { { -40, -4.5, 40, -4 } }
+			local blocked, runtime, controller, player = behind(wall)
+			expect(blocked()).toBe(0)
+			-- Fog in front of the wall keeps its distance.
+			for _, emitter in emitters(runtime) do
+				if emitter.Enabled then
+					expect(emitter.Parent.Position.Z > -3.4).toBe(true)
+				end
+			end
+			-- The door opens while the player stands still.
+			table.clear(wall)
+			wait(controller, 5)
+			expect(blocked() > 3).toBe(true)
+			-- Walking into the room and closing it leaves no fog outside.
+			walk(
+				{ { runtime = runtime, controller = controller, players = { A = player } } },
+				"A",
+				ZERO,
+				Vector3.new(0, 0, -8),
+				16
+			)
+			table.insert(wall, { -40, -4.5, 40, -4 })
+			walk(
+				{ { runtime = runtime, controller = controller, players = { A = player } } },
+				"A",
+				Vector3.new(0, 0, -8),
+				Vector3.new(0, 0, -14),
+				4
+			)
+			wait(controller, 3)
+			for _, emitter in emitters(runtime) do
+				if emitter.Enabled then
+					expect(emitter.Parent.Position.Z < -3.5).toBe(true)
+				end
+			end
+		end)
+
+		it("gets softer with distance and has no wisps far away", function()
+			local function look(distance)
+				local runtime, controller = newClient(Vector3.new(0, 8, distance))
+				local player = runtime:addPlayer({ Name = "A" })
+				place(runtime, player, 0, 0)
+				wait(controller, 1)
+				local strongest, wisps = 0, 0
+				for step = 1, 20 do
+					place(runtime, player, step * 0.5, 0)
+					controller:Update(1 / 30)
+				end
+				for _, emitter in emitters(runtime) do
+					if emitter.Enabled then
+						strongest = math.max(strongest, 1 - emitter.Transparency.Keypoints[2].Value)
+						if not emitter.LockedToPart then
+							wisps += 1
+						end
+					end
+				end
+				return strongest, wisps
+			end
+			local near, nearWisps = look(15)
+			local middle, middleWisps = look(110)
+			local far = look(220)
+			expect(nearWisps).toBe(2)
+			expect(middleWisps).toBe(0)
+			expect(middle < near * 0.7).toBe(true)
+			expect(far < near * 0.45).toBe(true)
+			expect(far > 0).toBe(true)
 		end)
 
 		it("does not draw fog right in front of the camera", function()
@@ -541,7 +697,10 @@ return function(t)
 		it("runs from Heartbeat at the update interval and fades out when disabled", function()
 			local runtime = t.newRuntime({ Environment = "Client" })
 			local ground = runtime.Instance.new("Part")
-			runtime.raycastHandler = function(origin)
+			runtime.raycastHandler = function(origin, direction)
+				if origin.Y + direction.Y > 0 then
+					return nil -- sideways rays look for walls
+				end
 				return { Instance = ground, Position = Vector3.new(origin.X, 0, origin.Z) }
 			end
 			runtime.workspace.CurrentCamera.CFrame = CFrame.new(0, 12, 30)

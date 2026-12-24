@@ -34,6 +34,7 @@ export type Source = {
 	FootY: number,
 	Distance: number, -- to the camera
 	TierIndex: number, -- 0 = too far away for fog
+	OpacityScale: number, -- fades smoothly with distance
 	Moving: boolean,
 	Body: FogInteraction.Collider,
 	History: { Vector3 }, -- [1] = previous update, [2] = the one before, ...
@@ -56,6 +57,11 @@ FogCharacters.__index = FogCharacters
 export type Characters = typeof(setmetatable({} :: CharactersData, FogCharacters))
 
 local BODY_RADIUS = 1.1
+local BODY_LEAD = 0.3 -- seconds
+-- In first person the ground only comes into view about six studs ahead, so
+-- your own fog has to open further away for you to see it.
+local FIRST_PERSON_LEAD = 0.65
+local FIRST_PERSON_DISTANCE = 4 -- camera to HumanoidRootPart
 local LIMB_RADIUS = 0.6
 local MOVING_SPEED = 0.6
 local TELEPORT_DISTANCE = 20
@@ -122,6 +128,7 @@ local function newSource(self: Characters, player: Player, character: Model, roo
 		FootY = position.Y - 3,
 		Distance = math.huge,
 		TierIndex = 0,
+		OpacityScale = 1,
 		Moving = false,
 		Body = {
 			Position = position,
@@ -130,6 +137,7 @@ local function newSource(self: Characters, player: Player, character: Model, roo
 			Reach = self._layout.BodyReach,
 			Bottom = position.Y - 3,
 			Top = position.Y + 2.5,
+			Lead = BODY_LEAD,
 		},
 		History = {},
 		Limbs = {},
@@ -160,6 +168,7 @@ local function findLimbs(self: Characters, source: Source)
 					Reach = self._layout.LimbReach,
 					Bottom = position.Y,
 					Top = position.Y,
+					Lead = 0,
 				},
 			})
 		end
@@ -177,6 +186,20 @@ local function pickTier(self: Characters, source: Source): number
 		end
 	end
 	return 0
+end
+
+-- Each tier's OpacityScale is reached at its MaxDistance; in between it blends.
+local function opacityAt(self: Characters, source: Source): number
+	local tiers = self._config.DistanceQuality
+	local tier = tiers[source.TierIndex]
+	if not tier then
+		return 0
+	end
+	local previous = tiers[source.TierIndex - 1]
+	local nearDistance = if previous then previous.MaxDistance else 0
+	local nearScale = if previous then previous.OpacityScale else 1
+	local t = math.clamp((source.Distance - nearDistance) / (tier.MaxDistance - nearDistance), 0, 1)
+	return nearScale + (tier.OpacityScale - nearScale) * t
 end
 
 local function updateMotion(self: Characters, source: Source, dt: number)
@@ -275,6 +298,10 @@ function FogCharacters.Update(self: Characters, dt: number, cameraPosition: Vect
 				current.LimbsReady = false
 				current.NextLimbSearch = 0
 			end
+			current.Body.Lead = if current.IsLocal and current.Distance < FIRST_PERSON_DISTANCE
+				then FIRST_PERSON_LEAD
+				else BODY_LEAD
+			current.OpacityScale = opacityAt(self, current)
 			updateMotion(self, current, dt)
 			table.insert(list, current)
 		end

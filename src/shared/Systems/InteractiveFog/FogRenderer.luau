@@ -42,7 +42,7 @@ FogRenderer.__index = FogRenderer
 
 export type Renderer = typeof(setmetatable({} :: RendererData, FogRenderer))
 
-local OPACITY_LEVELS = 24
+local OPACITY_LEVELS = 48
 local WAKE_LIFETIME = NumberRange.new(0.8, 1.5)
 FogRenderer.HOST_NAME = "HorrorKitFog"
 

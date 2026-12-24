@@ -10,7 +10,7 @@
   GameProfile enables it. First Studio test done; frame rate to be measured
   again after the fixes.
 - `examples/InteractiveFogDemo`: a place for the two-player Studio test.
-- 26 new tests in `Integration/InteractiveFog.spec.luau`.
+- 30 new tests in `Integration/InteractiveFog.spec.luau`.
 
 ## 1.1.1 — 2026-12-22
 
