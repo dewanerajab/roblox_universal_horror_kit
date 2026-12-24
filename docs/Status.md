@@ -288,6 +288,8 @@ These cannot run outside Studio and have not been run:
     held Tools (Roblox lets clients unequip Tool instances), hallucination
     figures and screen effects on a real client (only that player sees
     them, vanish on look), quest UI bound to Quest.Update.
+16. Interactive Fog with two real players: reaction visible on both clients,
+   look of both modes, frame time on a real mobile device.
 
 ## Known issues / limitations
 

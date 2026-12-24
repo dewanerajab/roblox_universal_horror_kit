@@ -101,5 +101,11 @@ The release manifest (`build/release/manifest.json`) reads this table.
 | HK_ItemSpawn | DONE | Inventory |
 | HK_EventTrigger | DONE | EventDirector |
 
+## Added after the brief
+
+| Item | Status | Where |
+|---|---|---|
+| Interactive Fog | DONE | shared/Systems/InteractiveFog, Horror/InteractiveFog, InteractiveFogController (unreleased; Studio check pending) |
+
 Tags added later: HK_Light, HK_CameraPoint and HK_EvidenceSpot (see
 MapIntegration.md).

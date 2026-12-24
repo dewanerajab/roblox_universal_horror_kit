@@ -47,3 +47,13 @@ globals:
     any: true
   UDim2:
     any: true
+  Vector2:
+    any: true
+  NumberRange:
+    any: true
+  NumberSequence:
+    any: true
+  NumberSequenceKeypoint:
+    any: true
+  ColorSequence:
+    any: true

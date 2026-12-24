@@ -148,6 +148,7 @@ returned by `context.GetModule(name)`.
 
 | Module | Methods |
 |---|---|
+| InteractiveFog | `SetMode(mode)`, `SetDensity(value)`, `SetRadius(value)`, `SetEnabled(bool)`, `ApplyPreset(name)`, `Configure(options)`, `Reset()` -> `(ok, message?)`; also on clients through `HorrorKit.Systems.InteractiveFog` |
 | Hallucination | `Trigger(player, id, force?) -> (ok, reason?)`, `SetEnabled(bool)`, `IsEnabled()`, `Tick(dt)`, `SetSeed(seed)` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |

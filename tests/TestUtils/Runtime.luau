@@ -126,6 +126,22 @@ function Runtime.new(options)
 			return false
 		end,
 	})
+	services.RunService.Heartbeat = FakeInstance.makeSignal()
+
+	-- A desktop by default; tests set TouchEnabled/KeyboardEnabled for mobile.
+	local userInput = FakeInstance.new("UserInputService", "UserInputService")
+	userInput.TouchEnabled = false
+	userInput.KeyboardEnabled = true
+	services.UserInputService = userInput
+
+	-- ChildAdded is only modelled where the framework uses it.
+	local replicatedStorage = game:FindFirstChild("ReplicatedStorage")
+	replicatedStorage.ChildAdded = FakeInstance.makeSignal()
+	FakeInstance.addHook(function(instance, _oldParent, newParent, tag)
+		if tag == nil and newParent == replicatedStorage then
+			replicatedStorage.ChildAdded:Fire(instance)
+		end
+	end)
 
 	local workspace = FakeInstance.new("Workspace", "Workspace")
 	workspace.Parent = game
@@ -142,6 +158,7 @@ function Runtime.new(options)
 	self.soundsPlayed = {}
 	self.tweens = {}
 	self.raycastHandler = nil
+	self.emittersCreated = 0
 
 	self:_installPlayers()
 	self:_installCollectionService()
@@ -215,6 +232,7 @@ function Runtime:_createInstance(className)
 		humanoid.JumpPower = 50
 		humanoid.HipHeight = 2
 		humanoid.Jump = false
+		humanoid.RigType = roblox.Enum.HumanoidRigType.R15
 		return humanoid
 	elseif className == "Sound" then
 		local sound
@@ -313,11 +331,29 @@ function Runtime:_createInstance(className)
 			end,
 		})
 		model._pivot = roblox.CFrame.new()
+		model.ModelStreamingMode = roblox.Enum.ModelStreamingMode.Default
 		return model
 	elseif className == "Attachment" then
 		local attachment = FakeInstance.new("Attachment")
 		attachment.WorldPosition = roblox.Vector3.new(0, 0, 0)
 		return attachment
+	elseif className == "ParticleEmitter" then
+		local emitter
+		emitter = FakeInstance.new("ParticleEmitter", "ParticleEmitter", {
+			Emit = function(_, count)
+				emitter._emitted += count
+			end,
+			Clear = function()
+				emitter._cleared += 1
+			end,
+		})
+		emitter._emitted = 0
+		emitter._cleared = 0
+		emitter.Enabled = true
+		emitter.Rate = 20
+		emitter.LockedToPart = false
+		runtime.emittersCreated += 1
+		return emitter
 	elseif className == "PointLight" or className == "SpotLight" then
 		local light = FakeInstance.new(className, className)
 		light.Enabled = true
@@ -656,6 +692,11 @@ function Runtime:_environment(scriptInstance)
 		CFrame = roblox.CFrame,
 		Color3 = roblox.Color3,
 		UDim2 = roblox.UDim2,
+		Vector2 = roblox.Vector2,
+		NumberRange = roblox.NumberRange,
+		NumberSequence = roblox.NumberSequence,
+		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
+		ColorSequence = roblox.ColorSequence,
 		Enum = roblox.Enum,
 		TweenInfo = table.freeze({
 			new = function(time, style, direction)

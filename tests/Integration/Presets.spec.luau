@@ -140,7 +140,7 @@ return function(t)
 			end
 		end)
 
-		it("every opt-in module (34) enabled at once boots without conflicts", function()
+		it("every opt-in module (35) enabled at once boots without conflicts", function()
 			local runtime = t.newRuntime()
 			local all = {}
 			for _, folder in runtime:find("ServerScriptService.HorrorKitServer.Modules"):GetChildren() do
@@ -154,7 +154,7 @@ return function(t)
 			for _ in all do
 				count += 1
 			end
-			expect(count).toBe(34)
+			expect(count).toBe(35)
 			local settings = {
 				SessionManager = { AutoStart = "Manual" },
 				PlayerSync = { Keys = { Ready = { Type = "boolean", ClientWritable = true, Default = false } } },

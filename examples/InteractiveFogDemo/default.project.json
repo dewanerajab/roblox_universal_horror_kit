@@ -1,0 +1,543 @@
+{
+  "name": "InteractiveFogDemo",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 128,
+        "StreamingTargetRadius": 512
+      },
+      "Ground": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            600,
+            4,
+            600
+          ],
+          "Position": [
+            0,
+            -2,
+            0
+          ],
+          "Color": [
+            0.22745098039215686,
+            0.25882352941176473,
+            0.2196078431372549
+          ],
+          "Material": "Grass",
+          "TopSurface": "Smooth"
+        }
+      },
+      "SpawnA": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            8,
+            1,
+            8
+          ],
+          "Position": [
+            0,
+            0.5,
+            0
+          ],
+          "Color": [
+            0.35294117647058826,
+            0.23529411764705882,
+            0.23529411764705882
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth",
+          "Neutral": true
+        }
+      },
+      "SpawnB": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            8,
+            1,
+            8
+          ],
+          "Position": [
+            30,
+            0.5,
+            0
+          ],
+          "Color": [
+            0.23529411764705882,
+            0.23529411764705882,
+            0.35294117647058826
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth",
+          "Neutral": true
+        }
+      },
+      "Platform": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            40,
+            1,
+            40
+          ],
+          "Position": [
+            0,
+            5.5,
+            -70
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step1": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            0.5,
+            -32
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step2": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            1.5,
+            -35
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step3": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            2.5,
+            -38
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step4": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            3.5,
+            -41
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step5": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            4.5,
+            -44
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Step6": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            14,
+            1,
+            3
+          ],
+          "Position": [
+            0,
+            5.5,
+            -47
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar1": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            -42,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar2": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            -30,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar3": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            -18,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar4": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            -6,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar5": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            6,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar6": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            18,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar7": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            30,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Pillar8": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            3,
+            14,
+            3
+          ],
+          "Position": [
+            42,
+            7,
+            24
+          ],
+          "Color": [
+            0.27450980392156865,
+            0.2901960784313726,
+            0.3058823529411765
+          ],
+          "Material": "Concrete",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Marker50": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            1,
+            12,
+            1
+          ],
+          "Position": [
+            50,
+            6,
+            12
+          ],
+          "Color": [
+            0.6274509803921569,
+            0.5490196078431373,
+            0.23529411764705882
+          ],
+          "Material": "Neon",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Marker100": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            1,
+            12,
+            1
+          ],
+          "Position": [
+            100,
+            6,
+            12
+          ],
+          "Color": [
+            0.6274509803921569,
+            0.5490196078431373,
+            0.23529411764705882
+          ],
+          "Material": "Neon",
+          "TopSurface": "Smooth"
+        }
+      },
+      "Marker200": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Size": [
+            1,
+            12,
+            1
+          ],
+          "Position": [
+            200,
+            6,
+            12
+          ],
+          "Color": [
+            0.6274509803921569,
+            0.5490196078431373,
+            0.23529411764705882
+          ],
+          "Material": "Neon",
+          "TopSurface": "Smooth"
+        }
+      }
+    },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": {
+        "ClockTime": 5.6,
+        "Brightness": 1.2,
+        "Ambient": [
+          0.22,
+          0.24,
+          0.28
+        ],
+        "OutdoorAmbient": [
+          0.25,
+          0.27,
+          0.32
+        ]
+      }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "HorrorKit": {
+        "$path": "../../src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "HorrorKitServer": {
+        "$path": "../../src/server"
+      },
+      "FogDemoServer": {
+        "$path": "Server.server.luau"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "HorrorKitClient": {
+          "$path": "../../src/client"
+        },
+        "FogDemoClient": {
+          "$path": "Client.client.luau"
+        }
+      }
+    }
+  }
+}

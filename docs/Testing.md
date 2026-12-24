@@ -65,8 +65,9 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Integration/Boot.spec.luau` | real Bootstrap scripts, server/client handshake, timeouts, module composition |
 | `Integration/Gameplay.spec.luau` | Combat, Stamina, Flashlight, Inventory (pickups), Objectives, Puzzle, Stealth, Progression (DataStore, session lock, retries), GameplayController |
 | `Integration/Multiplayer.spec.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator, MultiplayerController, SpectatorController |
+| `Integration/InteractiveFog.spec.luau` | Interactive Fog: physics, modes, two clients, streaming, limits, cleanup, API |
 | `Integration/Extensions.spec.luau` | Checkpoint, Equipment (with Combat), Quest (with Dialogue, Inventory, Progression), Hallucination and HallucinationController |
-| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 34 opt-in modules boot together |
+| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 35 opt-in modules boot together |
 | `Integration/Advanced.spec.luau` | Procedural, AdvancedAI (fake PathfindingService), DynamicEvents, Evidence, Dialogue, Cutscene, Advanced controllers |
 | `Integration/HorrorEngine.spec.luau` | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI (Stalker + custom behaviours), EventDirector, client horror controllers |
 | `Integration/WorldPlayer.spec.luau` | PlayerManager, SessionManager, RemoteManager/RemoteClient security, MapRegistry/TagMapAdapter, Spawn, Interaction, cleanup |
