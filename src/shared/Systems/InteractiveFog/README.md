@@ -9,8 +9,8 @@ tests (PC) confirmed that players see each other's fog react, that the path
 opens in first person, that walls and doors work, and that respawn, leaving,
 `Reset()` and stairs are safe. Frames per second while walking in first person
 on a weak PC: 45 without fog, 38 in Ground, 31 in FullBody. The softer edges at
-floors and walls and the current look beyond 70 studs are newer than those
-tests. Phones and three or more players are untested.
+floors and walls, the darker colours and the look beyond 70 studs are newer
+than those tests. Phones and three or more players are untested.
 
 ## How it works
 
@@ -125,22 +125,27 @@ Fog:Configure({ MaximumActiveEmitters = 60, Density = 0.4 })
 | `DistanceQuality` | 3 tiers | See below |
 | `MobileQuality` | `0.55` | On touch devices: multiplies the emitter limit and the fog area |
 | `KeepCharactersLoaded` | `false` | See Streaming |
-| `Color`, `LightInfluence`, `Texture` | grey, `1`, Roblox smoke | Look |
+| `Color`, `LightInfluence`, `Texture` | dark grey, `1`, Roblox smoke | Look |
 | `Modes` | `Ground`, `FullBody` | Layout per mode: spacing, layer heights, sizes, reach, limbs, wake |
 
 `DistanceQuality` is a list ordered by `MaxDistance` (camera to character).
 Beyond the last tier there is no fog.
 
-| Tier | Up to | RadiusScale | SizeScale | OpacityScale | UpdateEvery | Limbs | Wake |
-|---|---|---|---|---|---|---|---|
-| 1 | 70 | 1 | 1 | 0.7 | 1 | yes | yes |
-| 2 | 150 | 0.75 | 1.4 | 0.6 | 2 | no | no |
-| 3 | 300 | 0.65 | 1.4 | 0.5 | 4 | no | no |
+| Tier | Up to | RadiusScale | SizeScale | OpacityScale | Brightness | UpdateEvery | Limbs | Wake |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 70 | 1 | 1 | 0.7 | 1 | 1 | yes | yes |
+| 2 | 150 | 1 | 1.4 | 0.6 | 0.85 | 2 | no | no |
+| 3 | 300 | 0.9 | 1.4 | 0.5 | 0.75 | 4 | no | no |
 
-The reaction is easy to see up to about 80 studs and faint around 120. Beyond
-that the fog is simulated but only a hint, because a character is just a few
-pixels tall there. For a clearer signal at long range raise `OpacityScale` of
-tiers 2 and 3; the price is a pale patch around each player.
+Players must not look like white clumps, so the fog is dark grey, gets darker
+and fainter with distance (`Brightness`, `OpacityScale`), has an irregular
+outline, and slopes down away from the body. The same settings limit how far
+the reaction can be read: clearly nearby, faintly around 100 studs, and only a
+hint beyond. Raise `Brightness` and `OpacityScale` of tiers 2 and 3 for a
+clearer signal at the price of a paler patch around each player.
+
+The colours suit dark scenes. On a bright map pass a lighter `Color`, for
+example `{ 190, 195, 200 }`; in a dark one that colour is what makes clumps.
 
 `SizeScale` enlarges puffs so they blend better; their opacity is lowered to
 match. `OpacityScale` is the opacity at `MaxDistance`; it blends smoothly from the tier
@@ -176,7 +181,7 @@ client always knows where every player is.
   Puffs within 3.5 studs of the camera would cover the whole screen, so they
   are not drawn at all; invisible puffs (`Density = 0`) are not drawn either.
 - Estimated drawing, in full screens of particles (third person, walking):
-  Graveyard about 2.3, DenseFog about 5.2. FullBody costs about twice Ground.
+  Graveyard about 2.3, DenseFog about 4.9. FullBody costs about twice Ground.
 - For weak devices lower, in this order: `FogRadius`, `ParticlesPerPuff`,
   `SizeMin`/`SizeMax`, `FullBody` → `Ground`; for phones `MobileQuality`.
   `Density` changes opacity only and does not make it faster (except 0).

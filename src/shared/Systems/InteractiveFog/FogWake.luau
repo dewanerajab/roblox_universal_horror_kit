@@ -52,11 +52,11 @@ local function release(self: Wake, source: FogCharacters.Source)
 end
 
 local function acquire(self: Wake, source: FogCharacters.Source): Pair?
-	local left = self._renderer:Acquire("Wake", 1, source.Position)
+	local left = self._renderer:Acquire("Wake", 1, 1, source.Position)
 	if not left then
 		return nil
 	end
-	local right = self._renderer:Acquire("Wake", 1, source.Position)
+	local right = self._renderer:Acquire("Wake", 1, 1, source.Position)
 	if not right then
 		self._renderer:Release(left)
 		return nil

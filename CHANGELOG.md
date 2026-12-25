@@ -10,7 +10,7 @@
   GameProfile enables it. Tested in Studio with two clients on PC; phones are
   untested.
 - `examples/InteractiveFogDemo`: a place for the two-player Studio test.
-- 31 new tests in `Integration/InteractiveFog.spec.luau`.
+- 32 new tests in `Integration/InteractiveFog.spec.luau`.
 
 ## 1.1.1 — 2026-12-22
 

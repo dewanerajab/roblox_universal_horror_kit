@@ -202,10 +202,14 @@ return function(t)
 				place(runtime, player, 100, 50)
 				wait(controller, 1)
 				local heights = {}
-				local count = 0
+				local low, high = 0, 0
 				for _, emitter in emitters(runtime) do
 					if emitter.Enabled then
-						count += 1
+						if emitter.Parent.Position.Y < 3.4 then
+							low += 1
+						else
+							high += 1
+						end
 						local position = emitter.Parent.Position
 						local distance = math.sqrt((position.X - 100) ^ 2 + (position.Z - 50) ^ 2)
 						expect(distance < 14 + 2).toBe(true)
@@ -216,7 +220,9 @@ return function(t)
 						end
 					end
 				end
-				expect(count >= 20 * layers).toBe(true)
+				expect(low >= 18).toBe(true)
+				-- The upper layer slopes down outwards but surrounds the body.
+				expect(if layers == 2 then high >= 6 else high == 0).toBe(true)
 				local levels = 0
 				for _ in heights do
 					levels += 1
@@ -419,6 +425,34 @@ return function(t)
 				if emitter.Enabled then
 					expect(emitter.Parent.Position.Z < -3.5).toBe(true)
 				end
+			end
+		end)
+
+		it("does not make other players look like white clumps", function()
+			-- Kael's request. In a dark scene the ground is about 60 of 255, and the
+			-- fog gets the same light, so its colour and opacity decide the contrast.
+			for _, preset in { "Graveyard", "DenseFog", "GroundMist", "Haze", "Swamp" } do
+				local previous = math.huge
+				for _, distance in { 30, 110, 220 } do
+					local presets = t.newRuntime({ Environment = "Client" }):require(SYSTEM .. ".FogPresets")
+					local runtime, controller = newClient(Vector3.new(0, 8, distance), presets[preset])
+					local player = runtime:addPlayer({ Name = "B" })
+					place(runtime, player, 0, 0)
+					wait(controller, 1)
+					local brightest, visible = 0, 0
+					for _, emitter in emitters(runtime) do
+						if emitter.Enabled then
+							local color = emitter.Color.Keypoints[1].Value
+							brightest = math.max(brightest, color.R, color.G, color.B)
+							visible = math.max(visible, 1 - emitter.Transparency.Keypoints[2].Value)
+						end
+					end
+					expect(brightest * 255 < 150).toBe(true)
+					expect(brightest <= previous).toBe(true)
+					expect(visible > 0).toBe(true) -- still there from far away
+					previous = brightest
+				end
+				expect(previous * 255 < 115).toBe(true)
 			end
 		end)
 

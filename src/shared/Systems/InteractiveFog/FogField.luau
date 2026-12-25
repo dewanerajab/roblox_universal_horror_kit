@@ -29,6 +29,7 @@ type Puff = {
 	Phase: number, -- 0..2 pi, desynchronises the idle drift
 	Turn: number, -- spreads low-rate updates over several ticks
 	Every: number,
+	Scale: number, -- size relative to the near tier
 	Fade: number,
 	Target: number, -- fade target; 0 = retiring
 	Pending: number, -- seconds since the last simulation
@@ -59,7 +60,9 @@ type Candidate = {
 	Z: number,
 	Stride: number,
 	SizeScale: number,
-	Edge: number,
+	Brightness: number,
+	Edge: number, -- opacity of the lowest layer here
+	Upper: number, -- opacity of the layers above it
 	Priority: number,
 }
 
@@ -67,7 +70,7 @@ type FieldData = {
 	_config: FogConfig.Config,
 	_layout: FogConfig.ModeLayout,
 	_renderer: FogRenderer.Renderer,
-	_grids: { [number]: { [number]: { Column } } }, -- [stride and size][cell key]
+	_grids: { [number]: { [number]: { Column } } }, -- [stride, size, brightness][cell key]
 	_puffs: { Puff },
 	_stamp: number,
 	_clock: number,
@@ -87,13 +90,16 @@ local JITTER = 0.32 -- part of a cell
 local FLOOR_TOLERANCE = 10 -- studs; larger height differences are separate floors
 local RAY_UP = 4
 local RAY_DOWN = FLOOR_TOLERANCE -- covers a normal jump, so fog stays while a character is in the air
+local MIN_OPACITY = 0.02
 local FADE_SPEED = 1.5 -- 1/s
 local EDGE_START = 0.45 -- part of the radius where the fog starts to thin out
-local EDGE_MINIMUM = 0.12
+local EDGE_MINIMUM = 0.1
+local EDGE_NOISE = 0.7
+local NOISE_SIZE = 9 -- studs
 local MAX_NEW_COLUMNS = 24 -- per planning pass, bounds raycasts and emitter creation
 local IDLE_EVERY = 4
 local DRIFT = 0.25 -- studs
-local THINNING = 0.85 -- how much a fully disturbed puff thins out
+local THINNING = 0.95 -- how much a fully disturbed puff thins out
 local CAMERA_CLEAR = 3.5
 local CAMERA_FULL = 8
 -- Fog at the feet is mostly below the screen, and it is where players see their
@@ -190,7 +196,11 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 				local z = (iz + 0.5 + (hash(ix, iz, 2) - 0.5) * 2 * JITTER) * cell
 				local ratio = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2) / radius
 				if ratio <= 1 then
-					local edge = math.clamp((1 - ratio) / (1 - EDGE_START), 0, 1)
+					-- Large soft patches in the world bend the outline, so the fog
+					-- does not end in a circle that marks where a player is.
+					local shape = ratio * (1 - EDGE_NOISE * math.noise(x / NOISE_SIZE, z / NOISE_SIZE, 0.5))
+					local edge = math.clamp((1 - shape) / (1 - EDGE_START), 0, 1)
+					edge = edge * edge * (3 - 2 * edge)
 					table.insert(own, {
 						Source = source,
 						IX = ix,
@@ -199,7 +209,11 @@ local function gather(self: Field, sources: { FogCharacters.Source }): { Candida
 						Z = z,
 						Stride = tier.Stride,
 						SizeScale = sizeScale,
+						Brightness = tier.Brightness,
 						Edge = (EDGE_MINIMUM + (1 - EDGE_MINIMUM) * edge) * opacity,
+						-- Tall fog hugs the body and slopes down outwards; from afar a
+						-- high wall of fog would read as a clump.
+						Upper = edge * opacity * source.OpacityScale,
 						Priority = ratio,
 					})
 				end
@@ -331,16 +345,21 @@ local function findColumn(columns: { Column }, footY: number): Column?
 	return nil
 end
 
+local function opacityFor(candidate: Candidate, layer: number): number
+	return if layer == 1 then candidate.Edge else candidate.Upper
+end
+
 local function addPuff(self: Field, column: Column, layer: number, candidate: Candidate): boolean
 	local layout = self._layout
 	local ix, iz = candidate.IX, candidate.IZ
 	local height = layout.Heights[layer] + (hash(ix, iz, 10 + layer) - 0.5) * 0.6
 	local home = Vector3.new(column.X, column.GroundY :: number + height, column.Z)
-	local handle = self._renderer:Acquire("Puff", candidate.SizeScale, home)
+	local handle = self._renderer:Acquire("Puff", candidate.SizeScale, candidate.Brightness, home)
 	if not handle then
 		return false
 	end
 	self._turns += 1
+	local opacity = opacityFor(candidate, layer)
 	local puff: Puff = {
 		Handle = handle,
 		Slots = column.Puffs,
@@ -352,8 +371,9 @@ local function addPuff(self: Field, column: Column, layer: number, candidate: Ca
 		Phase = hash(ix, iz, 30 + layer) * TAU,
 		Turn = self._turns,
 		Every = 1,
-		Fade = candidate.Edge, -- particles already fade in on their own
-		Target = candidate.Edge,
+		Scale = candidate.SizeScale,
+		Fade = opacity, -- particles already fade in on their own
+		Target = opacity,
 		Pending = 0,
 		Asleep = false,
 		Shown = false, -- Step shows it once it is visible
@@ -390,7 +410,7 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 			break
 		end
 		-- Tiers with another cell or puff size get their own grid and crossfade.
-		local gridKey = candidate.Stride * 100 + candidate.SizeScale
+		local gridKey = candidate.Stride * 100 + candidate.SizeScale + candidate.Brightness * 10000
 		local grid = self._grids[gridKey]
 		if not grid then
 			grid = {}
@@ -430,9 +450,9 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 		current.Seen = stamp
 		if current.Stamp == stamp then
 			-- Already covered by a closer character; the denser edge value wins.
-			for _, puff in current.Puffs do
+			for layer, puff in current.Puffs do
 				if puff.Target > 0 then
-					puff.Target = math.max(puff.Target, candidate.Edge)
+					puff.Target = math.max(puff.Target, opacityFor(candidate, layer))
 				end
 			end
 			continue
@@ -469,8 +489,12 @@ function FogField.Plan(self: Field, sources: { FogCharacters.Source }, budget: n
 		if current.GroundY then
 			for layer = 1, layers do
 				local puff = current.Puffs[layer]
-				if puff then
-					puff.Target = candidate.Edge
+				if opacityFor(candidate, layer) < MIN_OPACITY then
+					if puff then
+						puff.Target = 0 -- not worth an emitter
+					end
+				elseif puff then
+					puff.Target = opacityFor(candidate, layer)
 					puff.Every = tier.UpdateEvery
 				elseif addPuff(self, current, layer, candidate) then
 					current.Puffs[layer].Every = tier.UpdateEvery
@@ -597,7 +621,14 @@ function FogField.Step(self: Field, dt: number, sources: { FogCharacters.Source 
 		local motion = puff.Motion
 		local position = puff.Home + motion.Offset
 		local flow, weight = sampleAll(self, puff, position, sources)
-		FogInteraction.Integrate(motion, flow, weight, elapsed, config.RecoverySpeed, layout.MaxDisplacement)
+		FogInteraction.Integrate(
+			motion,
+			flow,
+			weight,
+			elapsed,
+			config.RecoverySpeed,
+			layout.MaxDisplacement * puff.Scale
+		)
 		if puff.Column.Room then
 			keepInRoom(motion, puff.Column.Room)
 		end

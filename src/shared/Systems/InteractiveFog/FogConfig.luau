@@ -38,6 +38,7 @@ export type QualityTier = {
 	RadiusScale: number,
 	SizeScale: number, -- larger puffs overlap more and look smoother from afar; opacity is adjusted
 	OpacityScale: number, -- opacity at MaxDistance; blends in between, so far fog is not a pale patch
+	Brightness: number, -- multiplies Color, so far fog sinks into the dark
 	UpdateEvery: number, -- simulate a puff every N fog updates
 	MaxLayers: number,
 	Limbs: boolean,
@@ -89,6 +90,7 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 			RadiusScale = 1,
 			SizeScale = 1,
 			OpacityScale = 0.7,
+			Brightness = 1,
 			UpdateEvery = 1,
 			MaxLayers = 3,
 			Limbs = true,
@@ -97,9 +99,10 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 		{
 			MaxDistance = 150,
 			Stride = 1,
-			RadiusScale = 0.75,
+			RadiusScale = 1,
 			SizeScale = 1.4,
 			OpacityScale = 0.6,
+			Brightness = 0.85,
 			UpdateEvery = 2,
 			MaxLayers = 3,
 			Limbs = false,
@@ -108,9 +111,10 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 		{
 			MaxDistance = 300,
 			Stride = 1,
-			RadiusScale = 0.65,
+			RadiusScale = 0.9,
 			SizeScale = 1.4,
 			OpacityScale = 0.5,
+			Brightness = 0.75,
 			UpdateEvery = 4,
 			MaxLayers = 2,
 			Limbs = false,
@@ -119,7 +123,8 @@ FogConfig.Defaults = TableUtil.DeepFreeze({
 	},
 	MobileQuality = 0.55,
 	KeepCharactersLoaded = false,
-	Color = { 196, 202, 210 },
+	-- Made for dark scenes; a bright map can use a lighter grey.
+	Color = { 128, 133, 139 },
 	LightInfluence = 1,
 	-- Ships with every Roblox client (the texture of the built-in Smoke object).
 	Texture = "rbxasset://textures/particles/smoke_main.dds",
@@ -205,6 +210,7 @@ local fields: { [string]: Schema.SchemaNode } = {
 			RadiusScale = number(0.1, 1),
 			SizeScale = number(0.5, 3),
 			OpacityScale = number(0, 1),
+			Brightness = number(0, 1),
 			UpdateEvery = number(1, FogConfig.MAX_UPDATE_EVERY, true),
 			MaxLayers = number(1, 5, true),
 			Limbs = Schema.Boolean(),

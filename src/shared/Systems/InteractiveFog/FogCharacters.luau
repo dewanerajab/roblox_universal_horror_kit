@@ -302,6 +302,9 @@ function FogCharacters.Update(self: Characters, dt: number, cameraPosition: Vect
 				then FIRST_PERSON_LEAD
 				else BODY_LEAD
 			current.OpacityScale = opacityAt(self, current)
+			-- Larger far puffs need a larger push, or they cover the parted path.
+			local tier = self._config.DistanceQuality[current.TierIndex]
+			current.Body.Reach = self._layout.BodyReach * (if tier then tier.SizeScale else 1)
 			updateMotion(self, current, dt)
 			table.insert(list, current)
 		end

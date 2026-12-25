@@ -5,6 +5,9 @@
 	the same look fields, so switching from any preset to any other always gives
 	the same result. Performance fields (MaximumActiveEmitters, UpdateInterval,
 	DistanceQuality, MobileQuality) and Enabled are never touched by a preset.
+
+	The colours are fairly dark on purpose. In a dark scene a light grey is several
+	times brighter than the ground and makes players look like white clumps.
 ]]
 
 export type Preset = {
@@ -29,7 +32,7 @@ local FogPresets: { [string]: Preset } = {
 		ParticleSpeed = 0.45,
 		RecoverySpeed = 0.9,
 		InteractionSensitivity = 1.1,
-		Color = { 205, 212, 220 },
+		Color = { 134, 140, 146 },
 		LightInfluence = 1,
 	},
 	-- Cold, knee-deep fog with a long visible trail.
@@ -41,7 +44,7 @@ local FogPresets: { [string]: Preset } = {
 		ParticleSpeed = 0.3,
 		RecoverySpeed = 0.45,
 		InteractionSensitivity = 1.2,
-		Color = { 176, 190, 204 },
+		Color = { 110, 118, 126 },
 		LightInfluence = 1,
 	},
 	-- Heavy greenish ground fog that moves slowly.
@@ -53,7 +56,7 @@ local FogPresets: { [string]: Preset } = {
 		ParticleSpeed = 0.2,
 		RecoverySpeed = 0.35,
 		InteractionSensitivity = 0.9,
-		Color = { 150, 168, 138 },
+		Color = { 98, 110, 90 },
 		LightInfluence = 1,
 	},
 	-- Light haze around the whole body.
@@ -65,7 +68,7 @@ local FogPresets: { [string]: Preset } = {
 		ParticleSpeed = 0.4,
 		RecoverySpeed = 0.7,
 		InteractionSensitivity = 1,
-		Color = { 200, 204, 210 },
+		Color = { 130, 134, 140 },
 		LightInfluence = 1,
 	},
 	-- Thick fog around the whole body.
@@ -77,7 +80,7 @@ local FogPresets: { [string]: Preset } = {
 		ParticleSpeed = 0.3,
 		RecoverySpeed = 0.5,
 		InteractionSensitivity = 1.2,
-		Color = { 184, 190, 198 },
+		Color = { 114, 119, 125 },
 		LightInfluence = 1,
 	},
 }

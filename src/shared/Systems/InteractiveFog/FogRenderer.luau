@@ -105,10 +105,12 @@ function FogRenderer.Advance(self: Renderer, dt: number)
 	self._clock += dt
 end
 
-local function applyStyle(self: Renderer, handle: Handle, style: string, scale: number)
+local function applyStyle(self: Renderer, handle: Handle, style: string, scale: number, brightness: number)
 	local config, layout, emitter = self._config, self._layout, handle.Emitter
 	emitter.Texture = config.Texture
-	emitter.Color = ColorSequence.new(Color3.fromRGB(config.Color[1], config.Color[2], config.Color[3]))
+	emitter.Color = ColorSequence.new(
+		Color3.fromRGB(config.Color[1] * brightness, config.Color[2] * brightness, config.Color[3] * brightness)
+	)
 	emitter.LightInfluence = config.LightInfluence
 	emitter.LightEmission = 0
 	emitter.Rotation = NumberRange.new(0, 360)
@@ -139,7 +141,7 @@ local function applyStyle(self: Renderer, handle: Handle, style: string, scale: 
 	-- Drawn slightly towards the camera, so the straight line where a particle
 	-- meets the floor or a wall falls on its soft edge.
 	emitter.ZOffset = SURFACE_OFFSET
-	handle.Style = style .. scale
+	handle.Style = style .. scale .. ":" .. brightness
 	handle.Revision = self._revision
 end
 
@@ -167,14 +169,20 @@ end
 
 --[[
 	Takes an emitter from the pool, or returns nil when the limit is reached.
-	style: "Puff" or "Wake"; scale: size of the puffs. The emitter is placed but does not emit yet.
+	style: "Puff" or "Wake"; scale and brightness: of the puffs. The emitter is placed but does not emit yet.
 ]]
-function FogRenderer.Acquire(self: Renderer, style: string, scale: number, position: Vector3): Handle?
+function FogRenderer.Acquire(
+	self: Renderer,
+	style: string,
+	scale: number,
+	brightness: number,
+	position: Vector3
+): Handle?
 	if self._active >= self._maximum then
 		return nil
 	end
 	-- Prefer a free emitter that already has this style; released first, reused first.
-	local key = style .. scale
+	local key = style .. scale .. ":" .. brightness
 	local index: number? = nil
 	for candidate, handle in self._free do
 		if handle.ReadyAt <= self._clock then
@@ -195,7 +203,7 @@ function FogRenderer.Acquire(self: Renderer, style: string, scale: number, posit
 	end
 	handle.Emitter:Clear()
 	if handle.Style ~= key or handle.Revision ~= self._revision then
-		applyStyle(self, handle, style, scale)
+		applyStyle(self, handle, style, scale, brightness)
 	end
 	handle.Pooled = false
 	handle.Attachment.Position = position
