@@ -242,6 +242,8 @@ return function(t)
 			expect(heard).toEqual({ "Scream" })
 			expect(audio:PlayFor(player, "Missing")).toBe(false)
 			global.Ended:Fire()
+			expect(global:IsDestroyed()).toBe(false) -- clients may still be playing it
+			task.wait(2.1)
 			expect(global:IsDestroyed()).toBe(true)
 		end)
 
@@ -277,6 +279,8 @@ return function(t)
 			expect(equalizer.HighGain).toBe(8)
 			local anchor = sound.Parent
 			sound.Ended:Fire()
+			expect(anchor:IsDestroyed()).toBe(false)
+			task.wait(2.1)
 			expect(sound:IsDestroyed()).toBe(true)
 			expect(anchor:IsDestroyed()).toBe(true)
 		end)

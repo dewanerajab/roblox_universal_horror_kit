@@ -20,6 +20,8 @@ clients. No existing module, kernel or profile behaviour changed.
   `ShowWatcher` puts somebody in plain sight behind the player, or ahead of
   them while the game covers the screen (`Ahead`, client State `View.Covered`).
 - Audio: `Equalizer` per sound, so that a sound can be shaped for phone speakers.
+- Audio: a finished sound stays for two seconds. Short sounds were removed on the
+  server before clients had played them.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
 - Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a

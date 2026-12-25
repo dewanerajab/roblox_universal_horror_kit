@@ -28,7 +28,8 @@
 	cut Low and raise Mid and High instead of the volume alone.
 
 	Unknown keys return false and log a warning. Sound instances created by
-	the server are cleaned up when they finish (non-looped) or on shutdown.
+	the server are cleaned up shortly after they finish (non-looped), so that
+	clients hear them to the end, or on shutdown.
 	Events: Audio.Played(key, mode)
 	Remotes to the client: Audio.Play(key, sound), Audio.Hush(seconds, level)
 ]]
@@ -50,6 +51,10 @@ type SoundDefinition = {
 	RollOffMode: string?,
 	Equalizer: { Low: number?, Mid: number?, High: number? }?,
 }
+
+-- Seconds a finished sound stays. Clients start it later than the server does, and
+-- a knock of half a second was gone before they had heard it.
+local LINGER = 2
 
 local context: CoreTypes.ModuleContext? = nil
 local sounds: { [string]: SoundDefinition } = {}
@@ -125,10 +130,12 @@ local function makeSound(key: string, definition: SoundDefinition, parent: Insta
 	if not sound.Looped then
 		local trove = ctx().Trove
 		sound.Ended:Once(function()
-			trove:Remove(sound)
-			if owned then
-				trove:Remove(owned)
-			end
+			task.delay(LINGER, function()
+				trove:Remove(sound)
+				if owned then
+					trove:Remove(owned)
+				end
+			end)
 		end)
 	end
 	ctx().Trove:Add(sound)

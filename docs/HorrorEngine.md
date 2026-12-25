@@ -77,8 +77,8 @@ sound, `PlayFor(player, key)` for one player (played by `AudioController`),
 `Hush(player, seconds, level?)` fades that ambience for one player only and
 brings it back afterwards: silence as a warning, without a new sound. Set
 `RollOffMode = "InverseTapered"` when a 3D sound must end at its maximum distance.
-Server-created sounds are named `HK_<key>` and cleaned up when they end or on
-shutdown.
+Server-created sounds are named `HK_<key>` and cleaned up two seconds after they
+end, so that clients play short ones to the end, or on shutdown.
 
 ## Atmosphere
 
