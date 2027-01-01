@@ -72,6 +72,11 @@ clients. No existing module, kernel or profile behaviour changed.
 - Suspense (`server/Modules/Horror`): tension that builds, peaks and lets players
   rest, from fear, chases, separation, progress and time. It paces EventDirector,
   Encounters, Traces, Atmosphere and ambience. Guide in docs/Suspense.md.
+- Narrative (`server/Modules/Gameplay`): clues that fit more than one theory,
+  conflicts between clues, collections, and a choice at the end with an open, team,
+  fixed or random truth. Example in `examples/TwoStories`, guide in docs/Narrative.md.
+- Journal: entries with versions that differ per player (`Set`, `Versions`, through
+  Perception), `HasEntry(id)`, `GetAll(player?)`. Perception: `HasVersion(set, version)`.
 - EventDirector and Encounters: `SetPaused(bool)`, `IsPaused()`.
 - Proximity: `IsOccupied(zoneId)`, `GetNearestTo(position)`.
 - Audio: `Release(sound)`. EventDirector: `HasEvent(name)`.

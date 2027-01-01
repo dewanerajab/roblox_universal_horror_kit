@@ -26,3 +26,5 @@ check games/YangMemanggil client
 check examples/EnvironmentalMemory server
 check examples/UncannyMimic server
 check examples/EmptyHouse server
+check examples/TwoStories server
+check examples/TwoStories client

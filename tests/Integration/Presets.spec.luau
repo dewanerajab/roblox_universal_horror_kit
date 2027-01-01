@@ -29,6 +29,7 @@ local TICKING = {
 	"Anticipation",
 	"Traces",
 	"Suspense",
+	"Narrative",
 }
 
 local function deepCopy(value)
@@ -143,7 +144,7 @@ return function(t)
 			end
 		end)
 
-		it("every opt-in module (47) enabled at once boots without conflicts", function()
+		it("every opt-in module (48) enabled at once boots without conflicts", function()
 			local runtime = t.newRuntime()
 			local all = {}
 			for _, folder in runtime:find("ServerScriptService.HorrorKitServer.Modules"):GetChildren() do
@@ -157,7 +158,7 @@ return function(t)
 			for _ in all do
 				count += 1
 			end
-			expect(count).toBe(47)
+			expect(count).toBe(48)
 			local settings = {
 				SessionManager = { AutoStart = "Manual" },
 				PlayerSync = { Keys = { Ready = { Type = "boolean", ClientWritable = true, Default = false } } },

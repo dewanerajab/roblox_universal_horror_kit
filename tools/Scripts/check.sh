@@ -11,4 +11,5 @@ tools/Scripts/build.sh build/YangMemanggil.rbxl games/YangMemanggil/default.proj
 tools/Scripts/build.sh build/EnvironmentalMemoryDemo.rbxl examples/EnvironmentalMemory/default.project.json
 tools/Scripts/build.sh build/UncannyMimicDemo.rbxl examples/UncannyMimic/default.project.json
 tools/Scripts/build.sh build/EmptyHouseDemo.rbxl examples/EmptyHouse/default.project.json
+tools/Scripts/build.sh build/TwoStoriesDemo.rbxl examples/TwoStories/default.project.json
 echo "All checks passed."

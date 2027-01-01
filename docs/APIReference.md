@@ -155,11 +155,12 @@ returned by `context.GetModule(name)`.
 | Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?, Action?, Quirks?, Level? }?) -> (ok, reason?, quirks?)`, `SetLevel(level)`, `GetLevel()`, `Expose(observer) -> boolean`, `GetImpostor(observer) -> entity?`, `Hide(observer)`, `IsActive(observer)`; event `Mimic.Exposed(entity, player, cause)` |
 | Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `Change(id, object, apply, { To?, Points?, When?, Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, object)` |
 | EnvironmentalMemory | `GetVisits(zoneId, player?) -> number`, `IsOccupied(zoneId) -> boolean`, `Reset()`; events `Memory.Visited(zoneId, visit, player?)`, `Memory.Returned(zoneId, visit, player)`, `Memory.Changed(zoneId, visit, kind, objectId, player?)`, `Memory.Reset()` |
-| Perception | `GetVersion(player, set) -> version?`, `SetVersion(player, set, version?) -> (ok, reason?)`, `SetLayer(player, name, changes?)`, `Reshuffle()`, `SetSeed(seed)`; event `Perception.Assigned(player, set, version?)` |
+| Perception | `HasVersion(set, version)`, `GetVersion(player, set) -> version?`, `SetVersion(player, set, version?) -> (ok, reason?)`, `SetLayer(player, name, changes?)`, `Reshuffle()`, `SetSeed(seed)`; event `Perception.Assigned(player, set, version?)` |
 | Anticipation | `Run(name, player?) -> (ok, reason?)`, `Cancel(name)`, `IsRunning(name)`, `GetFalseCount(name)`, `Reset()`; events `Anticipation.Started`, `Reacted`, `Waiting`, `Resolved`. Guide: Anticipation.md |
 | Traces | `SetEnabled(bool)`, `IsEnabled()`, `IsActive(name)`, `GetTimes(name)`, `Hurry(name)`, `Reset()`; events `Traces.Left(name, kind, detail)`, `Traces.Vanished(name, player?)`. Guide: Traces.md |
 | Suspense | `GetTension()`, `GetPhase()`, `GetProgress()`, `SetProgress(0..1?)`, `AddTension(amount)`, `SetPhase(phase)`, `SetEnabled(bool)`, `IsEnabled()`, `Reset()`, `Tick(dt)`; event `Suspense.PhaseChanged(phase, previous?, reason)`. Guide: Suspense.md |
-| Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `GetAll()`, `Reset()` |
+| Narrative | `GetClues()`, `GetConflicts()`, `GetScores() -> { [theory]: { For, Against } }`, `GetTruth()`, `SetTruth(theory)`, `OpenChoice() -> (ok, reason?)`, `Choose(player, theory) -> (ok, reason?)`, `Conclude() -> (ok, reason?)`, `IsChoiceOpen()`, `GetResult()`, `Reset()`, `Tick(dt)`; events `Narrative.ClueFound`, `Conflict`, `Collected`, `ChoiceOpened`, `Chosen`, `Concluded`. Guide: Narrative.md |
+| Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `HasEntry(id)`, `GetAll(player?)`, `Reset()` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
 | Audio | `Has(key)`, `PlayAt(key, instance \| Vector3) -> Sound?`, `PlayFor(player, key) -> boolean`, `PlayGlobal(key) -> Sound?`, `SetAmbient(key?) -> boolean`, `GetAmbient()`, `Release(sound)`, `Hush(player, seconds, level?)` |
@@ -204,7 +205,7 @@ Client: MultiplayerController (`SetSync`, `Revive`, `CancelRevive`,
 `MonsterAttack`; State `Round.State`, `Spectator.State`) and
 SpectatorController (`Next`, `Previous`, `GetTarget`).
 
-Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`,
+Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`, `ChooseTheory`,
 `SubmitPuzzle`, `UseWeapon`; State `Inventory.Items`, `Objectives.List`,
 `Progression.Data`, `Stealth.Hidden`).
 

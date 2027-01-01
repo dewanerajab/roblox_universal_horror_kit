@@ -51,7 +51,7 @@
 
 	A new version appears while the player does not see the object.
 
-	API: GetVersion(player, set) --> version?, SetVersion(player, set, version?) --> (ok, reason?),
+	API: HasVersion(set, version), GetVersion(player, set) --> version?, SetVersion(player, set, version?) --> (ok, reason?),
 	     SetLayer(player, layer, changes?) (changes of another module; nil removes them),
 	     Reshuffle() (new versions for Split and Random), SetSeed(seed)
 	Reasons: UnknownSet, UnknownVersion, NotTracked
@@ -304,6 +304,10 @@ local function track(player: Player)
 end
 
 -- API -------------------------------------------------------------------------------
+
+function Perception.HasVersion(_self: any, setName: string, version: string): boolean
+	return sets[setName] ~= nil and sets[setName].Versions[version] ~= nil
+end
 
 function Perception.GetVersion(_self: any, player: Player, setName: string): string?
 	local view = views[player]

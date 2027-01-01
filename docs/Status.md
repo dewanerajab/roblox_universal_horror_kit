@@ -67,9 +67,12 @@ Checked outside Studio only. PENDING in Studio: `examples/EmptyHouse`; whether a
 noticed at `StopsAt` 25, and a playtest of the waits,
 of `MaxFalse` and of how close a window light should let players come.
 
-## Unreleased: Suspense
+## Unreleased: Suspense and Narrative
 
-Checked outside Studio only. PENDING: a playtest with real players. The rates, the
+Checked outside Studio only. PENDING in Studio: `examples/TwoStories` with one and two
+players: both read a different letter, the notebook fits on the screen, the mouse is
+free during the choice in first person, and the choice waits for both. PENDING: a
+playtest of Suspense with real players. The rates, the
 length of each phase and the tension per event are starting values that no player
 has tried yet.
 
