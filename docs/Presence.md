@@ -9,7 +9,7 @@ Settings, reasons and events are listed in full at the top of each source file.
 | `Multiplayer/Proximity` | Who is separated, who can see whom, where was everyone? |
 | `Multiplayer/Radio` | Deliver a line of text to chosen players; remember on the server if it was true |
 | `Horror/Encounters` | Is it time for an encounter, and for whom? |
-| `Horror/Mimic` | Show one player a figure, a distant walker or a glimpse nobody else sees |
+| `Horror/Mimic` | Show one player a figure, a distant walker, a double or a glimpse nobody else sees; or send an impostor after the team |
 | `Horror/Unseen` | Change part of the map only while nobody is looking |
 | `Gameplay/Journal` | What has the team found so far? |
 
@@ -55,7 +55,9 @@ encounters:Register("FamiliarStranger", {
 ## Changes behind the player
 
 `Unseen:Move(id, part, cframe, { Delay, MaxDistance, OnApplied })` waits until no
-living player can see the part at its old or its new place, then moves it. The
+living player can see the part at its old or its new place, then moves it.
+`Unseen:Change(id, object, apply, options)` does the same for any other change to a
+part or a model. For rooms that change between visits see EnvironmentalMemory.md. The
 check runs on the server with the facing of each character, so it uses a wide
 angle (`ViewAngle`, 75 degrees to each side) and refuses anything closer than
 `MinDistance`. With `MaxDistance` it also waits for a player to be near, for
@@ -117,3 +119,66 @@ Both take a `Manner`, so that players do not learn what such a figure does:
 | `Backward` | crosses with its back first | leaves without turning its back |
 | `Turn` | stops halfway and looks for two seconds | stands with its back to the player, turns round slowly, leaves |
 | `Mirror` | as `Walk` | moves aside when the player does, and stays up to 9 seconds |
+
+## Doubles that are not quite right
+
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
+`Mimic:ShowDouble(observer, subject, options)` sends somebody with a teammate's look
+who stays for a while: it stands there, comes closer or follows. Something about
+it is always wrong, so a careful player can tell. `Behavior` decides what it is:
+
+| | `"Interact"` (default) | `"Attack"` |
+|---|---|---|
+| Who sees it | The observer only | Everybody |
+| What it does | Comes close, speaks, follows, stares. It cannot harm | Pretends first, then hunts |
+| Found out | Gone | Stares for `RevealTime`, then attacks |
+| Needs | Proximity | Also Entities and AI, and Combat for damage |
+
+```lua
+Modules = { Proximity = true, Mimic = true, Entities = true, AI = true, AdvancedAI = true, Combat = true }
+ModuleSettings = {
+	Mimic = {
+		Behavior = "Attack",
+		Quirks = { "LateHead", "Halting", "FacesAway", "Stare" }, -- default all
+		Level = 0,           -- 0 subtle, 1 obvious
+		LevelGrowth = 0.15,  -- more obvious after every double a player saw
+		Attack = { DisguiseTime = 40, HuntTime = 25, Damage = 25 },
+	},
+}
+```
+
+| Kind | Quirk | What players see | From level |
+|---|---|---|---|
+| Movement | `LateHead` | The head follows them too late | 0 |
+| | `Halting` | It stops in the middle of a walk | 0 |
+| | `Still` | It does not breathe or shift | 0 |
+| Position | `Tilted` | It leans a little | 0.25 |
+| | `FacesAway` | It stands with its back turned | 0.3 |
+| | `TooClose` | It comes much nearer than a person would | 0.5 |
+| Behaviour | `Unresponsive` | It says nothing and does not turn to them | 0.1 |
+| | `Copy` | It repeats their steps with a delay | 0.4 |
+| | `Stare` | Its eyes never leave them, further than a neck turns | 0.4 |
+
+A double has one quirk below level 0.5, up to two from there and up to three at
+level 1. Those that contradict each other never come together. Call
+`Mimic:SetLevel(level)` to tie it to the story instead of the count; the level
+starts over when a session ends.
+
+The place has the rules of a figure: cover 15 to 25 studs ahead, and the real
+teammate far away and out of sight. An interacting double walks in straight
+lines and stops at walls and ledges. An impostor moves like any entity, so turn on
+AdvancedAI if it should walk around corners. It appears only where no player can
+see it, and it drops its disguise when somebody stays close to it, when a player
+sees it together with the real teammate, when it is hurt or stunned, when its time
+is over, or when the game calls `Mimic:Expose(observer)`. Each time
+`Mimic.Exposed(entity, player, cause)` is published, for a sound or a jumpscare.
+
+The head and the lean are made in code. A strange way of walking needs an
+animation of your own: change `HK_Animation_walk` on the rig in `Dress`. With
+`Dress` the double counts as nobody in particular, and the real teammate may
+be near.
+
+`examples/UncannyMimic` is a hall with pillars where doubles and impostors come every
+few seconds, also for a single player. Build it with
+`rojo build examples/UncannyMimic/default.project.json -o build/UncannyMimicDemo.rbxl`.

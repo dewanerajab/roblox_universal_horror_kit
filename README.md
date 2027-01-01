@@ -10,6 +10,11 @@ modules, without rewriting the Core.
 **Version:** 1.1.1 (all phases 0–8, plus Checkpoint, Equipment, Quest and Hallucination; fixes from the first Studio test). See
 [docs/Status.md](docs/Status.md) for what is done, tested and pending.
 
+> **Not yet tested in Roblox Studio:** EnvironmentalMemory, Perception, Anticipation,
+> Traces, Suspense, Narrative (with Journal versions per player) and `Mimic:ShowDouble`.
+> They pass the tests outside Studio only. All of them are off unless your profile
+> enables them. What is left to check is in [docs/Status.md](docs/Status.md).
+
 > Developed entirely outside Roblox Studio. Nothing here modifies Studio.
 > Integration is a separate, explicit step (docs/Installation.md).
 

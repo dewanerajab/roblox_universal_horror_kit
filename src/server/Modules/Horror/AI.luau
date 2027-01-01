@@ -23,7 +23,7 @@
 	last known position when the target is lost -> Patrol.
 
 	Control: ai:Stun(entity, seconds), ai:Alert(entity, position, searchTime?),
-	         ai:IsHidden(entity, player)
+	         ai:IsHidden(entity, player), ai:GetBehavior(name)
 
 	Events: AI.TargetSpotted(entity, player), AI.TargetLost(entity, player),
 	        AI.Attack(entity, player), AI.Stunned(entity, seconds),
@@ -204,6 +204,11 @@ function AI.RegisterBehavior(_self: any, name: string, behavior: Behavior)
 	assert(type(behavior) == "table" and type(behavior.Update) == "function", "Behavior needs an Update function")
 	assert(behaviors[name] == nil, "Behavior '" .. name .. "' is already registered")
 	behaviors[name] = behavior
+end
+
+-- A registered behaviour, for one that builds on another (a disguise before "Stalker").
+function AI.GetBehavior(_self: any, name: string): Behavior?
+	return behaviors[name]
 end
 
 function AI.GetBrain(_self: any, entity: any): Brain?

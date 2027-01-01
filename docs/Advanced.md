@@ -122,7 +122,8 @@ tracked player with a character. Lights are map objects tagged `HK_Light`
 (a Light, or a part/model containing Lights; optional `HK_Group`).
 
 API: `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`,
-`RestoreLights()`, `IsOutage()`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)`.
+`RestoreLights()`, `IsOutage()`, `SetLight(light, enabled)` (a lasting change
+that an outage or flicker in progress will not undo), `GetLight(light)`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)`.
 Events: `Dynamic.Started(name, info)`, `Dynamic.Ended(name)`.
 Settings: `Events`, `AutoTick` (true), `Seed`.
 

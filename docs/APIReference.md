@@ -149,20 +149,26 @@ returned by `context.GetModule(name)`.
 | Module | Methods |
 |---|---|
 | Hallucination | `Trigger(player, id, force?) -> (ok, reason?)`, `SetEnabled(bool)`, `IsEnabled()`, `Tick(dt)`, `SetSeed(seed)` |
-| Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
+| Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `IsInZone(player, zoneId)`, `IsOccupied(zoneId)`, `GetNearestTo(position) -> (distance, player?)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
 | Radio | `Send({ To, From, Text, Values?, Mimic?, Kind? }) -> (ok, reason?)`, `GetLabel(player)`, `GetLog()` |
-| Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
-| Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `Hide(observer)`, `IsActive(observer)` |
-| Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, part)` |
-| Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `GetAll()`, `Reset()` |
+| Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `SetPaused(bool)`, `IsPaused()`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
+| Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?, Action?, Quirks?, Level? }?) -> (ok, reason?, quirks?)`, `SetLevel(level)`, `GetLevel()`, `Expose(observer) -> boolean`, `GetImpostor(observer) -> entity?`, `Hide(observer)`, `IsActive(observer)`; event `Mimic.Exposed(entity, player, cause)` |
+| Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `Change(id, object, apply, { To?, Points?, When?, Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, object)` |
+| EnvironmentalMemory | `GetVisits(zoneId, player?) -> number`, `IsOccupied(zoneId) -> boolean`, `Reset()`; events `Memory.Visited(zoneId, visit, player?)`, `Memory.Returned(zoneId, visit, player)`, `Memory.Changed(zoneId, visit, kind, objectId, player?)`, `Memory.Reset()` |
+| Perception | `HasVersion(set, version)`, `GetVersion(player, set) -> version?`, `SetVersion(player, set, version?) -> (ok, reason?)`, `SetLayer(player, name, changes?)`, `Reshuffle()`, `SetSeed(seed)`; event `Perception.Assigned(player, set, version?)` |
+| Anticipation | `Run(name, player?) -> (ok, reason?)`, `Cancel(name)`, `IsRunning(name)`, `GetFalseCount(name)`, `Reset()`; events `Anticipation.Started`, `Reacted`, `Waiting`, `Resolved`. Guide: Anticipation.md |
+| Traces | `SetEnabled(bool)`, `IsEnabled()`, `IsActive(name)`, `GetTimes(name)`, `Hurry(name)`, `Reset()`; events `Traces.Left(name, kind, detail)`, `Traces.Vanished(name, player?)`. Guide: Traces.md |
+| Suspense | `GetTension()`, `GetPhase()`, `GetProgress()`, `SetProgress(0..1?)`, `AddTension(amount)`, `SetPhase(phase)`, `SetEnabled(bool)`, `IsEnabled()`, `Reset()`, `Tick(dt)`; event `Suspense.PhaseChanged(phase, previous?, reason)`. Guide: Suspense.md |
+| Narrative | `GetClues()`, `GetConflicts()`, `GetScores() -> { [theory]: { For, Against } }`, `GetTruth()`, `SetTruth(theory)`, `OpenChoice() -> (ok, reason?)`, `Choose(player, theory) -> (ok, reason?)`, `Conclude() -> (ok, reason?)`, `IsChoiceOpen()`, `GetResult()`, `Reset()`, `Tick(dt)`; events `Narrative.ClueFound`, `Conflict`, `Collected`, `ChoiceOpened`, `Chosen`, `Concluded`. Guide: Narrative.md |
+| Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `HasEntry(id)`, `GetAll(player?)`, `Reset()` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
-| Audio | `Has(key)`, `PlayAt(key, instance \| Vector3) -> Sound?`, `PlayFor(player, key) -> boolean`, `PlayGlobal(key) -> Sound?`, `SetAmbient(key?) -> boolean`, `GetAmbient()`, `Hush(player, seconds, level?)` |
+| Audio | `Has(key)`, `PlayAt(key, instance \| Vector3) -> Sound?`, `PlayFor(player, key) -> boolean`, `PlayGlobal(key) -> Sound?`, `SetAmbient(key?) -> boolean`, `GetAmbient()`, `Release(sound)`, `Hush(player, seconds, level?)` |
 | Atmosphere | `SetPreset(name, transition?) -> (ok, reason?)`, `GetPreset()`, `HasPreset(name)` |
-| Entities | `Spawn(type, at?) -> (Entity?, reason?)`, `Despawn(entity)`, `DespawnAll(type?) -> number`, `Get(id)`, `GetByModel(model)`, `GetAll(type?)`, `SetState(entity, state) -> (ok, reason?)`, `ValidateTemplates() -> {string}` |
-| AI | `RegisterBehavior(name, {Update, Start?})`, `GetBrain(entity)`, `GetRoot(entity)`, `CanSee(entity, player)`, `FindTarget(entity, range, requireSight?)`, `DistanceTo(entity, position)`, `MoveTo(entity, position, speed?)`, `AddVisibilityFilter(fn) -> remove`, `Tick(dt)` |
+| Entities | `Spawn(type, at?, model?) -> (Entity?, reason?)`, `Despawn(entity)`, `DespawnAll(type?) -> number`, `Get(id)`, `GetByModel(model)`, `GetAll(type?)`, `SetState(entity, state) -> (ok, reason?)`, `DefineType(name, config)`, `ValidateTemplates() -> {string}` |
+| AI | `RegisterBehavior(name, {Update, Start?})`, `GetBrain(entity)`, `GetBehavior(name)`, `GetRoot(entity)`, `CanSee(entity, player)`, `FindTarget(entity, range, requireSight?)`, `DistanceTo(entity, position)`, `MoveTo(entity, position, speed?)`, `AddVisibilityFilter(fn) -> remove`, `Tick(dt)` |
 | AI (Phase 4 additions) | `Stun(entity, seconds) -> boolean`, `Alert(entity, position, searchTime?) -> boolean`, `IsHidden(entity, player)` |
-| EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
+| EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `HasEvent(name)`, `SetPaused(bool)`, `IsPaused()`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
 
 ## Gameplay (server, opt-in modules)
 
@@ -199,7 +205,7 @@ Client: MultiplayerController (`SetSync`, `Revive`, `CancelRevive`,
 `MonsterAttack`; State `Round.State`, `Spectator.State`) and
 SpectatorController (`Next`, `Previous`, `GetTarget`).
 
-Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`,
+Client: GameplayController (`SetSprinting`, `SetFlashlight`, `UseItem`, `ChooseTheory`,
 `SubmitPuzzle`, `UseWeapon`; State `Inventory.Items`, `Objectives.List`,
 `Progression.Data`, `Stealth.Hidden`).
 
@@ -209,7 +215,7 @@ Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and
 
 Client controllers (`client/Controllers/Horror`): HallucinationController
 (`SetPresenter(kind, fn)`, `Tick(dt)`, `Clear()`; State `Hallucination.Active`), MimicController
-(`Tick(dt)`; client event `Mimic.Line(text, model)`), HorrorStateController
+(`Tick(dt)`; client event `Mimic.Line(text, model)`), DoubleController (`Tick(dt)`; doubles and impostors, same client event), HorrorStateController
 (writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
 JumpscareController (`SetPresenter(fn(id, definition))`, client event
 `Jumpscare.Play`), AudioController (client event `Audio.Play`; fades the ambience on the remote `Audio.Hush`).
@@ -222,7 +228,7 @@ Full settings and behaviour: Advanced.md.
 |---|---|
 | Procedural | `Generate(seed?) -> (ok, layout \| reason)`, `GenerateLayout(seed)`, `Clear()`, `GetLayout()`, `GetRoomAt(x, z)`, `GetFolder()` |
 | AdvancedAI | `GetPath(entity) -> { Waypoints, Index, Goal }?`, `InvalidatePath(entity)`; behaviours `Hunter`, `Wanderer` |
-| DynamicEvents | `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`, `RestoreLights()`, `IsOutage()`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)` |
+| DynamicEvents | `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`, `RestoreLights()`, `IsOutage()`, `SetLight(light, enabled)`, `GetLight(light)`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)` |
 | Evidence | `Investigate(player, spot)`, `Collect(player, type)`, `Guess(player, kind)`, `RuleOut(type, bool)`, `GetJournal()`, `GetPossibleKinds()`, `GetAnswer()`, `SetAnswer(kind)`, `NewCase(kind?)` |
 | Dialogue | `Begin(player, id, source?)`, `Choose(player, index)`, `End(player, reason?)`, `GetActive(player)`, `SetFlag`, `GetFlag`, `RegisterCondition(name, fn)`, `RegisterAction(name, fn)` |
 | Cutscene | `Play(id, players?)`, `Stop(id, reason?)`, `Skip(player)`, `IsWatching(player)`, `Tick(dt)` |

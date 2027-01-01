@@ -1,0 +1,54 @@
+{
+  "name": "EnvironmentalMemoryDemo",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "HorrorKit": {
+        "$path": "../../src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "HorrorKitServer": {
+        "$className": "Folder",
+        "Adapters": {
+          "$path": "../../src/server/Adapters"
+        },
+        "Core": {
+          "$path": "../../src/server/Core"
+        },
+        "Modules": {
+          "$path": "../../src/server/Modules"
+        }
+      },
+      "Demo": {
+        "$path": "server"
+      }
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "$properties": {
+        "CameraMode": "LockFirstPerson"
+      },
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "HorrorKitClient": {
+          "$className": "Folder",
+          "Bootstrap": {
+            "$path": "../../src/client/Bootstrap.client.luau"
+          },
+          "ClientBoot": {
+            "$path": "../../src/client/ClientBoot.luau"
+          },
+          "Core": {
+            "$path": "../../src/client/Core"
+          },
+          "Controllers": {
+            "$path": "../../src/client/Controllers"
+          }
+        }
+      }
+    }
+  }
+}

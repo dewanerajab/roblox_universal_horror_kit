@@ -70,8 +70,15 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Integration/Gameplay.spec.luau` | Combat, Stamina, Flashlight, Inventory (pickups), Objectives, Puzzle, Stealth, Progression (DataStore, session lock, retries), GameplayController |
 | `Integration/Multiplayer.spec.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator, MultiplayerController, SpectatorController |
 | `Integration/Extensions.spec.luau` | Checkpoint, Equipment (with Combat), Quest (with Dialogue, Inventory, Progression), Hallucination and HallucinationController |
-| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 42 opt-in modules boot together |
+| `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 48 opt-in modules boot together |
+| `Integration/Anticipation.spec.luau` | Anticipation with the real EventDirector, Audio, Radio, Proximity and Unseen |
+| `Integration/Traces.spec.luau` | Traces with the real Audio, Proximity and Unseen, and `examples/EmptyHouse` with Anticipation |
+| `Integration/Suspense.spec.luau` | Suspense with the real EventDirector, Encounters, Traces, Fear, Entities, Objectives and Atmosphere |
+| `Integration/Narrative.spec.luau` | Narrative with the real Journal, Perception, Interaction and EventDirector, and `examples/TwoStories` with its notebook |
+| `Integration/Doubles.spec.luau` | Quirks, Mimic:ShowDouble, DoubleController and impostors, with Entities, AI and Combat |
 | `Integration/Presence.spec.luau` | Proximity, Radio, Encounters, Journal, Mimic, Unseen and MimicController, with real ray casts against box geometry |
+| `Integration/EnvironmentalMemory.spec.luau` | EnvironmentalMemory with the real Proximity and Unseen, and the map and profile in `examples/EnvironmentalMemory` |
+| `Integration/Perception.spec.luau` | Perception, PerceptionController (camera, walls, streaming, server changes) and the Player zones of EnvironmentalMemory |
 | `Integration/YangMemanggil.spec.luau` | The game in `games/YangMemanggil`: own bootstrap, profile, test map, Chapter1, radio lines, panels, and a simulated 45 minute session with six players |
 | `Integration/Lobby.spec.luau` | Rooms, PlaceTravel (fake transport), and the lobby of YANG MEMANGGIL: boats, departure, failed teleports, panel |
 | `Integration/Advanced.spec.luau` | Procedural, AdvancedAI (fake PathfindingService), DynamicEvents, Evidence, Dialogue, Cutscene, Advanced controllers |

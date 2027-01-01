@@ -32,6 +32,9 @@
 		Raycast(from, direction) --> RaycastResult?  (same exclusions)
 		IsSeparated(player), GetSeparatedTime(player)
 		GetZone(player) --> zone id?          (smallest HK_Zone containing the player)
+		IsInZone(player, zoneId) --> boolean  (also true inside a smaller zone within it)
+		IsOccupied(zoneId) --> boolean        (any living player inside)
+		GetNearestTo(position) --> (distance, player?)
 		GetZoneLabel(zoneId) --> string
 		GetZonesBetween(player, minAgo, maxAgo) --> { zone id }
 			zones the player was in during that window, latest first,
@@ -217,6 +220,50 @@ function Proximity.GetZonesBetween(_self: any, player: Player, minAgo: number, m
 	return result
 end
 
+local function contains(part: BasePart, position: Vector3): boolean
+	local offset = part.CFrame:PointToObjectSpace(position)
+	local half = part.Size / 2
+	return math.abs(offset.X) <= half.X and math.abs(offset.Y) <= half.Y and math.abs(offset.Z) <= half.Z
+end
+
+-- Several parts may share one HK_Id, for rooms that are not a box.
+function Proximity.IsInZone(_self: any, player: Player, zoneId: string): boolean
+	local position = Proximity.GetPosition(Proximity, player)
+	if not position then
+		return false
+	end
+	local map = ctx().GetModule("MapRegistry")
+	for _, object in map:GetAll("Zone") do
+		if object.Id == zoneId and map:IsEnabled(object) and contains(object.Instance :: BasePart, position) then
+			return true
+		end
+	end
+	return false
+end
+
+-- True while a living player is inside the zone.
+function Proximity.IsOccupied(_self: any, zoneId: string): boolean
+	for _, player in players() do
+		if Proximity.IsInZone(Proximity, player, zoneId) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Distance from a place to the nearest living player, and who that is.
+function Proximity.GetNearestTo(_self: any, position: Vector3): (number, Player?)
+	local best, who = math.huge, nil :: Player?
+	for _, player in players() do
+		local at = Proximity.GetPosition(Proximity, player)
+		local away = if at then (at - position).Magnitude else math.huge
+		if away < best then
+			best, who = away, player
+		end
+	end
+	return best, who
+end
+
 local function findZone(position: Vector3): string?
 	local map = ctx().GetModule("MapRegistry")
 	local found: string? = nil
@@ -224,15 +271,9 @@ local function findZone(position: Vector3): string?
 	for _, object in map:GetAll("Zone") do
 		if map:IsEnabled(object) then
 			local part = object.Instance :: BasePart
-			local offset = part.CFrame:PointToObjectSpace(position)
 			local size = part.Size
 			local volume = size.X * size.Y * size.Z
-			if
-				volume < smallest
-				and math.abs(offset.X) <= size.X / 2
-				and math.abs(offset.Y) <= size.Y / 2
-				and math.abs(offset.Z) <= size.Z / 2
-			then
+			if volume < smallest and contains(part, position) then
 				found, smallest = object.Id, volume
 			end
 		end

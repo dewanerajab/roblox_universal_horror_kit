@@ -36,6 +36,9 @@
 	the edge of the screen, with room to stand, in clear view and away from
 	other players. Prepared spots, if any, keep the first half of Window.
 
+	A double (Mimic:ShowDouble) is shown by DoubleController, which hands it over
+	with MimicController.SendOff once it only has to get out of sight.
+
 	Screen position is measured from the centre: 0 is the centre, 1 the edge.
 
 	The server is told once per token whether the player saw anything.
@@ -53,6 +56,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CoreTypes = require(ReplicatedStorage.HorrorKit.Types.CoreTypes)
+local Figures = require(ReplicatedStorage.HorrorKit.Utilities.Figures)
 local Rng = require(ReplicatedStorage.HorrorKit.Utilities.Rng)
 
 -- Somebody on foot: the model and where it is.
@@ -147,8 +151,6 @@ local HIDE_TRIES = 4 -- routes computed per search
 local BODY_SIDE, HIDE_SIDE = 1.3, 3 -- half the width that has to be hidden: a body, a place to hide
 local KEEP_OFF = 7 -- studs a route stays away from the player
 local STRIDE, MAX_CLIMB = 4, 1.5
-local MAX_SEE_THROUGH = 8
-local SEE_THROUGH = 0.5 -- Transparency, as in Proximity
 local EDGE_MIN, EDGE_MAX, EDGE_GONE = 0.7, 0.95, 0.5
 local GLIMPSE_NEAR, GLIMPSE_FAR = 12, 35
 local GLIMPSE_TIME = 1
@@ -167,6 +169,8 @@ local leavers: { Leaver } = {}
 local running = false
 local rng = Rng.new()
 
+local onScreen, isClear, facing, loadTrack = Figures.OnScreen, Figures.IsClear, Figures.Facing, Figures.LoadTrack
+
 local MimicController = {
 	Name = "MimicController",
 	Dependencies = { "RemoteClient" },
@@ -177,56 +181,6 @@ local function report(token: number, seen: boolean)
 	if context then
 		context.GetModule("RemoteClient"):Fire("Mimic.Finished", token, seen)
 	end
-end
-
--- Horizontal screen position (-1..1 on screen) and whether it is on screen.
-local function onScreen(position: Vector3): (number, boolean)
-	local camera = Workspace.CurrentCamera
-	local offset = camera.CFrame:PointToObjectSpace(position)
-	local depth = -offset.Z
-	if depth <= 0.1 then
-		return math.huge, false
-	end
-	local halfHeight = math.tan(math.rad(camera.FieldOfView) / 2)
-	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
-	local x = offset.X / (depth * halfHeight * aspect)
-	local y = offset.Y / (depth * halfHeight)
-	return x, math.abs(x) <= 1 and math.abs(y) <= 1
-end
-
---[[
-	What blocks the view between two points. Invisible walls do not, and nor do
-	players, who walk on the next moment.
-]]
-local function blocked(from: Vector3, to: Vector3, ignore: Instance?): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local excluded: { Instance } = {}
-	for _, player in Players:GetPlayers() do
-		if player.Character then
-			table.insert(excluded, player.Character)
-		end
-	end
-	if ignore then
-		table.insert(excluded, ignore)
-	end
-	for _ = 1, MAX_SEE_THROUGH do
-		params.FilterDescendantsInstances = excluded
-		local hit = Workspace:Raycast(from, to - from, params)
-		if not hit then
-			return false
-		end
-		local part = hit.Instance :: BasePart
-		if part:IsA("Terrain") or part.Transparency < SEE_THROUGH then
-			return true
-		end
-		table.insert(excluded, part)
-	end
-	return false
-end
-
-local function isClear(position: Vector3, ignore: Instance?): boolean
-	return not blocked(Workspace.CurrentCamera.CFrame.Position, position, ignore)
 end
 
 -- Somebody with their feet here: is any of them on the screen, and is all of
@@ -294,14 +248,6 @@ local function endGlimpse()
 	end
 end
 
-local function facing(from: Vector3, towards: Vector3): CFrame
-	local flat = Vector3.new(towards.X, from.Y, towards.Z)
-	if (flat - from).Magnitude < 0.01 then
-		return CFrame.new(from)
-	end
-	return CFrame.lookAt(from, flat)
-end
-
 local function flatUnit(offset: Vector3): Vector3?
 	local flat = Vector3.new(offset.X, 0, offset.Z)
 	return if flat.Magnitude > 0.01 then flat.Unit else nil
@@ -349,26 +295,6 @@ local function stepBody(body: Body, target: Vector3, dt: number): boolean
 	body.Feet = if there then target else body.Feet + offset.Unit * reach
 	placeBody(body)
 	return there
-end
-
-local function loadTrack(model: Model, state: string): AnimationTrack?
-	local id = model:GetAttribute("HK_Animation_" .. state)
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if type(id) ~= "string" or not humanoid then
-		return nil
-	end
-	local animator: Animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-	animator.Parent = humanoid
-	local animation = Instance.new("Animation")
-	animation.AnimationId = id
-	local ok, track = pcall(function()
-		return animator:LoadAnimation(animation)
-	end)
-	if not ok then
-		return nil
-	end
-	track.Looped = true
-	return track
 end
 
 -- The rig the server prepared, or nil after telling it that nothing was shown.
@@ -599,14 +525,6 @@ local function tickFigure(current: Figure, dt: number)
 	end
 end
 
-local function fadeModel(model: Model, share: number)
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") or item:IsA("Decal") then
-			(item :: any).LocalTransparencyModifier = math.min(share, 1)
-		end
-	end
-end
-
 local function solidParams(model: Instance): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -742,7 +660,7 @@ local function tickLeaver(current: Leaver, dt: number): boolean
 	if current.Fade or (distance >= FAR and current.Age >= LONG) then
 		local fade = (current.Fade or 0) + dt
 		current.Fade = fade
-		fadeModel(body.Model, fade / FADE)
+		Figures.Fade(body.Model, fade / FADE)
 		if fade >= FADE then
 			return true
 		end
@@ -987,6 +905,52 @@ local function tickGlimpse(current: Glimpse, dt: number)
 	end
 end
 
+-- Runs only while there is something to show.
+local function run()
+	if MimicController.AutoRun and not running then
+		running = true
+		task.spawn(function()
+			while running and (figure or walker or watcher or glimpse or #leavers > 0) do
+				MimicController.Tick(MimicController, task.wait())
+			end
+			running = false
+		end)
+	end
+end
+
+-- Whether any of somebody with their feet here can be seen now.
+function MimicController.InView(_self: any, feet: Vector3, model: Instance?): boolean
+	return inView(feet, model)
+end
+
+--[[
+	For a figure another controller has shown: it walks out of the player's sight and
+	is destroyed there, like all of them. The model must stand in the world.
+]]
+function MimicController.SendOff(
+	_self: any,
+	model: Model,
+	feet: Vector3,
+	heading: Vector3,
+	lift: Vector3,
+	walk: AnimationTrack?
+)
+	if walk then
+		walk:Stop() -- or setMoving would not know that it plays
+	end
+	leave({
+		Model = model,
+		Lift = lift,
+		Feet = feet,
+		Heading = heading,
+		Speed = WALK_SPEED,
+		Walk = walk,
+		Moving = false,
+		Reverse = false,
+	})
+	run()
+end
+
 function MimicController.Tick(_self: any, dt: number)
 	if figure then
 		tickFigure(figure, dt)
@@ -1009,7 +973,7 @@ function MimicController.Tick(_self: any, dt: number)
 	end
 end
 
-function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
+function MimicController.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
 	figure = nil
 	walker = nil
@@ -1047,15 +1011,7 @@ function MimicController.Init(self: any, moduleContext: CoreTypes.ModuleContext)
 				Shown = 0,
 			}
 		end
-		if self.AutoRun and not running then
-			running = true
-			task.spawn(function()
-				while running and (figure or walker or watcher or glimpse or #leavers > 0) do
-					MimicController.Tick(MimicController, task.wait())
-				end
-				running = false
-			end)
-		end
+		run()
 	end))
 	moduleContext.Trove:Add(client:On("Mimic.Hide", function(token: any)
 		if figure and figure.Token == token then
