@@ -11,6 +11,8 @@
 		Progression.Data   { Level, XP, XPToNext, Unlocks }
 		Stealth.Hidden     boolean
 		Journal.Entries    { {Id, Title, Text, Category} } in the order found
+		Narrative.State    { Open, Theories? = { {Id, Title} }, Votes? = { [id] = number },
+		                     Voted?, Players?, Ended, Result?, Correct?, Truth?, Conflicts? }
 	Client events: Puzzle.Result(id, result), Puzzle.Solved(id)
 
 	Requests (no-ops when the server module is disabled):
@@ -19,6 +21,7 @@
 		controller:UseItem(itemId)           -> Inventory.Use
 		controller:SubmitPuzzle(id, input)   -> Puzzle.Submit
 		controller:UseWeapon(id, target?)    -> Combat.UseWeapon
+		controller:ChooseTheory(id)          -> Narrative.Choose
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -33,6 +36,7 @@ local STATE_REMOTES: { [string]: string } = {
 	["Progression.Update"] = "Progression.Data",
 	["Stealth.Update"] = "Stealth.Hidden",
 	["Journal.Update"] = "Journal.Entries",
+	["Narrative.Update"] = "Narrative.State",
 }
 
 local GameplayController = {
@@ -70,6 +74,10 @@ end
 
 function GameplayController.UseWeapon(_self: any, weaponId: string, target: Instance?): boolean
 	return fire("Combat.UseWeapon", weaponId, target)
+end
+
+function GameplayController.ChooseTheory(_self: any, theory: string): boolean
+	return fire("Narrative.Choose", theory)
 end
 
 function GameplayController.Init(_self: any, moduleContext: CoreTypes.ModuleContext)

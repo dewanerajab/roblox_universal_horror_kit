@@ -92,6 +92,9 @@ Constants.Tags = table.freeze({
 	Checkpoint = "HK_Checkpoint",
 	Zone = "HK_Zone",
 	GlimpseSpot = "HK_GlimpseSpot",
+	ChangeObject = "HK_ChangeObject",
+	ChangeTarget = "HK_ChangeTarget",
+	CuePoint = "HK_CuePoint",
 })
 
 -- Name of the folder the server creates in ReplicatedStorage to tell clients
@@ -103,6 +106,7 @@ Constants.Runtime = table.freeze({
 	PublicConfigAttribute = "HK_PublicConfig",
 	RemotesFolderName = "HorrorKitRemotes",
 	ClientReadyTimeout = 30,
+	ImpostorTag = "HorrorKitImpostor", -- server-made models DoubleController poses
 })
 
 -- Built-in kernel event names published on the EventManager.

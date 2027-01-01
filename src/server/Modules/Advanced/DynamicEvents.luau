@@ -26,7 +26,8 @@
 	e.g. BasementFlicker = { Kind = "LightsFlicker", Group = "Basement" }.
 
 	API: Flicker(duration, interval, group?), Outage(duration, preset?), RestoreLights(),
-	     IsOutage(), Run(name, info?) (runs one configured event now), Tick(dt), SetSeed(seed)
+	     IsOutage(), SetLight(light, enabled) (a lasting change that an outage
+	     or flicker in progress will not undo), GetLight(light), Run(name, info?) (runs one configured event now), Tick(dt), SetSeed(seed)
 	Events: Dynamic.Started(name, info), Dynamic.Ended(name)
 	Settings: Events, AutoTick (true), Seed
 ]]
@@ -148,6 +149,20 @@ function DynamicEvents.RestoreLights(_self: any)
 	end
 	saved = {}
 	outage = false
+end
+
+function DynamicEvents.SetLight(_self: any, light: Light, enabled: boolean)
+	if saved[light] == nil then
+		light.Enabled = enabled
+	else
+		saved[light] = enabled -- shown when the outage or flicker ends
+	end
+end
+
+-- Whether a light is on, apart from an outage or flicker in progress.
+function DynamicEvents.GetLight(_self: any, light: Light): boolean
+	local before = saved[light]
+	return if before == nil then light.Enabled else before
 end
 
 function DynamicEvents.IsOutage(_self: any): boolean

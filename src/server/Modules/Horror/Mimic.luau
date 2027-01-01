@@ -10,12 +10,23 @@
 	    once they turn around and gone when they look away again
 	  - a glimpse, a dark silhouette at the edge of the screen that is gone
 	    when the player turns towards it
+	  - a double, a teammate's look that comes closer, follows or just stands
+	    there, and is not quite right (shared/Utilities/Quirks)
+
+	A double does what Behavior says:
+	  "Interact"  (default) only its observer sees it, and it can never harm.
+	              It is gone when found out: the player stayed close to it
+	  "Attack"    an impostor everybody sees, run by the server. Found out, or
+	              when its time is up, it stops pretending and hunts
+	              (server/Core/Impostor). Needs Entities and AI, and Combat
+	              for damage
+	Every double has at least one quirk, so a careful player can tell.
 
 	The server decides who sees what and picks the place of a figure. Only the
 	client knows where its camera points, so it ends both and reports whether
 	the player saw anything (client/Controllers/Horror/MimicController). That
-	report changes nothing but the encounter budget. Neither can touch, chase
-	or harm anyone; no other client is told.
+	report changes nothing but the encounter budget. None of them can touch,
+	chase or harm anyone, and no other client is told. Only an impostor can.
 
 	A figure is refused unless the observer cannot see the real player, and is
 	removed as soon as the real player comes near or into view.
@@ -33,6 +44,16 @@
 		GlimpseRange    studs around the player to offer HK_GlimpseSpot (default 70)
 		GlimpseAnywhere also let the client find a place from its camera (default
 		                false). Prepared spots in range keep the first half of the window.
+		Behavior        "Interact" (default) or "Attack"
+		Actions         what a double may do: "Stand", "Approach", "Follow" (all)
+		Quirks          names it may use (default all)
+		Level           0 subtle to 1 obvious, at the start (default 0)
+		LevelGrowth     added for every double a player saw (default 0.15).
+		                The level starts over when a session ends
+		DoubleDuration  seconds a double stays (default 30)
+		CloseTime       seconds close to it until it is found out (default 4)
+		StopDistance, FollowDistance  studs (5.5, 12)
+		Attack          see server/Core/Impostor
 		Seed, AutoTick
 
 	API:
@@ -48,12 +69,23 @@
 			place in front of the observer: it still never pops up in view,
 			so cover the screen for a moment (client State "View.Covered")
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
+		ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?,
+			Action?, Quirks?, Level? }) --> (ok, reason?, quirks?)
+			Behavior, Action, Quirks and Level replace the settings this once.
+			subject may be the observer, with Dress. Line is for "Interact".
+			quirks says what is wrong with it, for the server only
+		SetLevel(level), GetLevel()
+		Expose(observer) --> ok  makes their impostor drop its disguise now
+		GetImpostor(observer) --> entity?
 			OnEnded(seen) is called exactly once after a successful start. A
 			figure or glimpse in view for less than a quarter second is not seen
 		CanShowFigure(observer, subject) --> (ok, reason?)  (no place check)
 		Hide(observer), IsActive(observer), SetClock(fn), Tick()
-	Reasons: Busy, SamePlayer, NoCharacter, SubjectVisible, NoPlace, NoSpot
-	Events: Mimic.Shown(kind, observer, subject?), Mimic.Ended(kind, observer, seen)
+	Reasons: Busy, SamePlayer, NoCharacter, SubjectVisible, NoPlace, NoSpot,
+	         NoQuirk, NoAttack (Entities and AI are off)
+	Events: Mimic.Exposed(entity, player, cause), cause: Close, Together, Time,
+	        Hurt or Called
+	        Mimic.Shown(kind, observer, subject?), Mimic.Ended(kind, observer, seen)
 	Remotes: Mimic.Show(data), Mimic.Hide(token), Mimic.Finished(token, seen) from the client
 ]]
 
@@ -62,7 +94,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local HorrorKit = ReplicatedStorage.HorrorKit
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Rng = require(HorrorKit.Utilities.Rng)
+local Quirks = require(HorrorKit.Utilities.Quirks)
 local Schema = require(HorrorKit.Utilities.Schema)
+local Impostor = require(script.Parent.Parent.Parent.Core.Impostor)
 
 export type Options = {
 	Line: string?,
@@ -71,12 +105,22 @@ export type Options = {
 	At: CFrame?,
 	Ahead: boolean?,
 }
+export type DoubleOptions = {
+	Line: string?,
+	OnEnded: ((seen: boolean) -> ())?,
+	Dress: ((rig: Model) -> ())?,
+	Behavior: string?,
+	Action: string?,
+	Quirks: { string }?,
+	Level: number?,
+}
 
 type Active = {
 	Token: number,
 	Kind: string,
 	Subject: Player?,
 	Rig: Instance?,
+	Entity: any?, -- an impostor; then it ends when the entity does
 	Deadline: number,
 	OnEnded: ((seen: boolean) -> ())?,
 }
@@ -99,6 +143,8 @@ local nextToken = 0
 local folder: Folder? = nil
 local rng = Rng.new(1)
 local clock: () -> number = os.clock
+local level = 0
+local doubles: { [string]: any } = {} -- settings of doubles
 local settings = {
 	MinDistance = 15,
 	MaxDistance = 25,
@@ -118,6 +164,7 @@ local settings = {
 local Mimic = {
 	Name = "Mimic",
 	Dependencies = { "PlayerManager", "RemoteManager", "MapRegistry", "Proximity" },
+	OptionalDependencies = { "Entities", "AI", "Combat" },
 	SettingsSchema = Schema.Record({
 		MinDistance = Schema.Number({ Optional = true, Min = 1, Max = 500 }),
 		MaxDistance = Schema.Number({ Optional = true, Min = 1, Max = 500 }),
@@ -132,6 +179,16 @@ local Mimic = {
 		GlimpseWindow = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
 		GlimpseRange = Schema.Number({ Optional = true, Min = 1, Max = 1000 }),
 		GlimpseAnywhere = Schema.Boolean({ Optional = true }),
+		Behavior = Schema.Enum({ "Interact", "Attack" }, { Optional = true }),
+		Actions = Schema.Array(Schema.Enum(Quirks.Actions), { Optional = true }),
+		Quirks = Schema.Array(Schema.Enum(Quirks.Names), { Optional = true }),
+		Level = Schema.Number({ Optional = true, Min = 0, Max = 1 }),
+		LevelGrowth = Schema.Number({ Optional = true, Min = 0, Max = 1 }),
+		DoubleDuration = Schema.Number({ Optional = true, Min = 1, Max = 600 }),
+		CloseTime = Schema.Number({ Optional = true, Min = 0, Max = 60 }),
+		StopDistance = Schema.Number({ Optional = true, Min = 2, Max = 50 }),
+		FollowDistance = Schema.Number({ Optional = true, Min = 2, Max = 100 }),
+		Attack = Impostor.SettingsSchema,
 		Seed = Schema.Number({ Optional = true, Integer = true }),
 		AutoTick = Schema.Boolean({ Optional = true }),
 	}),
@@ -164,6 +221,9 @@ local function finish(observer: Player, seen: boolean)
 	if item.Rig then
 		item.Rig:Destroy()
 	end
+	if seen and (item.Kind == "Double" or item.Kind == "Impostor") then
+		level = math.min(1, level + doubles.LevelGrowth)
+	end
 	ctx().Events:Publish("Mimic.Ended", item.Kind, observer, seen)
 	if item.OnEnded then
 		item.OnEnded(seen)
@@ -177,6 +237,7 @@ local function begin(observer: Player, kind: string, lifetime: number, options: 
 		Kind = kind,
 		Subject = extra.Subject,
 		Rig = extra.Rig,
+		Entity = extra.Entity,
 		Deadline = clock() + lifetime + ANSWER_TIME,
 		OnEnded = options.OnEnded,
 	}
@@ -367,8 +428,11 @@ local function animationId(character: Instance, state: string): string?
 	return if animation then animation.AnimationId else nil
 end
 
--- A lifeless copy of the character as it looks now, for the client to place.
-local function buildRig(character: Model): Model?
+--[[
+	A copy of the character as it looks now: a lifeless one for the client to
+	place, or a living one that can walk, for an impostor.
+]]
+local function buildRig(character: Model, living: boolean?): Model?
 	local wasArchivable = character.Archivable
 	character.Archivable = true
 	local rig = character:Clone()
@@ -379,7 +443,9 @@ local function buildRig(character: Model): Model?
 	for _, item in rig:GetDescendants() do
 		if item:IsA("BaseScript") or item:IsA("ForceField") or item:IsA("BillboardGui") or item:IsA("Sound") then
 			item:Destroy()
-		elseif item:IsA("BasePart") then
+		elseif living and item:IsA("Humanoid") then
+			item.Health = item.MaxHealth
+		elseif not living and item:IsA("BasePart") then
 			item.CanCollide = false
 			item.CanTouch = false
 			item.CanQuery = false
@@ -601,10 +667,147 @@ function Mimic.ShowGlimpse(_self: any, observer: Player, options: Options?): (bo
 	return true, nil
 end
 
--- Asks the client to remove whatever it shows; it answers with Mimic.Finished.
+-- What a double may do now: a random allowed action that suits one of its quirks.
+local function pickAction(allowed: { string }?): string?
+	local actions = {}
+	for _, action in doubles.Actions or Quirks.Actions do
+		if Quirks.CanPick(action, allowed) then
+			table.insert(actions, action)
+		end
+	end
+	return rng:Pick(actions)
+end
+
+function Mimic.ShowDouble(
+	_self: any,
+	observer: Player,
+	subject: Player,
+	options: DoubleOptions?
+): (boolean, string?, Quirks.Set?)
+	if active[observer] then
+		return false, "Busy", nil
+	end
+	local opts: DoubleOptions = options or {}
+	local attack = (opts.Behavior or doubles.Behavior) == "Attack"
+	if attack and not Impostor.IsReady() then
+		return false, "NoAttack", nil
+	end
+	-- Somebody in another look, or the observer's own, has no real one to meet.
+	local nobody = opts.Dress ~= nil
+	if not nobody then
+		local ok, reason = Mimic.CanShowFigure(Mimic, observer, subject)
+		if not ok then
+			return false, reason, nil
+		end
+	end
+	local character = subject.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if
+		not proximity():GetPosition(observer)
+		or not character
+		or not humanoid
+		or not root
+		or not root:IsA("BasePart")
+	then
+		return false, "NoCharacter", nil
+	end
+	local allowed = opts.Quirks or doubles.Quirks
+	local action = opts.Action or pickAction(allowed)
+	if not action or not Quirks.CanPick(action, allowed) then
+		return false, "NoQuirk", nil
+	end
+	local observerRoot = (observer.Character :: Model):FindFirstChild("HumanoidRootPart") :: BasePart
+	local start, target = findPath(observerRoot)
+	if not start or not target or (attack and not Impostor.IsHiddenAt(start)) then
+		return false, "NoPlace", nil
+	end
+	local rig = buildRig(character, attack)
+	if not rig then
+		return false, "NoCharacter", nil
+	end
+	local body = rig:FindFirstChildOfClass("Humanoid")
+	if body then
+		body.DisplayName = subject.DisplayName -- the name above its head
+	end
+	if opts.Dress then
+		opts.Dress(rig)
+	end
+	local quirks = Quirks.Pick(rng, opts.Level or level, action, allowed)
+	local height = hipOffset(humanoid, root)
+
+	if attack then
+		local entity = Impostor.Spawn({
+			Observer = observer,
+			Subject = if nobody then nil else subject,
+			Rig = rig,
+			From = start,
+			To = target,
+			Height = height,
+			Action = action,
+			Quirks = quirks,
+			StopDistance = doubles.StopDistance,
+			FollowDistance = doubles.FollowDistance,
+			CloseTime = doubles.CloseTime,
+		})
+		if not entity then
+			rig:Destroy()
+			return false, "NoAttack", nil
+		end
+		begin(observer, "Impostor", math.huge, opts :: any, { Entity = entity })
+		ctx().Events:Publish("Mimic.Shown", "Impostor", observer, subject)
+		return true, nil, quirks
+	end
+
+	local token = begin(observer, "Double", doubles.Duration + 15, opts :: any, {
+		Subject = if nobody then nil else subject,
+		Rig = rig,
+	})
+	rig.Name = "Rig" .. token
+	rig.Parent = folder
+	ctx().GetModule("RemoteManager"):FireClient("Mimic.Show", observer, {
+		Token = token,
+		Kind = "Double",
+		Rig = rig.Name,
+		From = start,
+		To = target,
+		Height = height,
+		Action = action,
+		Quirks = quirks,
+		Line = opts.Line,
+		Duration = doubles.Duration,
+		CloseTime = doubles.CloseTime,
+		StopDistance = doubles.StopDistance,
+		FollowDistance = doubles.FollowDistance,
+	})
+	ctx().Events:Publish("Mimic.Shown", "Double", observer, subject)
+	return true, nil, quirks
+end
+
+function Mimic.SetLevel(_self: any, newLevel: number)
+	level = math.clamp(newLevel, 0, 1)
+end
+
+function Mimic.GetLevel(_self: any): number
+	return level
+end
+
+function Mimic.GetImpostor(_self: any, observer: Player): any?
+	local item = active[observer]
+	return if item then item.Entity else nil
+end
+
+function Mimic.Expose(_self: any, observer: Player): boolean
+	local item = active[observer]
+	return item ~= nil and item.Entity ~= nil and Impostor.Expose(item.Entity, observer, "Called")
+end
+
+-- Asks the client to remove whatever it shows, or sends an impostor away; it answers with Mimic.Finished.
 function Mimic.Hide(_self: any, observer: Player)
 	local item = active[observer]
-	if item then
+	if item and item.Entity then
+		Impostor.Leave(item.Entity)
+	elseif item then
 		ctx().GetModule("RemoteManager"):FireClient("Mimic.Hide", observer, item.Token)
 	end
 end
@@ -645,6 +848,23 @@ function Mimic.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 		GlimpseRange = s.GlimpseRange or 70,
 		GlimpseAnywhere = s.GlimpseAnywhere == true,
 	}
+	level = s.Level or 0
+	doubles = {
+		Behavior = s.Behavior or "Interact",
+		Actions = s.Actions,
+		Quirks = s.Quirks,
+		Duration = s.DoubleDuration or 30,
+		CloseTime = s.CloseTime or 4,
+		StopDistance = s.StopDistance or 5.5,
+		FollowDistance = s.FollowDistance or 12,
+		LevelGrowth = s.LevelGrowth or 0.15,
+	}
+	assert(pickAction(s.Quirks), "Mimic: none of Quirks suits any of Actions")
+	Impostor.Init(moduleContext, s.Attack)
+	assert(
+		doubles.Behavior ~= "Attack" or Impostor.IsReady(),
+		'Mimic: Behavior = "Attack" needs the Entities and AI modules'
+	)
 	assert(settings.MaxDistance >= settings.MinDistance, "Mimic: MaxDistance must be at least MinDistance")
 	assert(settings.WalkerFar >= settings.WalkerNear, "Mimic: WalkerFar must be at least WalkerNear")
 	assert(settings.WatcherFar >= settings.WatcherNear, "Mimic: WatcherFar must be at least WatcherNear")
@@ -670,7 +890,25 @@ function Mimic.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 			finish(player, seen)
 		end
 	end)
+	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Entity.Despawned", function(entity: any)
+		for observer, item in table.clone(active) do
+			if item.Entity == entity then
+				finish(observer, Impostor.WasSeen(entity))
+			end
+		end
+	end))
+	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Session.Ended", function()
+		level = s.Level or 0
+		for observer, item in active do
+			if item.Entity then
+				Mimic.Hide(Mimic, observer)
+			end
+		end
+	end))
 	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Player.Leaving", function(player: Player)
+		if active[player] and active[player].Entity then
+			Mimic.Hide(Mimic, player)
+		end
 		finish(player, false)
 		for observer, item in table.clone(active) do
 			if item.Subject == player then

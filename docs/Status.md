@@ -3,6 +3,11 @@
 Last verified: 2026-12-22 (v1.1.1), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
+> **Not yet tested in Roblox Studio (1 January 2027):** EnvironmentalMemory, Perception,
+> Anticipation, Traces, Suspense, Narrative, Journal versions per player, and
+> `Mimic:ShowDouble` with its impostors. 358 tests pass outside Studio. Each
+> "Unreleased" section below lists what is still to be checked there.
+
 ## Unreleased: Presence modules and the YANG MEMANGGIL prototype
 
 Proximity, Radio, Encounters, Mimic, Unseen, Journal, MimicController and
@@ -45,6 +50,36 @@ walker cut short because the real teammate appears (unit test only).
 PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
 layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
 of 15 player pairs sampled twice a second, and a playtest by people.
+
+## Unreleased: EnvironmentalMemory and Perception
+
+Checked outside Studio only. PENDING in Studio: `examples/EnvironmentalMemory`
+with one and two players, on a real camera, with real lights and replication, and
+with StreamingEnabled. The simulated client shares its instances with the server,
+so that two real clients see different things is not shown by any test yet.
+
+## Unreleased: doubles and impostors (Mimic)
+
+Checked outside Studio only. PENDING in Studio, with `examples/UncannyMimic`: the
+head and the lean on real R6 and R15 avatars, also with the avatar joint upgrade
+(AnimationConstraint instead of Motor6D); walk and idle animations; how an
+impostor turns (AlignOrientation) and walks with pathfinding; its look to two real
+clients; and a playtest of how well each quirk reads.
+
+## Unreleased: Anticipation and Traces
+
+Checked outside Studio only. PENDING in Studio: `examples/EmptyHouse`; whether a sound that stops is
+noticed at `StopsAt` 25, and a playtest of the waits,
+of `MaxFalse` and of how close a window light should let players come.
+
+## Unreleased: Suspense and Narrative
+
+Checked outside Studio only. PENDING in Studio: `examples/TwoStories` with one and two
+players: both read a different letter, the notebook fits on the screen, the mouse is
+free during the choice in first person, and the choice waits for both. PENDING: a
+playtest of Suspense with real players. The rates, the
+length of each phase and the tension per event are starting values that no player
+has tried yet.
 
 ## Phases
 

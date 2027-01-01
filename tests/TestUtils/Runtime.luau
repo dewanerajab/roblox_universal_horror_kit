@@ -304,6 +304,14 @@ function Runtime:_createInstance(className)
 				part._networkOwner = owner or "server"
 			end,
 		})
+		FakeInstance.addMethods(part, {
+			GetPivot = function()
+				return part.CFrame
+			end,
+			PivotTo = function(_, cframe)
+				part.CFrame = cframe
+			end,
+		})
 		part.Position = roblox.Vector3.new(0, 0, 0)
 		part.CFrame = roblox.CFrame.new()
 		part.Size = roblox.Vector3.new(2, 2, 1)
@@ -312,10 +320,27 @@ function Runtime:_createInstance(className)
 		part.Transparency = 0
 		part.CanQuery = true
 		part.CanCollide = true
+		part.CanTouch = true
 		return part
 	elseif className == "Model" then
 		local model
 		model = FakeInstance.new("Model", "Model", {
+			-- Axis-aligned to the world; enough for parts that are not turned.
+			GetBoundingBox = function()
+				local low, high
+				for _, descendant in model:GetDescendants() do
+					if descendant:IsA("BasePart") then
+						local a = descendant.CFrame.Position - descendant.Size / 2
+						local b = descendant.CFrame.Position + descendant.Size / 2
+						low = if low then low:Min(a) else a
+						high = if high then high:Max(b) else b
+					end
+				end
+				if not low then
+					return model._pivot, roblox.Vector3.new(0, 0, 0)
+				end
+				return roblox.CFrame.new((low + high) / 2), high - low
+			end,
 			GetPivot = function()
 				return model._pivot or roblox.CFrame.new()
 			end,

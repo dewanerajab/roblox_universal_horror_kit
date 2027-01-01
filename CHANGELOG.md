@@ -6,6 +6,10 @@ Presence modules for psychological co-op horror, and the first prototype of
 YANG MEMANGGIL built on them. Run in Studio by script with one and two test
 clients. No existing module, kernel or profile behaviour changed.
 
+**Not yet tested in Roblox Studio:** EnvironmentalMemory, Perception, Anticipation,
+Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble`. They
+pass the tests outside Studio only, and are off unless a profile enables them.
+
 ### Added
 - Proximity (`server/Modules/Multiplayer`): who is separated, who can see
   whom, and a five-minute history of the zones players were in.
@@ -45,6 +49,45 @@ clients. No existing module, kernel or profile behaviour changed.
   the player, creaking floors, a distant bell, forest ambience; silence before
   false messages and figures.
 - docs/Presence.md.
+
+- EnvironmentalMemory (`server/Modules/Horror`): rooms (`HK_Zone`) that change
+  between visits, in stages: objects move, appear or disappear, lights go on or
+  off, and an EventDirector event can run on return. Per zone the same for every
+  player, or with `Mode = "Player"` different for each.
+  Example in `examples/EnvironmentalMemory`, guide in docs/EnvironmentalMemory.md.
+- Perception (`server/Modules/Horror`) and the client PerceptionController: the
+  same object looks different to each player, split evenly, at random, by role, by
+  Sanity or set by the game. Guide in docs/Perception.md.
+- Mimic: `ShowDouble`, a teammate's look that stands, comes closer or follows, with
+  at least one of nine quirks (`shared/Utilities/Quirks`), from subtle to obvious.
+  `Behavior = "Interact"` shows it to one player and cannot harm;
+  `"Attack"` sends an impostor everybody sees, which hunts once found out
+  (`server/Core/Impostor`, event `Mimic.Exposed`). Client DoubleController.
+  Example in `examples/UncannyMimic`, guide in docs/Presence.md.
+- Entities: `DefineType(name, config)` and an optional model for `Spawn`. AI:
+  `GetBehavior(name)`.
+- Anticipation (`server/Modules/Horror`): a sign (sound, radio line or event), a
+  random wait, then an event, a small change or nothing. Sounds fall silent when
+  somebody comes close, and the number of false signs in a row is limited.
+  Guide in docs/Anticipation.md. Map tag `HK_CuePoint`.
+- Traces (`server/Modules/Horror`): sounds in places that are empty, lights that go
+  out before anybody arrives, and marks that appear unseen. Example in
+  `examples/EmptyHouse`, guide in docs/Traces.md.
+- Suspense (`server/Modules/Horror`): tension that builds, peaks and lets players
+  rest, from fear, chases, separation, progress and time. It paces EventDirector,
+  Encounters, Traces, Atmosphere and ambience. Guide in docs/Suspense.md.
+- Narrative (`server/Modules/Gameplay`): clues that fit more than one theory,
+  conflicts between clues, collections, and a choice at the end with an open, team,
+  fixed or random truth. Example in `examples/TwoStories`, guide in docs/Narrative.md.
+- Journal: entries with versions that differ per player (`Set`, `Versions`, through
+  Perception), `HasEntry(id)`, `GetAll(player?)`. Perception: `HasVersion(set, version)`.
+- EventDirector and Encounters: `SetPaused(bool)`, `IsPaused()`.
+- Proximity: `IsOccupied(zoneId)`, `GetNearestTo(position)`.
+- Audio: `Release(sound)`. EventDirector: `HasEvent(name)`.
+- Unseen: `Change(id, object, apply, options?)` for any change to a part or a
+  model, with `Points` and `When`. `Move` works as before.
+- Proximity: `IsInZone(player, zoneId)`. DynamicEvents: `SetLight`, `GetLight`.
+- Map tags `HK_ChangeObject` (`HK_Hidden`) and `HK_ChangeTarget`.
 
 ### Changed
 - `check.sh`, `analyze.sh`, `test.sh`, `build.sh` and the release manifest

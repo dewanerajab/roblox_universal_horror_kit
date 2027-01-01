@@ -202,6 +202,13 @@ function methods:GetAttributeChangedSignal(name)
 	return signal
 end
 
+function methods:GetPropertyChangedSignal(name)
+	local state = stateOf(self)
+	state.propertySignals = state.propertySignals or {}
+	state.propertySignals[name] = state.propertySignals[name] or makeSignal()
+	return state.propertySignals[name]
+end
+
 function methods:Destroy()
 	local state = stateOf(self)
 	for _, child in table.clone(state.children) do
@@ -317,6 +324,14 @@ local function setParent(instance, newParent)
 	state.parent = newParent
 	if newParent then
 		table.insert(stateOf(newParent).children, instance)
+		local ancestor = newParent
+		while ancestor do
+			local added = stateOf(ancestor).descendantAdded
+			if added then
+				added:Fire(instance)
+			end
+			ancestor = stateOf(ancestor).parent
+		end
 	end
 	for _, hook in parentHooks do
 		hook(instance, oldParent, newParent)
@@ -339,6 +354,9 @@ metatable.__index = function(instance, key)
 	local state = stateOf(instance)
 	if key == "Parent" then
 		return state.parent
+	elseif key == "DescendantAdded" then
+		state.descendantAdded = state.descendantAdded or makeSignal()
+		return state.descendantAdded
 	end
 	local prop = state.props[key]
 	if prop ~= nil then
@@ -377,6 +395,7 @@ metatable.__newindex = function(instance, key, value)
 	elseif key == "ClassName" then
 		error("ClassName is read-only", 2)
 	else
+		local before = state.props[key]
 		state.props[key] = value
 		-- Parts keep Position and CFrame in step, like Roblox.
 		local cframe = state.props.CFrame
@@ -386,6 +405,10 @@ metatable.__newindex = function(instance, key, value)
 			elseif key == "Position" then
 				state.props.CFrame = cframe + (value - cframe.Position)
 			end
+		end
+		local changed = state.propertySignals and state.propertySignals[key]
+		if changed and before ~= value then
+			changed:Fire()
 		end
 	end
 end

@@ -45,6 +45,9 @@ re-validated.
 | `HK_Checkpoint` | BasePart, Model, Attachment | Checkpoint | `HK_Order` integer? (touch needs a BasePart; HK_Id names it) |
 | `HK_Zone` | BasePart | Zone | `HK_Label` string? (a box volume; HK_Id names it, the smallest zone wins). Make it invisible with CanCollide, CanTouch and CanQuery off |
 | `HK_GlimpseSpot` | BasePart, Model, Attachment | GlimpseSpot | — (ground point where Mimic may stand a silhouette) |
+| `HK_CuePoint` | BasePart, Model, Attachment | CuePoint | — (where a sound of Anticipation or Traces may come from; `HK_Group` says which belong together) |
+| `HK_ChangeObject` | BasePart, Model | ChangeObject | `HK_Hidden` boolean? (hidden until a stage or version shows it; HK_Id names it) |
+| `HK_ChangeTarget` | BasePart, Model | ChangeTarget | — (where EnvironmentalMemory, Anticipation or Perception moves an object to; HK_Id names it, hidden in the game) |
 
 ## Common attributes (every tag)
 
