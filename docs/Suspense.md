@@ -1,5 +1,7 @@
 # Suspense
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 Horror that never stops gets tiring, and horror that never comes gets boring.
 Suspense paces the other modules in three phases. Opt-in:
 `Modules = { Suspense = true }`. It needs no other module, but does nothing visible

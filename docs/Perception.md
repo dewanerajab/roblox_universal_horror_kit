@@ -1,5 +1,7 @@
 # Perception
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 The same object can look different to each player. One sees four people in the
 photograph, a teammate sees five, and neither knows until they talk about it.
 

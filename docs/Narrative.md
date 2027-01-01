@@ -1,5 +1,7 @@
 # Narrative
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 A story whose clues fit more than one explanation. You list the theories and what
 each clue speaks for and against. Players only ever see the clues, as pages in the
 Journal; what they mean is for the players to argue about. Opt-in:

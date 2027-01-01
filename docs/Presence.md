@@ -110,6 +110,8 @@ turn around do not miss this one.
 
 ## Doubles that are not quite right
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 `Mimic:ShowDouble(observer, subject, options)` sends somebody with a teammate's look
 who stays for a while: it stands there, comes closer or follows. Something about
 it is always wrong, so a careful player can tell. `Behavior` decides what it is:

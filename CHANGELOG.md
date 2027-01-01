@@ -6,6 +6,10 @@ Presence modules for psychological co-op horror, and the first prototype of
 YANG MEMANGGIL built on them. Run in Studio by script with one and two test
 clients. No existing module, kernel or profile behaviour changed.
 
+**Not yet tested in Roblox Studio:** EnvironmentalMemory, Perception, Anticipation,
+Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble`. They
+pass the tests outside Studio only, and are off unless a profile enables them.
+
 ### Added
 - Proximity (`server/Modules/Multiplayer`): who is separated, who can see
   whom, and a five-minute history of the zones players were in.

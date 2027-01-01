@@ -1,5 +1,7 @@
 # EnvironmentalMemory
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 Rooms that are different when the players come back. The module counts visits to
 a zone, waits until the room is empty, and prepares the next visit while nobody
 is looking.

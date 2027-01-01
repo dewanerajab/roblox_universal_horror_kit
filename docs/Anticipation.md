@@ -1,5 +1,7 @@
 # Anticipation
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 A sign comes first, then a wait, and then something happens, or nothing does.
 Players are afraid of the sign, because they know what it can mean and never
 know when it is true. Opt-in: `Modules = { Anticipation = true }`. It needs

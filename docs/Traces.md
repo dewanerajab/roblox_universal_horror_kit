@@ -1,5 +1,7 @@
 # Traces
 
+> Not yet tested in Roblox Studio, see [Status.md](Status.md).
+
 Something is here, and the players never see it. They find what it leaves behind,
 and it is always gone when they arrive. Opt-in: `Modules = { Traces = true }`. It
 needs Proximity; Audio for sounds, Unseen for marks.

@@ -3,6 +3,11 @@
 Last verified: 2026-12-22 (v1.1.1), with Lune 0.10.4, luau-lsp 1.71.0, Selene 0.29.0,
 StyLua 2.7.0, Rojo 7.6.1.
 
+> **Not yet tested in Roblox Studio (1 January 2027):** EnvironmentalMemory, Perception,
+> Anticipation, Traces, Suspense, Narrative, Journal versions per player, and
+> `Mimic:ShowDouble` with its impostors. 358 tests pass outside Studio. Each
+> "Unreleased" section below lists what is still to be checked there.
+
 ## Unreleased: Presence modules and the YANG MEMANGGIL prototype
 
 Proximity, Radio, Encounters, Mimic, Unseen, Journal, MimicController and
