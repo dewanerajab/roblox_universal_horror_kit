@@ -30,17 +30,17 @@ return function(t)
 	local function bedroom(runtime)
 		part(runtime, "Zone", Vector3.new(30, 12, 30), Vector3.new(0, 6, 0), { "HK_Zone" }, { HK_Id = "Bedroom" })
 		part(runtime, "Wall", Vector3.new(80, 40, 1), Vector3.new(0, 10, 20))
-		part(runtime, "Chair", Vector3.new(2, 3, 2), Vector3.new(5, 1.5, 0), { "HK_MemoryObject" }, { HK_Id = "Chair" })
+		part(runtime, "Chair", Vector3.new(2, 3, 2), Vector3.new(5, 1.5, 0), { "HK_ChangeObject" }, { HK_Id = "Chair" })
 		for index, x in { -8, 8 } do
 			local name = "ChairAt" .. index
-			part(runtime, name, Vector3.new(2, 3, 2), Vector3.new(x, 1.5, -8), { "HK_MemoryTarget" }, { HK_Id = name })
+			part(runtime, name, Vector3.new(2, 3, 2), Vector3.new(x, 1.5, -8), { "HK_ChangeTarget" }, { HK_Id = name })
 		end
 		local writing = part(
 			runtime,
 			"Writing",
 			Vector3.new(6, 4, 0.2),
 			Vector3.new(0, 5, -14),
-			{ "HK_MemoryObject" },
+			{ "HK_ChangeObject" },
 			{ HK_Id = "Writing", HK_Hidden = true }
 		)
 		local decal = runtime.Instance.new("Decal")
@@ -51,7 +51,7 @@ return function(t)
 			"Lamp",
 			Vector3.new(1, 1, 1),
 			Vector3.new(0, 10, 0),
-			{ "HK_MemoryObject", "HK_Light" },
+			{ "HK_ChangeObject", "HK_Light" },
 			{ HK_Id = "Lamp" }
 		)
 		runtime.Instance.new("PointLight").Parent = lamp
@@ -342,7 +342,7 @@ return function(t)
 					local table_ = runtime.Instance.new("Model")
 					table_.Name = "Table"
 					table_:SetAttribute("HK_Id", "Table")
-					table_:AddTag("HK_MemoryObject")
+					table_:AddTag("HK_ChangeObject")
 					for index = 1, 2 do
 						local leg = part(runtime, "Leg" .. index, Vector3.new(1, 3, 1), Vector3.new(index * 2, 1.5, -5))
 						leg.Parent = table_
@@ -457,7 +457,7 @@ return function(t)
 						"Gate",
 						Vector3.new(4, 8, 1),
 						Vector3.new(0, 4, 10),
-						{ "HK_MemoryObject", "HK_Exit" },
+						{ "HK_ChangeObject", "HK_Exit" },
 						{ HK_Id = "Gate" }
 					)
 				end,
@@ -479,8 +479,8 @@ return function(t)
 				},
 			})
 			expect(env.warned("Zone 'Cellar' is configured")).toBe(true)
-			expect(env.warned("no HK_MemoryObject named 'Nope'")).toBe(true)
-			expect(env.warned("no HK_MemoryTarget named 'Nowhere'")).toBe(true)
+			expect(env.warned("no HK_ChangeObject named 'Nope'")).toBe(true)
+			expect(env.warned("no HK_ChangeTarget named 'Nowhere'")).toBe(true)
 			expect(env.warned("also affects an HK_Exit")).toBe(true)
 			expect(env.warned("OnReturn needs the EventDirector")).toBe(true)
 			env.visit(env.player("A"))

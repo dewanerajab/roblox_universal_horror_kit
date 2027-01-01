@@ -34,7 +34,7 @@ local function lamp(parent: Instance, id: string, group: string, position: Vecto
 	light.Brightness = 1.5
 	light.Parent = item
 	item:SetAttribute("HK_Group", group)
-	mark(item, "HK_MemoryObject", id)
+	mark(item, "HK_ChangeObject", id)
 	item:AddTag("HK_Light")
 end
 
@@ -45,6 +45,19 @@ local function zone(parent: Instance, id: string, x: number)
 	item.CanTouch = false
 	item.CanQuery = false
 	mark(item, "HK_Zone", id)
+end
+
+local function write(item: Part, face: Enum.NormalId, line: string)
+	local surface = Instance.new("SurfaceGui")
+	surface.Face = face
+	surface.Parent = item
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.TextScaled = true
+	text.TextColor3 = Color3.fromRGB(120, 16, 16)
+	text.Text = line
+	text.Parent = surface
 end
 
 function Map.Build(parent: Instance)
@@ -75,38 +88,33 @@ function Map.Build(parent: Instance)
 
 	local seat = Vector3.new(3, 4, 3)
 	local chair = part(map, "Chair", seat, CFrame.new(-36, 2, -6), WOOD)
-	mark(chair, "HK_MemoryObject", "Chair")
+	mark(chair, "HK_ChangeObject", "Chair")
 	local facingWall = part(map, "ChairFacingWall", seat, CFrame.new(-43, 2, 0) * CFrame.Angles(0, 1.6, 0), WOOD)
-	mark(facingWall, "HK_MemoryTarget", "ChairFacingWall")
+	mark(facingWall, "HK_ChangeTarget", "ChairFacingWall")
 	local byDoor = part(map, "ChairByDoor", seat, CFrame.new(-22, 2, 8), WOOD)
-	mark(byDoor, "HK_MemoryTarget", "ChairByDoor")
+	mark(byDoor, "HK_ChangeTarget", "ChairByDoor")
 
 	local writing = part(map, "Writing", Vector3.new(14, 5, 0.2), CFrame.new(-30, 7, -14.8), WALL)
 	writing:SetAttribute("HK_Hidden", true)
-	local surface = Instance.new("SurfaceGui")
-	surface.Face = Enum.NormalId.Back
-	surface.Parent = writing
-	local text = Instance.new("TextLabel")
-	text.Size = UDim2.fromScale(1, 1)
-	text.BackgroundTransparency = 1
-	text.TextScaled = true
-	text.TextColor3 = Color3.fromRGB(120, 16, 16)
-	text.Text = "KAMU SUDAH PERNAH KE SINI"
-	text.Parent = surface
-	mark(writing, "HK_MemoryObject", "Writing")
+	write(writing, Enum.NormalId.Back, "KAMU SUDAH PERNAH KE SINI")
+	mark(writing, "HK_ChangeObject", "Writing")
+	-- In the corridor: two players read two different notes.
+	local note = part(map, "Note", Vector3.new(0.2, 4, 6), CFrame.new(-0.7, 6, 0), Color3.fromRGB(214, 206, 180))
+	write(note, Enum.NormalId.Left, "...")
+	mark(note, "HK_ChangeObject", "Note")
 
 	local painting = part(map, "Painting", Vector3.new(0.3, 5, 7), CFrame.new(44.8, 7, 0), Color3.fromRGB(54, 74, 92))
-	mark(painting, "HK_MemoryObject", "Painting")
+	mark(painting, "HK_ChangeObject", "Painting")
 
 	local table_ = Instance.new("Model")
 	table_.Name = "Table"
 	local top = part(table_, "Top", Vector3.new(7, 0.5, 4), CFrame.new(32, 3.2, 6), WOOD)
 	part(table_, "Leg", Vector3.new(1, 3, 1), CFrame.new(32, 1.5, 6), WOOD)
 	table_.PrimaryPart = top
-	mark(table_, "HK_MemoryObject", "Table")
+	mark(table_, "HK_ChangeObject", "Table")
 	table_.Parent = map
 	local aside = part(map, "TableAside", Vector3.new(7, 0.5, 4), CFrame.new(40, 3.2, -10), WOOD)
-	mark(aside, "HK_MemoryTarget", "TableAside")
+	mark(aside, "HK_ChangeTarget", "TableAside")
 
 	map.Parent = parent
 end

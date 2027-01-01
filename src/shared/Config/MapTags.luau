@@ -112,14 +112,14 @@ local definitions: { [string]: TagDefinition } = {
 		{},
 		"Ground point where Mimic may stand a silhouette at the edge of one player's view."
 	),
-	MemoryObject = define("MemoryObject", { "BasePart", "Model" }, {
+	ChangeObject = define("ChangeObject", { "BasePart", "Model" }, {
 		HK_Hidden = Schema.Boolean({ Optional = true }),
-	}, "Something EnvironmentalMemory changes between visits; HK_Hidden hides it until a stage shows it."),
-	MemoryTarget = define(
-		"MemoryTarget",
+	}, "Something EnvironmentalMemory or Perception changes; HK_Hidden hides it until they show it."),
+	ChangeTarget = define(
+		"ChangeTarget",
 		{ "BasePart", "Model" },
 		{},
-		"Where EnvironmentalMemory moves an object to. Visible in the editor, hidden in the game."
+		"Where EnvironmentalMemory or Perception moves an object to. Visible in the editor, hidden in the game."
 	),
 }
 

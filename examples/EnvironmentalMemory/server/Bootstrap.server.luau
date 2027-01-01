@@ -20,7 +20,7 @@ if not result.Report.Success then
 end
 
 -- So that the Output window shows what the module does.
-for _, name in { "Memory.Visited", "Memory.Returned", "Memory.Changed" } do
+for _, name in { "Memory.Visited", "Memory.Returned", "Memory.Changed", "Perception.Assigned" } do
 	result.Kernel.Events:Subscribe(name, function(...)
 		print("[Demo]", name, ...)
 	end)

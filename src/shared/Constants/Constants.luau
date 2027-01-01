@@ -92,8 +92,8 @@ Constants.Tags = table.freeze({
 	Checkpoint = "HK_Checkpoint",
 	Zone = "HK_Zone",
 	GlimpseSpot = "HK_GlimpseSpot",
-	MemoryObject = "HK_MemoryObject",
-	MemoryTarget = "HK_MemoryTarget",
+	ChangeObject = "HK_ChangeObject",
+	ChangeTarget = "HK_ChangeTarget",
 })
 
 -- Name of the folder the server creates in ReplicatedStorage to tell clients

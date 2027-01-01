@@ -48,12 +48,16 @@ clients. No existing module, kernel or profile behaviour changed.
 
 - EnvironmentalMemory (`server/Modules/Horror`): rooms (`HK_Zone`) that change
   between visits, in stages: objects move, appear or disappear, lights go on or
-  off, and an EventDirector event can run on return. The same for every player.
+  off, and an EventDirector event can run on return. Per zone the same for every
+  player, or with `Mode = "Player"` different for each.
   Example in `examples/EnvironmentalMemory`, guide in docs/EnvironmentalMemory.md.
+- Perception (`server/Modules/Horror`) and the client PerceptionController: the
+  same object looks different to each player, split evenly, at random, by role, by
+  Sanity or set by the game. Guide in docs/Perception.md.
 - Unseen: `Change(id, object, apply, options?)` for any change to a part or a
   model, with `Points` and `When`. `Move` works as before.
 - Proximity: `IsInZone(player, zoneId)`. DynamicEvents: `SetLight`, `GetLight`.
-- Map tags `HK_MemoryObject` (`HK_Hidden`) and `HK_MemoryTarget`.
+- Map tags `HK_ChangeObject` (`HK_Hidden`) and `HK_ChangeTarget`.
 
 ### Changed
 - `check.sh`, `analyze.sh`, `test.sh`, `build.sh` and the release manifest
