@@ -36,6 +36,11 @@ placed silhouettes in the open, on a dock and among trees, 14 to 33 studs away a
 A prepared spot inside a building still worked. `MimicHintChance` marked 3 of 4
 mimic messages at 0.75.
 
+Studio run, 2027-01-01, driven by script with one client in the village: figures and
+watchers that were stared at, looked away from, or chased were never in view in the
+frame they appeared or were removed, and a stand-in for the real teammate sent the figure
+off on foot. PENDING: two real clients, a phone, a person playing.
+
 Fifth Studio run, 2026-12-23, driven by script: `Mimic:ShowWalker` on the
 decorated village map. With one client, walkers crossed 60 to 90 studs away and
 were gone after 2 to 4 seconds; a search took 5 to 34 ms on the server. With two

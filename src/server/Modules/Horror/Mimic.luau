@@ -85,6 +85,7 @@ type Active = {
 local RIG_FOLDER = "HorrorKitMimicRigs"
 local ANSWER_TIME = 25 -- extra seconds for walking in and out, and latency
 local MAX_SPOTS = 12
+local CHEST, SHOULDER = Vector3.new(0, 3.5, 0), 1.3
 local HEAD, KNEE = Vector3.new(0, 4.5, 0), Vector3.new(0, 1.5, 0)
 local EYE = Vector3.new(0, 1.5, 0) -- from the root part
 local MAX_STEP = 6 -- highest ground difference between observer and figure
@@ -200,6 +201,17 @@ local function walkable(from: Vector3, to: Vector3): boolean
 		and near:IsClear(to + KNEE, from + KNEE)
 end
 
+-- Head, knees and both shoulders; the client does not let anybody appear who shows.
+local function isHidden(eye: Vector3, feet: Vector3): boolean
+	local near = proximity()
+	local flat = (feet - eye) * Vector3.new(1, 0, 1)
+	local side = Vector3.new(-flat.Z, 0, flat.X).Unit * SHOULDER
+	return not near:IsClear(eye, feet + HEAD)
+		and not near:IsClear(eye, feet + KNEE)
+		and not near:IsClear(eye, feet + CHEST + side)
+		and not near:IsClear(eye, feet + CHEST - side)
+end
+
 --[[
 	Finds a start point hidden from the observer and a nearby point in view
 	the figure can walk to in a straight line, both roughly ahead.
@@ -220,7 +232,7 @@ local function findPath(root: BasePart): (Vector3?, Vector3?)
 		local distance = settings.MinDistance + rng:NextNumber() * (settings.MaxDistance - settings.MinDistance)
 		local direction = Vector3.new(math.sin(facing + angle), 0, math.cos(facing + angle))
 		local start = groundAt(root.Position + direction * distance, floor)
-		if start and not near:IsClear(eye, start + HEAD) and not near:IsClear(eye, start + KNEE) then
+		if start and isHidden(eye, start) then
 			for step = 0, 7 do
 				local turn = facing + angle + math.pi / 4 * step
 				local reach = 5 + rng:NextNumber() * 4
@@ -289,7 +301,7 @@ local function findCrossing(root: BasePart): { Vector3 }?
 			root.Position + Vector3.new(math.sin(facing + angle), 0, math.cos(facing + angle)) * distance,
 			floor
 		)
-		if not start or not hidden(start) then
+		if not start or not isHidden(eye, start) then
 			continue
 		end
 		local first = rng:NextInteger(0, 7)

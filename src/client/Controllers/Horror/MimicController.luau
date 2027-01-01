@@ -82,7 +82,6 @@ type Walker = {
 	Remaining: number, -- seconds left to wait for the player's look
 	Walking: boolean,
 	SeenTime: number,
-	HiddenTime: number,
 }
 type Watcher = {
 	Token: number,
@@ -122,18 +121,18 @@ local SEEN_TIME = 0.25
 local UNSEEN_TIME = 12
 local PERSONAL_SPACE = 8
 local LINE_DELAY = 0.7 -- a person stops first, then speaks
-local WALKER_SEEN = 0.8
 local WALKER_NEAR = 20
 local WATCHER_SEEN = 0.6 -- seconds in view before it counts and may go
 local WATCHER_TIME = 3.5 -- and the longest it lets itself be watched
 local WATCHER_NEAR = 9
-local HIDDEN_TIME = 0.35
+local HIDDEN_TIME = 1.2 -- whoever passes behind a post comes out again
 local AWAY_TIME = 5
 local HEELS, HURRY = 14, 18 -- studs to the player, and the least speed then
 local FAR, LONG, FADE = 70, 20, 1.5 -- studs and seconds of leaving, then the fade
 local HIDE_DISTANCES = { 10, 18, 28, 42 }
 local HIDE_ANGLES = 12
 local HIDE_TRIES = 4 -- routes computed per search
+local BODY_SIDE, HIDE_SIDE = 1.3, 3 -- half the width that has to be hidden: a body, a place to hide
 local KEEP_OFF = 7 -- studs a route stays away from the player
 local STRIDE, MAX_CLIMB = 4, 1.5
 local MAX_SEE_THROUGH = 8
@@ -220,10 +219,11 @@ end
 
 -- Somebody with their feet here: is any of them on the screen, and is all of
 -- them behind something? A shoulder past a corner is not hidden.
-local function sightOf(feet: Vector3, model: Instance?): (boolean, boolean)
+local function sightOf(feet: Vector3, model: Instance?, half: number?): (boolean, boolean)
 	local eye = Workspace.CurrentCamera.CFrame.Position
 	local flat = Vector3.new(feet.X - eye.X, 0, feet.Z - eye.Z)
-	local side = if flat.Magnitude > 0.01 then Vector3.new(-flat.Z, 0, flat.X).Unit * 1.3 else Vector3.xAxis
+	local side = if flat.Magnitude > 0.01 then Vector3.new(-flat.Z, 0, flat.X).Unit else Vector3.xAxis
+	side *= half or BODY_SIDE
 	local on, hidden = false, true
 	for _, offset in { CHEST + side, CHEST - side, Vector3.new(0, 5, 0), CHEST, Vector3.new(0, 1, 0) } do
 		local point = feet + offset
@@ -458,7 +458,6 @@ local function startWalker(data: any)
 			Remaining = data.Window,
 			Walking = false,
 			SeenTime = 0,
-			HiddenTime = 0,
 		}
 	end
 end
@@ -680,7 +679,7 @@ local function findWayOut(body: Body): { Vector3 }
 			local direction = Vector3.new(math.sin(angle), 0, math.cos(angle))
 			local feet = groundNear(from + direction * distance, params)
 			if feet then
-				local _, hidden = sightOf(feet, body.Model)
+				local _, hidden = sightOf(feet, body.Model, HIDE_SIDE)
 				if hidden then
 					table.insert(options, { At = feet, Cost = distance * (1.6 - direction:Dot(away)) })
 				end
@@ -740,7 +739,7 @@ local function tickLeaver(current: Leaver, dt: number): boolean
 	end
 	setMoving(body, false)
 	current.SearchIn -= dt
-	if not current.Searching and current.SearchIn <= 0 then
+	if not hidden and not current.Searching and current.SearchIn <= 0 then
 		current.Searching = true
 		task.spawn(function()
 			local route = findWayOut(body)
@@ -771,17 +770,11 @@ local function tickWalker(current: Walker, dt: number)
 	if stepBody(body, path[current.Next], dt) then
 		current.Next += 1
 	end
-	local on, hidden = sightOf(body.Feet, body.Model)
-	if on and not hidden then
+	if inView(body.Feet, body.Model) then
 		current.SeenTime += dt
 	end
-	current.HiddenTime = if hidden then current.HiddenTime + dt else 0
 	local distance = (body.Feet + CHEST - playerAt()).Magnitude
-	if
-		current.Next > #path
-		or distance < WALKER_NEAR
-		or (current.SeenTime >= WALKER_SEEN and current.HiddenTime >= HIDDEN_TIME)
-	then
+	if current.Next > #path or distance < WALKER_NEAR then
 		leaveWalker()
 	end
 end
