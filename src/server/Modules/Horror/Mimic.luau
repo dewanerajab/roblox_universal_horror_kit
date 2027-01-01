@@ -3,11 +3,11 @@
 	Mimic (server, opt-in: Modules = { Mimic = true })
 	Shows one player something nobody else sees:
 	  - a figure with a teammate's look, that walks into view from behind
-	    cover, says one line and is gone when the player looks away
+	    cover, says one line and walks off again
 	  - a walker, somebody crossing the distance between two hiding places who
 	    never comes out again
 	  - a watcher, somebody standing still behind the player, in plain sight
-	    once they turn around and gone when they look away again
+	    once they turn around, who walks off when they look away again
 	  - a glimpse, a dark silhouette at the edge of the screen that is gone
 	    when the player turns towards it
 
@@ -18,7 +18,8 @@
 	or harm anyone; no other client is told.
 
 	A figure is refused unless the observer cannot see the real player, and is
-	removed as soon as the real player comes near or into view.
+	sent off as soon as the real player comes near or into view. It leaves on
+	foot if the observer can see it: nothing but a glimpse vanishes in view.
 
 	Settings (ModuleSettings.Mimic):
 		MinDistance, MaxDistance  studs from observer to start point (15, 25)
@@ -386,7 +387,7 @@ local function buildRig(character: Model): Model?
 			item.Anchored = item.Name == "HumanoidRootPart"
 		end
 	end
-	for _, state in { "walk", "idle" } do
+	for _, state in { "walk", "idle", "toolnone" } do
 		local id = animationId(character, state)
 		if id then
 			rig:SetAttribute("HK_Animation_" .. state, id)
@@ -445,6 +446,7 @@ function Mimic.ShowFigure(_self: any, observer: Player, subject: Player, options
 		From = start,
 		To = target,
 		Height = hipOffset(humanoid, character:FindFirstChild("HumanoidRootPart") :: BasePart),
+		Speed = humanoid.WalkSpeed,
 		Line = opts.Line,
 		Duration = settings.Duration,
 	})
@@ -500,6 +502,7 @@ function Mimic.ShowWalker(_self: any, observer: Player, subject: Player, options
 		Rig = rig.Name,
 		Path = path,
 		Height = hipOffset(humanoid, root),
+		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WalkerWindow,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Walker", observer, subject)
@@ -560,6 +563,7 @@ function Mimic.ShowWatcher(
 		Rig = rig.Name,
 		At = at,
 		Height = hipOffset(humanoid, root),
+		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WatcherWindow,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Watcher", observer, subject)
@@ -601,7 +605,7 @@ function Mimic.ShowGlimpse(_self: any, observer: Player, options: Options?): (bo
 	return true, nil
 end
 
--- Asks the client to remove whatever it shows; it answers with Mimic.Finished.
+-- Sends off whatever the client shows; it answers with Mimic.Finished.
 function Mimic.Hide(_self: any, observer: Player)
 	local item = active[observer]
 	if item then

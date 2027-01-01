@@ -42,7 +42,10 @@ encounters:Register("FamiliarStranger", {
   to that share of the mimics. The origin exists only in `Radio:GetLog()` and `Radio.Sent` on the
   server, and a mimic record has no `SenderUserId`.
 - **The real player and the look-alike never share a view.** Mimic refuses to
-  start, and stops, when the real one is near or visible.
+  start, and sends the look-alike off, when the real one is near or visible.
+- **Nobody vanishes in view.** Figures, walkers and watchers start out of sight, leave on
+  foot for a place out of sight, and are removed only there. Invisible walls do not count
+  as cover. A glimpse is the exception: it is meant to be doubted.
 - **Radio is one-way text written by the game.** Players cannot type into it. A
   game may show it in the chat window with `TextChannel:DisplaySystemMessage`,
   but then mark every line (for example `[RADIO]`), so it never passes for
@@ -96,10 +99,10 @@ observer as the subject and change the rig in `Dress`.
 A watcher (`Mimic:ShowWatcher(observer, subject, { Dress, OnEnded, At })`) needs
 no cover: it stands 16 to 30 studs behind the player on open ground and waits.
 Give the player a reason to turn around, such as a sound. Once seen for over half
-a second it is gone when they look away, come close, or after a few seconds.
+a second it walks off when they look away, come close, or after a few seconds.
 Pass the returned place as `At` to show teammates the same one.
 Of a teammate without `Dress` it is that teammate's double, and follows the rules
-of a figure: refused while the real one is near or in view, and gone when they
+of a figure: refused while the real one is near or in view, and leaving when they
 come back.
 With `Ahead = true` it stands in front of the player instead. It still never pops
 up in view: cover the screen for a moment and set the client State `View.Covered`

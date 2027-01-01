@@ -209,7 +209,7 @@ Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and
 
 Client controllers (`client/Controllers/Horror`): HallucinationController
 (`SetPresenter(kind, fn)`, `Tick(dt)`, `Clear()`; State `Hallucination.Active`), MimicController
-(`Tick(dt)`; client event `Mimic.Line(text)`), HorrorStateController
+(`Tick(dt)`; client event `Mimic.Line(text, model)`), HorrorStateController
 (writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
 JumpscareController (`SetPresenter(fn(id, definition))`, client event
 `Jumpscare.Play`), AudioController (client event `Audio.Play`; fades the ambience on the remote `Audio.Hush`).

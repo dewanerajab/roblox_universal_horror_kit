@@ -36,6 +36,11 @@ clients. No existing module, kernel or profile behaviour changed.
 - Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
 - Mimic: `GlimpseAnywhere` lets a glimpse find its place from the player's
   camera, besides `HK_GlimpseSpot` parts.
+- Mimic: figures, walkers and watchers pass for a person. They start only where the
+  camera cannot see them, move at their teammate's `WalkSpeed`, turn instead of
+  snapping round, hold their tool, and leave on foot around obstacles until they are out
+  of sight. Before, they were removed or faded in view, also behind invisible walls.
+  `Mimic.Line` now passes the model as well, for a chat bubble above it.
 - Mimic: `ShowWalker`, somebody who crosses the distance and is gone when
   something hides them; `Dress` changes the look for solo play.
 - Radio: `MimicHintChance` marks a share of the mimic messages for a small
