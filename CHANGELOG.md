@@ -19,6 +19,8 @@ clients. No existing module, kernel or profile behaviour changed.
   camera sweeps away within a quarter second counts as not seen.
   `ShowWatcher` puts somebody in plain sight behind the player, or ahead of
   them while the game covers the screen (`Ahead`, client State `View.Covered`).
+  `Manner` changes how a walker or watcher behaves: backwards, turning round, or
+  moving along with the player.
 - Audio: `Equalizer` per sound, so that a sound can be shaped for phone speakers.
 - Audio: a finished sound stays for two seconds. Short sounds were removed on the
   server before clients had played them.

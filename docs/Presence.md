@@ -108,3 +108,12 @@ With `Ahead = true` it stands in front of the player instead. It still never pop
 up in view: cover the screen for a moment and set the client State `View.Covered`
 to true meanwhile, and it is there when the view comes back. Players who never
 turn around do not miss this one.
+
+Both take a `Manner`, so that players do not learn what such a figure does:
+
+| Manner | Walker | Watcher |
+| --- | --- | --- |
+| `Walk` (default) | crosses without a look | turns and walks off |
+| `Backward` | crosses with its back first | leaves without turning its back |
+| `Turn` | stops halfway and looks for two seconds | stands with its back to the player, turns round slowly, leaves |
+| `Mirror` | as `Walk` | moves aside when the player does, and stays up to 9 seconds |

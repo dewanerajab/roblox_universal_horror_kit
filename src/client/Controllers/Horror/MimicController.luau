@@ -25,6 +25,9 @@
 	there. It leaves once they look away again, come close, or have watched it
 	for WATCHER_TIME.
 
+	A walker or watcher may have a Manner (see the server's Mimic): "Backward",
+	"Turn" or "Mirror".
+
 	Glimpse: waits up to Window for a prepared spot to fall near the edge of
 	the screen, in clear view, and stands a dark silhouette there. It is gone
 	when the player turns towards it, turns away, or after GLIMPSE_TIME. It
@@ -61,6 +64,7 @@ type Body = {
 	Speed: number,
 	Walk: AnimationTrack?,
 	Moving: boolean,
+	Reverse: boolean, -- walks with its back first
 }
 type Figure = {
 	Token: number,
@@ -82,6 +86,7 @@ type Walker = {
 	Remaining: number, -- seconds left to wait for the player's look
 	Walking: boolean,
 	SeenTime: number,
+	Look: number, -- seconds it still wants to stop and look
 }
 type Watcher = {
 	Token: number,
@@ -89,6 +94,9 @@ type Watcher = {
 	Remaining: number, -- seconds left to wait for the player to turn
 	Standing: boolean,
 	SeenTime: number,
+	Manner: string?,
+	Turned: number?, -- seconds since it began to turn round
+	Player: Vector3?, -- where they were, for Mirror
 }
 type Leaver = {
 	Body: Body,
@@ -125,6 +133,10 @@ local WALKER_NEAR = 20
 local WATCHER_SEEN = 0.6 -- seconds in view before it counts and may go
 local WATCHER_TIME = 3.5 -- and the longest it lets itself be watched
 local WATCHER_NEAR = 9
+local LOOK_TIME = 2.2 -- seconds a walker stops to look
+local SLOW_TURN = math.rad(75)
+local TURN_TIME = 3.6 -- seconds from the first move to walking off
+local MIRROR_TIME = 9
 local HIDDEN_TIME = 1.2 -- whoever passes behind a post comes out again
 local AWAY_TIME = 5
 local HEELS, HURRY = 14, 18 -- studs to the player, and the least speed then
@@ -300,14 +312,14 @@ local function placeBody(body: Body)
 end
 
 -- Turns like a person, not at once. Returns how well it faces that way now.
-local function turnBody(body: Body, towards: Vector3, dt: number): number
+local function turnBody(body: Body, towards: Vector3, dt: number, speed: number?): number
 	local wanted = flatUnit(towards - body.Feet)
 	if not wanted then
 		return 1
 	end
 	local now, goal = math.atan2(body.Heading.X, body.Heading.Z), math.atan2(wanted.X, wanted.Z)
 	local off = (goal - now + math.pi) % (2 * math.pi) - math.pi
-	local angle = now + math.clamp(off, -TURN_SPEED * dt, TURN_SPEED * dt)
+	local angle = now + math.clamp(off, -(speed or TURN_SPEED) * dt, (speed or TURN_SPEED) * dt)
 	body.Heading = Vector3.new(math.sin(angle), 0, math.cos(angle))
 	return body.Heading:Dot(wanted)
 end
@@ -323,7 +335,7 @@ local function setMoving(body: Body, moving: boolean)
 		end
 	end
 	if moving and body.Walk then
-		body.Walk:AdjustSpeed(body.Speed / TRACK_SPEED)
+		body.Walk:AdjustSpeed((if body.Reverse then -1 else 1) * body.Speed / TRACK_SPEED)
 	end
 end
 
@@ -332,7 +344,7 @@ local function stepBody(body: Body, target: Vector3, dt: number): boolean
 	local offset = target - body.Feet
 	local reach = body.Speed * dt
 	setMoving(body, true)
-	turnBody(body, target, dt)
+	turnBody(body, if body.Reverse then body.Feet - offset else target, dt)
 	local there = offset.Magnitude <= reach
 	body.Feet = if there then target else body.Feet + offset.Unit * reach
 	placeBody(body)
@@ -400,6 +412,7 @@ local function newBody(model: Model, data: any, name: string, feet: Vector3, tow
 		Speed = data.Speed or WALK_SPEED,
 		Walk = nil,
 		Moving = false,
+		Reverse = data.Manner == "Backward",
 	}
 end
 
@@ -458,6 +471,7 @@ local function startWalker(data: any)
 			Remaining = data.Window,
 			Walking = false,
 			SeenTime = 0,
+			Look = if data.Manner == "Turn" then LOOK_TIME else 0,
 		}
 	end
 end
@@ -466,12 +480,16 @@ local function startWatcher(data: any)
 	local model = takeRig(data)
 	if model then
 		local feet = data.At.Position
+		local front = if data.Manner == "Turn" then -data.At.LookVector else data.At.LookVector
 		watcher = {
 			Token = data.Token,
-			Body = newBody(model, data, "Watcher", feet, feet + data.At.LookVector),
+			Body = newBody(model, data, "Watcher", feet, feet + front),
 			Remaining = data.Window,
 			Standing = false,
 			SeenTime = 0,
+			Manner = data.Manner,
+			Turned = nil,
+			Player = nil,
 		}
 	end
 end
@@ -767,7 +785,12 @@ local function tickWalker(current: Walker, dt: number)
 		current.Walking = true
 		enter(body)
 	end
-	if stepBody(body, path[current.Next], dt) then
+	if current.Look > 0 and current.SeenTime >= SEEN_TIME and current.Next > #path / 2 then
+		current.Look -= dt
+		setMoving(body, false)
+		turnBody(body, playerAt(), dt, SLOW_TURN * 2)
+		placeBody(body)
+	elseif stepBody(body, path[current.Next], dt) then
 		current.Next += 1
 	end
 	if inView(body.Feet, body.Model) then
@@ -777,6 +800,36 @@ local function tickWalker(current: Walker, dt: number)
 	if current.Next > #path or distance < WALKER_NEAR then
 		leaveWalker()
 	end
+end
+
+-- Moves aside with the player, as far as the ground allows.
+local function mirror(current: Watcher, dt: number)
+	local body = current.Body
+	local player = playerAt()
+	local before = current.Player or player
+	current.Player = player
+	local towards = flatUnit(player - body.Feet)
+	if not towards then
+		return
+	end
+	local side = Vector3.new(-towards.Z, 0, towards.X)
+	local moved = math.clamp((player - before):Dot(side), -20 * dt, 20 * dt)
+	local moving = math.abs(moved) > 2 * dt
+	if moving then
+		local params = solidParams(body.Model)
+		local step = side * moved
+		local ahead = step.Unit * 1.5
+		local points, whole = straight(body.Feet, body.Feet + ahead, params)
+		local feet = if whole and #points > 0 then groundNear(body.Feet + step, params) else nil
+		if feet then
+			body.Feet = feet
+		else
+			moving = false
+		end
+	end
+	setMoving(body, moving)
+	turnBody(body, player, dt)
+	placeBody(body)
 end
 
 local function tickWatcher(current: Watcher, dt: number)
@@ -804,12 +857,27 @@ local function tickWatcher(current: Watcher, dt: number)
 	else
 		current.Remaining -= dt
 	end
-	local distance = (body.Feet + CHEST - playerAt()).Magnitude
-	if
-		(not visible and (current.SeenTime >= WATCHER_SEEN or current.Remaining <= 0))
-		or current.SeenTime >= WATCHER_TIME
-		or distance < WATCHER_NEAR
-	then
+	local near = (body.Feet + CHEST - playerAt()).Magnitude < WATCHER_NEAR
+	local manner = current.Manner
+	if manner == "Mirror" then
+		mirror(current, dt)
+	end
+	if not visible and (current.SeenTime >= WATCHER_SEEN or current.Remaining <= 0) then
+		-- One that plays along is not put off by a short look aside.
+		if manner ~= "Mirror" or current.Remaining <= 0 or current.SeenTime >= MIRROR_TIME / 2 then
+			leaveWatcher()
+		end
+		return
+	end
+	if manner == "Turn" and (current.Turned or near or current.SeenTime >= WATCHER_TIME / 2) then
+		local turned = (current.Turned or 0) + dt
+		current.Turned = turned
+		turnBody(body, playerAt(), dt, SLOW_TURN)
+		placeBody(body)
+		if turned >= TURN_TIME then
+			leaveWatcher()
+		end
+	elseif near or current.SeenTime >= (if manner == "Mirror" then MIRROR_TIME else WATCHER_TIME) then
 		leaveWatcher()
 	end
 end

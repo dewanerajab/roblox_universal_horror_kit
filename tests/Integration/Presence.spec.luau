@@ -816,6 +816,26 @@ return function(t)
 				return data
 			end
 
+			it("may stop halfway to look, and go on", function()
+				local env = scene({ covers })
+				local data = start(env, env.subject, { Manner = "Turn" })
+				local still, before = 0, nil
+				for _ = 1, 400 do
+					env.frames(0.05)
+					local model = walker(env)
+					if not model then
+						break
+					end
+					env.camera.CFrame =
+						lookAt(EYE, Vector3.new(model:GetPivot().Position.X, 4.5, model:GetPivot().Position.Z))
+					local now = model:GetPivot().Position
+					still += if before and (now - before).Magnitude < 0.01 then 0.05 else 0
+					before = now
+				end
+				expect(data.Manner).toBe("Turn")
+				expect(still > 1.8 and still < 4).toBe(true)
+			end)
+
 			it("crosses the distance once, and is gone when something hides it", function()
 				local env = scene({ covers })
 				local data = start(env, env.subject)
@@ -990,6 +1010,58 @@ return function(t)
 				env.frames(6)
 				expect(watcher(env)).toBeNil()
 				expect(env.ended[1]).toBe(true)
+			end)
+
+			it("has other manners: turning round, moving along, leaving backwards", function()
+				local function meet(manner)
+					local env = scene()
+					local _, _, at = env.get("Mimic"):ShowWatcher(env.observer, env.observer, {
+						OnEnded = env.onEnded,
+						Dress = function() end,
+						Manner = manner,
+					})
+					local feet = at.Position
+					env.camera.CFrame = lookAt(EYE, Vector3.new(-feet.X, 4.5, -feet.Z))
+					env.frames(0.2)
+					env.camera.CFrame = lookAt(EYE, Vector3.new(feet.X, 4.5, feet.Z))
+					return env
+				end
+				local function facing(env)
+					local pivot = watcher(env):GetPivot()
+					return pivot.LookVector:Dot(((EYE - pivot.Position) * Vector3.new(1, 0, 1)).Unit)
+				end
+
+				local env = meet("Turn")
+				env.frames(1)
+				expect(facing(env) < -0.99).toBe(true)
+				env.frames(3.8)
+				expect(facing(env) > 0.99).toBe(true)
+				expect(#env.ended).toBe(0)
+				env.frames(1.5)
+				expect(env.ended[1]).toBe(true)
+
+				env = meet("Mirror")
+				env.frames(1)
+				local stood = watcher(env):GetPivot().Position
+				for step = 1, 20 do
+					env.runtime:placeCharacter(env.observer, Vector3.new(step * 0.2, 3, 0))
+					env.frames(1 / 30)
+				end
+				local aside = watcher(env):GetPivot().Position - stood
+				expect(aside.Magnitude > 2 and aside.Magnitude < 5).toBe(true)
+				env.frames(3)
+				expect(#env.ended).toBe(0) -- it stays longer than the others
+				env.frames(7)
+				expect(env.ended[1]).toBe(true)
+
+				env = meet("Backward")
+				env.frames(4)
+				expect(env.ended[1]).toBe(true)
+				local from = watcher(env):GetPivot().Position
+				env.stare("Watcher", 1)
+				local pivot = watcher(env):GetPivot()
+				expect((pivot.Position - from).Magnitude > 4).toBe(true)
+				expect(pivot.LookVector:Dot((pivot.Position - from).Unit) < -0.9).toBe(true)
 			end)
 
 			it("as an undisguised double keeps to the rules of a figure", function()

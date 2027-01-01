@@ -48,6 +48,11 @@
 			pass it as At to show teammates the same one. Ahead looks for a
 			place in front of the observer: it still never pops up in view,
 			so cover the screen for a moment (client State "View.Covered")
+			Manner, for a walker or watcher: how it behaves, so that it is not always
+			the same. "Walk" (default); "Backward", it leaves without turning its
+			back; "Turn", a walker stops halfway and looks, a watcher stands with its
+			back to the player and turns round before it leaves; "Mirror", a watcher
+			moves aside when the player does and stops when they stop
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
 			OnEnded(seen) is called exactly once after a successful start. A
 			figure or glimpse in view for less than a quarter second is not seen
@@ -71,6 +76,7 @@ export type Options = {
 	Dress: ((rig: Model) -> ())?,
 	At: CFrame?,
 	Ahead: boolean?,
+	Manner: string?,
 }
 
 type Active = {
@@ -516,6 +522,7 @@ function Mimic.ShowWalker(_self: any, observer: Player, subject: Player, options
 		Height = hipOffset(humanoid, root),
 		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WalkerWindow,
+		Manner = opts.Manner,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Walker", observer, subject)
 	return true, nil
@@ -577,6 +584,7 @@ function Mimic.ShowWatcher(
 		Height = hipOffset(humanoid, root),
 		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WatcherWindow,
+		Manner = opts.Manner,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Watcher", observer, subject)
 	return true, nil, at
