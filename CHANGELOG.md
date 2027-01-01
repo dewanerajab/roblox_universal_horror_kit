@@ -46,6 +46,15 @@ clients. No existing module, kernel or profile behaviour changed.
   false messages and figures.
 - docs/Presence.md.
 
+- EnvironmentalMemory (`server/Modules/Horror`): rooms (`HK_Zone`) that change
+  between visits, in stages: objects move, appear or disappear, lights go on or
+  off, and an EventDirector event can run on return. The same for every player.
+  Example in `examples/EnvironmentalMemory`, guide in docs/EnvironmentalMemory.md.
+- Unseen: `Change(id, object, apply, options?)` for any change to a part or a
+  model, with `Points` and `When`. `Move` works as before.
+- Proximity: `IsInZone(player, zoneId)`. DynamicEvents: `SetLight`, `GetLight`.
+- Map tags `HK_MemoryObject` (`HK_Hidden`) and `HK_MemoryTarget`.
+
 ### Changed
 - `check.sh`, `analyze.sh`, `test.sh`, `build.sh` and the release manifest
   also cover `games/`.

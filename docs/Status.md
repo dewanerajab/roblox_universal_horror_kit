@@ -46,6 +46,13 @@ PENDING in Studio: how the figure looks and walks on screen (R6, accessories,
 layered clothing), glimpses and panel layout on phones, 3 to 6 clients, CPU cost
 of 15 player pairs sampled twice a second, and a playtest by people.
 
+## Unreleased: EnvironmentalMemory
+
+Checked outside Studio only. PENDING in Studio: the two rooms in
+`examples/EnvironmentalMemory` with one and two players, on a real camera and
+with real lights. Only the shared mode exists; rooms that differ per player are
+planned together with per-player perception.
+
 ## Phases
 
 | Phase | Status |

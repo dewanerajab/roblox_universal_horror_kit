@@ -112,6 +112,15 @@ local definitions: { [string]: TagDefinition } = {
 		{},
 		"Ground point where Mimic may stand a silhouette at the edge of one player's view."
 	),
+	MemoryObject = define("MemoryObject", { "BasePart", "Model" }, {
+		HK_Hidden = Schema.Boolean({ Optional = true }),
+	}, "Something EnvironmentalMemory changes between visits; HK_Hidden hides it until a stage shows it."),
+	MemoryTarget = define(
+		"MemoryTarget",
+		{ "BasePart", "Model" },
+		{},
+		"Where EnvironmentalMemory moves an object to. Visible in the editor, hidden in the game."
+	),
 }
 
 -- Every Constants.Tags entry must have a definition (and vice versa).

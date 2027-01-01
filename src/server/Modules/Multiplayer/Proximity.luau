@@ -32,6 +32,7 @@
 		Raycast(from, direction) --> RaycastResult?  (same exclusions)
 		IsSeparated(player), GetSeparatedTime(player)
 		GetZone(player) --> zone id?          (smallest HK_Zone containing the player)
+		IsInZone(player, zoneId) --> boolean  (also true inside a smaller zone within it)
 		GetZoneLabel(zoneId) --> string
 		GetZonesBetween(player, minAgo, maxAgo) --> { zone id }
 			zones the player was in during that window, latest first,
@@ -217,6 +218,27 @@ function Proximity.GetZonesBetween(_self: any, player: Player, minAgo: number, m
 	return result
 end
 
+local function contains(part: BasePart, position: Vector3): boolean
+	local offset = part.CFrame:PointToObjectSpace(position)
+	local half = part.Size / 2
+	return math.abs(offset.X) <= half.X and math.abs(offset.Y) <= half.Y and math.abs(offset.Z) <= half.Z
+end
+
+-- Several parts may share one HK_Id, for rooms that are not a box.
+function Proximity.IsInZone(_self: any, player: Player, zoneId: string): boolean
+	local position = Proximity.GetPosition(Proximity, player)
+	if not position then
+		return false
+	end
+	local map = ctx().GetModule("MapRegistry")
+	for _, object in map:GetAll("Zone") do
+		if object.Id == zoneId and map:IsEnabled(object) and contains(object.Instance :: BasePart, position) then
+			return true
+		end
+	end
+	return false
+end
+
 local function findZone(position: Vector3): string?
 	local map = ctx().GetModule("MapRegistry")
 	local found: string? = nil
@@ -224,15 +246,9 @@ local function findZone(position: Vector3): string?
 	for _, object in map:GetAll("Zone") do
 		if map:IsEnabled(object) then
 			local part = object.Instance :: BasePart
-			local offset = part.CFrame:PointToObjectSpace(position)
 			local size = part.Size
 			local volume = size.X * size.Y * size.Z
-			if
-				volume < smallest
-				and math.abs(offset.X) <= size.X / 2
-				and math.abs(offset.Y) <= size.Y / 2
-				and math.abs(offset.Z) <= size.Z / 2
-			then
+			if volume < smallest and contains(part, position) then
 				found, smallest = object.Id, volume
 			end
 		end

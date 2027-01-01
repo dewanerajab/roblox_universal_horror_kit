@@ -28,10 +28,14 @@ assert(testLogPath and outputPath, "usage: lune run tools/Scripts/manifest.luau 
 
 -- Files ----------------------------------------------------------------------
 
-local ROOTS = { "src", "games", "docs", "tests", "tools" }
+local ROOTS = { "src", "games", "examples", "docs", "tests", "tools" }
 local ROOT_FILES =
 	{ "default.project.json", "rokit.toml", "selene.toml", "stylua.toml", "README.md", "CHANGELOG.md", "LICENSE" }
-local SKIP = { ["tools/Validation/globalTypes.d.luau"] = true, ["games/YangMemanggil/sourcemap.json"] = true } -- generated, not shipped
+local SKIP = {
+	["tools/Validation/globalTypes.d.luau"] = true,
+	["games/YangMemanggil/sourcemap.json"] = true,
+	["examples/EnvironmentalMemory/sourcemap.json"] = true,
+} -- generated, not shipped
 
 local files = {}
 local function addFile(path)

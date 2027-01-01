@@ -149,11 +149,12 @@ returned by `context.GetModule(name)`.
 | Module | Methods |
 |---|---|
 | Hallucination | `Trigger(player, id, force?) -> (ok, reason?)`, `SetEnabled(bool)`, `IsEnabled()`, `Tick(dt)`, `SetSeed(seed)` |
-| Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
+| Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `IsInZone(player, zoneId)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
 | Radio | `Send({ To, From, Text, Values?, Mimic?, Kind? }) -> (ok, reason?)`, `GetLabel(player)`, `GetLog()` |
 | Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
 | Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `Hide(observer)`, `IsActive(observer)` |
-| Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, part)` |
+| Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `Change(id, object, apply, { To?, Points?, When?, Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, object)` |
+| EnvironmentalMemory | `GetVisits(zoneId) -> number`, `IsOccupied(zoneId) -> boolean`, `Reset()`; events `Memory.Visited(zoneId, visit)`, `Memory.Returned(zoneId, visit, player)`, `Memory.Changed(zoneId, visit, kind, objectId)`, `Memory.Reset()` |
 | Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `GetAll()`, `Reset()` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
@@ -222,7 +223,7 @@ Full settings and behaviour: Advanced.md.
 |---|---|
 | Procedural | `Generate(seed?) -> (ok, layout \| reason)`, `GenerateLayout(seed)`, `Clear()`, `GetLayout()`, `GetRoomAt(x, z)`, `GetFolder()` |
 | AdvancedAI | `GetPath(entity) -> { Waypoints, Index, Goal }?`, `InvalidatePath(entity)`; behaviours `Hunter`, `Wanderer` |
-| DynamicEvents | `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`, `RestoreLights()`, `IsOutage()`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)` |
+| DynamicEvents | `Flicker(duration, interval, group?)`, `Outage(duration, preset?)`, `RestoreLights()`, `IsOutage()`, `SetLight(light, enabled)`, `GetLight(light)`, `Run(name, info?)`, `Tick(dt)`, `SetSeed(seed)` |
 | Evidence | `Investigate(player, spot)`, `Collect(player, type)`, `Guess(player, kind)`, `RuleOut(type, bool)`, `GetJournal()`, `GetPossibleKinds()`, `GetAnswer()`, `SetAnswer(kind)`, `NewCase(kind?)` |
 | Dialogue | `Begin(player, id, source?)`, `Choose(player, index)`, `End(player, reason?)`, `GetActive(player)`, `SetFlag`, `GetFlag`, `RegisterCondition(name, fn)`, `RegisterAction(name, fn)` |
 | Cutscene | `Play(id, players?)`, `Stop(id, reason?)`, `Skip(player)`, `IsWatching(player)`, `Tick(dt)` |

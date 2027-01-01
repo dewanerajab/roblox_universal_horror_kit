@@ -10,10 +10,17 @@
 			OnApplied = function() audio:PlayAt("DoorCreak", door) end,
 		}) -> boolean           -- false when that id is already waiting
 
+		unseen:Change("Writing", object, function() show(object) end, {
+			To = cframe,        -- where the object will be, when it also moves
+			Points = { v3 },    -- other places that must be out of sight too
+			When = function() return roomIsEmpty end, -- wait until this is true as well
+			Delay, MaxDistance, OnApplied -- as above
+		}) -> boolean           -- object: a BasePart or a Model
+
 		unseen:IsWaiting(id) -> boolean
 		unseen:Cancel(id)
 
-	A part counts as seen when, for any living player, its old or new place is
+	An object counts as seen when, for any living player, its old or new place is
 	closer than MinDistance, or is inside the view angle with a clear line from
 	the head. The server does not know the camera, so the direction the
 	character faces is used. That matches first-person games; in third person
@@ -26,7 +33,7 @@
 		ViewAngle = 75       degrees to each side of the facing direction
 		AutoTick = true      false: call Tick() yourself
 
-	Events: Unseen.Applied(id, part)
+	Events: Unseen.Applied(id, object)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,11 +43,15 @@ local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Schema = require(HorrorKit.Utilities.Schema)
 
 export type Options = { Delay: number?, MaxDistance: number?, OnApplied: (() -> ())? }
+export type ChangeOptions = Options & { To: CFrame?, Points: { Vector3 }?, When: (() -> boolean)? }
 
 type Change = {
 	Id: string,
-	Part: BasePart,
-	To: CFrame,
+	Object: PVInstance,
+	Apply: () -> (),
+	To: CFrame?,
+	Points: { Vector3 }?,
+	When: (() -> boolean)?,
 	ReadyAt: number,
 	MaxDistance: number,
 	OnApplied: (() -> ())?,
@@ -83,11 +94,24 @@ local function find(id: string): number?
 	return nil
 end
 
+local function boxOf(object: PVInstance): (CFrame, Vector3)
+	if object:IsA("Model") then
+		return object:GetBoundingBox()
+	end
+	local part = object :: BasePart
+	return part.CFrame, part.Size
+end
+
 -- The centre and two opposite corners, for the old and the new place.
 local function pointsOf(change: Change): { Vector3 }
-	local corner = change.Part.Size * 0.45
-	local points: { Vector3 } = {}
-	for _, cframe in { change.Part.CFrame, change.To } do
+	local box, size = boxOf(change.Object)
+	local corner = size * 0.45
+	local places = { box }
+	if change.To then
+		table.insert(places, change.To * change.Object:GetPivot():ToObjectSpace(box))
+	end
+	local points: { Vector3 } = if change.Points then table.clone(change.Points) else {}
+	for _, cframe in places do
 		table.insert(points, cframe.Position)
 		table.insert(points, (cframe * CFrame.new(corner)).Position)
 		table.insert(points, (cframe * CFrame.new(-corner)).Position)
@@ -114,7 +138,7 @@ local function sees(player: Player, position: Vector3, change: Change, points: {
 		end
 		if distance <= settings.SightRange and look:Dot(flat / distance) >= widest then
 			local hit = proximity:Raycast(eye, offset)
-			if not hit or hit.Instance == change.Part then
+			if not hit or hit.Instance == change.Object or hit.Instance:IsDescendantOf(change.Object) then
 				return true
 			end
 		end
@@ -124,7 +148,11 @@ end
 
 local function canApply(change: Change): boolean
 	local proximity = ctx().GetModule("Proximity")
+	if change.When and not change.When() then
+		return false
+	end
 	local points = pointsOf(change)
+	local centre = (boxOf(change.Object)).Position
 	local near = false
 	for _, player in ctx().GetModule("PlayerManager"):GetPlayers() do
 		local position = proximity:GetPosition(player)
@@ -132,26 +160,36 @@ local function canApply(change: Change): boolean
 			if sees(player, position, change, points) then
 				return false
 			end
-			near = near or (change.Part.Position - position).Magnitude <= change.MaxDistance
+			near = near or (centre - position).Magnitude <= change.MaxDistance
 		end
 	end
 	return near
 end
 
-function Unseen.Move(_self: any, id: string, part: BasePart, to: CFrame, options: Options?): boolean
+function Unseen.Change(_self: any, id: string, object: PVInstance, apply: () -> (), options: ChangeOptions?): boolean
 	if find(id) then
 		return false
 	end
-	local opts: Options = options or {}
+	local opts: ChangeOptions = options or {}
 	table.insert(waiting, {
 		Id = id,
-		Part = part,
-		To = to,
+		Object = object,
+		Apply = apply,
+		To = opts.To,
+		Points = opts.Points,
+		When = opts.When,
 		ReadyAt = clock() + (opts.Delay or 0),
 		MaxDistance = opts.MaxDistance or math.huge,
 		OnApplied = opts.OnApplied,
 	})
 	return true
+end
+
+function Unseen.Move(_self: any, id: string, part: BasePart, to: CFrame, options: Options?): boolean
+	local opts: Options = options or {}
+	return Unseen.Change(Unseen, id, part, function()
+		part.CFrame = to
+	end, { To = to, Delay = opts.Delay, MaxDistance = opts.MaxDistance, OnApplied = opts.OnApplied })
 end
 
 function Unseen.IsWaiting(_self: any, id: string): boolean
@@ -170,14 +208,14 @@ function Unseen.Tick(_self: any)
 	for _, change in table.clone(waiting) do
 		if now >= change.ReadyAt and canApply(change) then
 			Unseen.Cancel(Unseen, change.Id)
-			change.Part.CFrame = change.To
+			change.Apply()
 			if change.OnApplied then
 				local ok, err = pcall(change.OnApplied :: any)
 				if not ok then
 					ctx().Logger:Error("Unseen change '%s' OnApplied failed: %s", change.Id, tostring(err))
 				end
 			end
-			ctx().Events:Publish("Unseen.Applied", change.Id, change.Part)
+			ctx().Events:Publish("Unseen.Applied", change.Id, change.Object)
 		end
 	end
 end

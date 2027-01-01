@@ -52,7 +52,9 @@ encounters:Register("FamiliarStranger", {
 ## Changes behind the player
 
 `Unseen:Move(id, part, cframe, { Delay, MaxDistance, OnApplied })` waits until no
-living player can see the part at its old or its new place, then moves it. The
+living player can see the part at its old or its new place, then moves it.
+`Unseen:Change(id, object, apply, options)` does the same for any other change to a
+part or a model. For rooms that change between visits see EnvironmentalMemory.md. The
 check runs on the server with the facing of each character, so it uses a wide
 angle (`ViewAngle`, 75 degrees to each side) and refuses anything closer than
 `MinDistance`. With `MaxDistance` it also waits for a player to be near, for

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Strict type-check of src/ and games/ with luau-lsp and the Roblox type definitions.
+# Strict type-check of src/, games/ and examples/ with luau-lsp and the Roblox type definitions.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 defs="tools/Validation/globalTypes.d.luau"
@@ -23,3 +23,4 @@ check() { # <project folder> <source folder inside it>
 check . src
 check games/YangMemanggil server
 check games/YangMemanggil client
+check examples/EnvironmentalMemory server
