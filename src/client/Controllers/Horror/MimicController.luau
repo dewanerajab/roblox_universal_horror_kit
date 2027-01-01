@@ -22,6 +22,8 @@
 	the edge of the screen, with room to stand, in clear view and away from
 	other players. Prepared spots, if any, keep the first half of Window.
 
+	A double (Mimic:ShowDouble) is shown by DoubleController.
+
 	Screen position is measured from the centre: 0 is the centre, 1 the edge.
 
 	The server is told once per token whether the player saw anything.
@@ -37,6 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local CoreTypes = require(ReplicatedStorage.HorrorKit.Types.CoreTypes)
+local Figures = require(ReplicatedStorage.HorrorKit.Utilities.Figures)
 local Rng = require(ReplicatedStorage.HorrorKit.Utilities.Rng)
 
 type Phase = "Arriving" | "Standing" | "Leaving"
@@ -118,6 +121,8 @@ local glimpse: Glimpse? = nil
 local running = false
 local rng = Rng.new()
 
+local onScreen, isClear, facing, loadTrack = Figures.OnScreen, Figures.IsClear, Figures.Facing, Figures.LoadTrack
+
 local MimicController = {
 	Name = "MimicController",
 	Dependencies = { "RemoteClient" },
@@ -128,37 +133,6 @@ local function report(token: number, seen: boolean)
 	if context then
 		context.GetModule("RemoteClient"):Fire("Mimic.Finished", token, seen)
 	end
-end
-
--- Horizontal screen position (-1..1 on screen) and whether it is on screen.
-local function onScreen(position: Vector3): (number, boolean)
-	local camera = Workspace.CurrentCamera
-	local offset = camera.CFrame:PointToObjectSpace(position)
-	local depth = -offset.Z
-	if depth <= 0.1 then
-		return math.huge, false
-	end
-	local halfHeight = math.tan(math.rad(camera.FieldOfView) / 2)
-	local aspect = camera.ViewportSize.X / math.max(camera.ViewportSize.Y, 1)
-	local x = offset.X / (depth * halfHeight * aspect)
-	local y = offset.Y / (depth * halfHeight)
-	return x, math.abs(x) <= 1 and math.abs(y) <= 1
-end
-
-local function isClear(position: Vector3, ignore: Instance?): boolean
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	local excluded: { Instance } = {}
-	local character = Players.LocalPlayer and Players.LocalPlayer.Character
-	if character then
-		table.insert(excluded, character)
-	end
-	if ignore then
-		table.insert(excluded, ignore)
-	end
-	params.FilterDescendantsInstances = excluded
-	local eye = Workspace.CurrentCamera.CFrame.Position
-	return Workspace:Raycast(eye, position - eye, params) == nil
 end
 
 local function endFigure(seen: boolean?)
@@ -198,34 +172,6 @@ local function endGlimpse()
 		-- A turning camera can cut it to a frame or two; that one was not seen.
 		report(current.Token, current.Model ~= nil and current.Shown >= SEEN_TIME)
 	end
-end
-
-local function facing(from: Vector3, towards: Vector3): CFrame
-	local flat = Vector3.new(towards.X, from.Y, towards.Z)
-	if (flat - from).Magnitude < 0.01 then
-		return CFrame.new(from)
-	end
-	return CFrame.lookAt(from, flat)
-end
-
-local function loadTrack(model: Model, state: string): AnimationTrack?
-	local id = model:GetAttribute("HK_Animation_" .. state)
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if type(id) ~= "string" or not humanoid then
-		return nil
-	end
-	local animator: Animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
-	animator.Parent = humanoid
-	local animation = Instance.new("Animation")
-	animation.AnimationId = id
-	local ok, track = pcall(function()
-		return animator:LoadAnimation(animation)
-	end)
-	if not ok then
-		return nil
-	end
-	track.Looped = true
-	return track
 end
 
 -- The rig the server prepared, or nil after telling it that nothing was shown.
@@ -401,14 +347,6 @@ local function hiddenAt(feet: Vector3, model: Instance): boolean
 	return not isClear(feet + CHEST, model) and not isClear(feet + Vector3.new(0, 5, 0), model)
 end
 
-local function fadeModel(model: Model, share: number)
-	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") or item:IsA("Decal") then
-			(item :: any).LocalTransparencyModifier = math.min(share, 1)
-		end
-	end
-end
-
 local function tickWalker(current: Walker, dt: number)
 	local path, model = current.Path, current.Model
 	if not current.Walking then
@@ -449,7 +387,7 @@ local function tickWalker(current: Walker, dt: number)
 	if arrived or distance < WALKER_NEAR or current.Fade then
 		local fade = (current.Fade or 0) + dt
 		current.Fade = fade
-		fadeModel(model, fade / WALKER_FADE)
+		Figures.Fade(model, fade / WALKER_FADE)
 		if fade >= WALKER_FADE then
 			endWalker()
 		end
@@ -494,7 +432,7 @@ local function tickWatcher(current: Watcher, dt: number)
 	if current.SeenTime >= WATCHER_TIME or distance < WATCHER_NEAR or current.Fade then
 		local fade = (current.Fade or 0) + dt
 		current.Fade = fade
-		fadeModel(model, fade / WATCHER_FADE)
+		Figures.Fade(model, fade / WATCHER_FADE)
 		if fade >= WATCHER_FADE then
 			endWatcher()
 		end

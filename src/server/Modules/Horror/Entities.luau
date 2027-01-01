@@ -27,7 +27,10 @@
 		{ Id, Type, Model, Config (frozen type settings), Data = {},
 		  State (StateMachine: Idle, Patrol, Chase, Search, Attack, Stunned) }
 
-	API: Spawn, Despawn(entity), DespawnAll(type?), Get(id), GetAll(type?),
+	A module can add a type of its own with DefineType(name, config), and pass
+	the model to Spawn instead of a template (Mimic does, for impostors).
+
+	API: Spawn, DefineType, Despawn(entity), DespawnAll(type?), Get(id), GetAll(type?),
 	     GetByModel(model), SetState(entity, state)
 	Events: Entity.Spawned(entity), Entity.Despawned(entity),
 	        Entity.StateChanged(entity, new, old)
@@ -99,7 +102,7 @@ local function template(typeName: string): Model?
 	if not folder or not config then
 		return nil
 	end
-	local found = folder:FindFirstChild(config.Template)
+	local found = if config.Template then folder:FindFirstChild(config.Template) else nil
 	if found and found:IsA("Model") then
 		return found
 	end
@@ -147,7 +150,7 @@ end
 function Entities.ValidateTemplates(_self: any): { string }
 	local problems = {}
 	for typeName, config in types do
-		if not template(typeName) then
+		if config.Template and not template(typeName) then
 			table.insert(
 				problems,
 				string.format(
@@ -164,17 +167,28 @@ function Entities.ValidateTemplates(_self: any): { string }
 end
 
 --[[
-	Spawns an entity. Returns (entity) or (nil, reason).
+	Adds an entity type from code. Without config.Template every Spawn needs a
+	model. Call it in Init; the name must be free.
+]]
+function Entities.DefineType(_self: any, typeName: string, config: { [string]: any })
+	assert(type(typeName) == "string" and #typeName > 0, "Entity type name must be a non-empty string")
+	assert(types[typeName] == nil, "Entity type '" .. typeName .. "' already exists")
+	types[typeName] = TableUtil.DeepFreeze(TableUtil.DeepCopy(config))
+end
+
+--[[
+	Spawns an entity, from its template or from `model`, which the entity then
+	owns. Returns (entity) or (nil, reason).
 	Reasons: UnknownType, NoTemplate, MaxCount, NoSpawnPoint.
 ]]
-function Entities.Spawn(_self: any, typeName: string, at: any?): (Entity?, string?)
+function Entities.Spawn(_self: any, typeName: string, at: any?, model: Model?): (Entity?, string?)
 	assert(context, "Entities is not running")
 	local config = types[typeName]
 	if not config then
 		return nil, "UnknownType"
 	end
-	local source = template(typeName)
-	if not source then
+	local source = if model then nil else template(typeName)
+	if not model and not source then
 		return nil, "NoTemplate"
 	end
 	if config.MaxCount and countOf(typeName) >= config.MaxCount then
@@ -192,18 +206,18 @@ function Entities.Spawn(_self: any, typeName: string, at: any?): (Entity?, strin
 		return nil, "NoSpawnPoint"
 	end
 
-	local model = source:Clone()
-	model.Name = typeName
-	model:SetAttribute("HK_EntityId", nextId)
-	model:SetAttribute("HK_EntityType", typeName)
-	model:PivotTo(cframe)
-	model.Parent = workspace
-	claimNetworkOwnership(model)
+	local body: Model = model or (source :: Model):Clone()
+	body.Name = typeName
+	body:SetAttribute("HK_EntityId", nextId)
+	body:SetAttribute("HK_EntityType", typeName)
+	body:PivotTo(cframe)
+	body.Parent = workspace
+	claimNetworkOwnership(body)
 
 	local entity: Entity = {
 		Id = nextId,
 		Type = typeName,
-		Model = model,
+		Model = body,
 		Config = config,
 		Data = {},
 		State = StateMachine.new(ENTITY_STATES),
@@ -211,12 +225,12 @@ function Entities.Spawn(_self: any, typeName: string, at: any?): (Entity?, strin
 	}
 	nextId += 1
 	entities[entity.Id] = entity
-	byModel[model] = entity
+	byModel[body] = entity
 	entity.State.Changed:Connect(function(new, old)
-		model:SetAttribute("HK_EntityState", new)
+		body:SetAttribute("HK_EntityState", new)
 		ctx().Events:Publish("Entity.StateChanged", entity, new, old)
 	end)
-	model:SetAttribute("HK_EntityState", entity.State:GetState())
+	body:SetAttribute("HK_EntityState", entity.State:GetState())
 	ctx().Logger:Debug("Spawned %s #%d", typeName, entity.Id)
 	ctx().Events:Publish("Entity.Spawned", entity)
 	return entity
@@ -283,7 +297,7 @@ end
 
 function Entities.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
-	types = moduleContext.Settings.Types or {}
+	types = table.clone(moduleContext.Settings.Types or {})
 	templateFolderName = moduleContext.Settings.TemplateFolder or "HorrorKitEntities"
 	entities = {}
 	byModel = {}

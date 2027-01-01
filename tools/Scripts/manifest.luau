@@ -35,6 +35,7 @@ local SKIP = {
 	["tools/Validation/globalTypes.d.luau"] = true,
 	["games/YangMemanggil/sourcemap.json"] = true,
 	["examples/EnvironmentalMemory/sourcemap.json"] = true,
+	["examples/UncannyMimic/sourcemap.json"] = true,
 } -- generated, not shipped
 
 local files = {}

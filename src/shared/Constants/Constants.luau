@@ -105,6 +105,7 @@ Constants.Runtime = table.freeze({
 	PublicConfigAttribute = "HK_PublicConfig",
 	RemotesFolderName = "HorrorKitRemotes",
 	ClientReadyTimeout = 30,
+	ImpostorTag = "HorrorKitImpostor", -- server-made models DoubleController poses
 })
 
 -- Built-in kernel event names published on the EventManager.

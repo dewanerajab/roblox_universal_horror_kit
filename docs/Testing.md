@@ -71,6 +71,7 @@ Matchers: `toBe`, `never_toBe`, `toEqual` (deep), `toBeNil`, `toBeTruthy`,
 | `Integration/Multiplayer.spec.luau` | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator, MultiplayerController, SpectatorController |
 | `Integration/Extensions.spec.luau` | Checkpoint, Equipment (with Combat), Quest (with Dialogue, Inventory, Progression), Hallucination and HallucinationController |
 | `Integration/Presets.spec.luau` | All five presets boot unchanged (no failures, only missing-asset warnings) and play their core loop; all 44 opt-in modules boot together |
+| `Integration/Doubles.spec.luau` | Quirks, Mimic:ShowDouble, DoubleController and impostors, with Entities, AI and Combat |
 | `Integration/Presence.spec.luau` | Proximity, Radio, Encounters, Journal, Mimic, Unseen and MimicController, with real ray casts against box geometry |
 | `Integration/EnvironmentalMemory.spec.luau` | EnvironmentalMemory with the real Proximity and Unseen, and the map and profile in `examples/EnvironmentalMemory` |
 | `Integration/Perception.spec.luau` | Perception, PerceptionController (camera, walls, streaming, server changes) and the Player zones of EnvironmentalMemory |

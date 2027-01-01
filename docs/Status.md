@@ -53,6 +53,14 @@ with one and two players, on a real camera, with real lights and replication, an
 with StreamingEnabled. The simulated client shares its instances with the server,
 so that two real clients see different things is not shown by any test yet.
 
+## Unreleased: doubles and impostors (Mimic)
+
+Checked outside Studio only. PENDING in Studio, with `examples/UncannyMimic`: the
+head and the lean on real R6 and R15 avatars, also with the avatar joint upgrade
+(AnimationConstraint instead of Motor6D); walk and idle animations; how an
+impostor turns (AlignOrientation) and walks with pathfinding; its look to two real
+clients; and a playtest of how well each quirk reads.
+
 ## Phases
 
 | Phase | Status |

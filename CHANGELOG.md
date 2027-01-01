@@ -54,6 +54,14 @@ clients. No existing module, kernel or profile behaviour changed.
 - Perception (`server/Modules/Horror`) and the client PerceptionController: the
   same object looks different to each player, split evenly, at random, by role, by
   Sanity or set by the game. Guide in docs/Perception.md.
+- Mimic: `ShowDouble`, a teammate's look that stands, comes closer or follows, with
+  at least one of nine quirks (`shared/Utilities/Quirks`), from subtle to obvious.
+  `Behavior = "Interact"` shows it to one player and cannot harm;
+  `"Attack"` sends an impostor everybody sees, which hunts once found out
+  (`server/Core/Impostor`, event `Mimic.Exposed`). Client DoubleController.
+  Example in `examples/UncannyMimic`, guide in docs/Presence.md.
+- Entities: `DefineType(name, config)` and an optional model for `Spawn`. AI:
+  `GetBehavior(name)`.
 - Unseen: `Change(id, object, apply, options?)` for any change to a part or a
   model, with `Points` and `When`. `Move` works as before.
 - Proximity: `IsInZone(player, zoneId)`. DynamicEvents: `SetLight`, `GetLight`.
