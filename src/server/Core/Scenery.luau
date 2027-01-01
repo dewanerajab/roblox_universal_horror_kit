@@ -2,8 +2,9 @@
 --[[
 	Scenery
 	Shared by the modules that change objects on the map (EnvironmentalMemory,
-	Perception): hides and shows an HK_ChangeObject with its collision, lights
+	Anticipation, Perception): hides and shows an HK_ChangeObject with its collision, lights
 	and effects, switches its lights, and remembers how everything began.
+	Prepare makes one change while nobody looks, Reset takes an owner's back.
 
 	Lights go through DynamicEvents when it is enabled, because an outage or
 	flicker puts lights back afterwards.
@@ -15,9 +16,16 @@ local HorrorKit = ReplicatedStorage.HorrorKit
 local Constants = require(HorrorKit.Constants.Constants)
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Looks = require(HorrorKit.Utilities.Looks)
+local Schema = require(HorrorKit.Utilities.Schema)
 
 type Context = CoreTypes.ModuleContext
 export type Change = { Kind: string, Object: string, To: string? }
+export type PrepareOptions = {
+	When: (() -> boolean)?,
+	Points: { Vector3 }?, -- must be out of sight too, when a light changes
+	Delay: number?,
+	OnApplied: (() -> ())?,
+}
 
 -- Moving or hiding one of these could leave the players stuck.
 local NEEDED = { "Exit", "Objective", "Puzzle", "ItemSpawn", "EvidenceSpot", "Checkpoint", "PlayerSpawn" }
@@ -25,7 +33,27 @@ local NEEDED = { "Exit", "Objective", "Puzzle", "ItemSpawn", "EvidenceSpot", "Ch
 local looks: { [Instance]: Looks.Look } = {} -- hidden objects, and how they looked
 local lights: { [Light]: boolean } = {} -- lights that were switched, and how they began
 
+local homes: { [PVInstance]: CFrame } = {} -- moved objects, and where they began
+local touched: { [string]: { [PVInstance]: boolean } } = {} -- by owner
+local waiting: { [string]: { [string]: boolean } } = {} -- ids in Unseen, by owner
+
 local Scenery = {}
+
+-- A list of changes in the settings of a module.
+Scenery.ChangesSchema = Schema.Array(
+	Schema.Record({
+		Kind = Schema.Enum({ "Move", "Show", "Hide", "LightOn", "LightOff" }),
+		Object = Schema.String({ MinLength = 1, MaxLength = 64 }),
+		To = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
+	}, {
+		Check = function(change)
+			return if (change.Kind == "Move") == (change.To ~= nil)
+				then nil
+				else "Move needs To, other kinds must not have it"
+		end,
+	}),
+	{ Optional = true }
+)
 
 -- Which changes replace each other on one object.
 Scenery.Aspect = table.freeze({
@@ -85,11 +113,13 @@ function Scenery.SwitchLights(context: Context, object: Instance, enabled: boole
 	end
 end
 
-function Scenery.ResetLights(context: Context)
-	for light, enabled in lights do
-		changeLight(context, light, enabled)
+local function resetLights(context: Context, object: Instance)
+	for light, enabled in table.clone(lights) do
+		if light:IsDescendantOf(object) then
+			changeLight(context, light, enabled)
+			lights[light] = nil
+		end
 	end
-	lights = {}
 end
 
 function Scenery.Hide(context: Context, object: Instance)
@@ -132,6 +162,88 @@ function Scenery.Show(context: Context, object: Instance)
 	end
 end
 
+--[[
+	Makes one change as soon as nobody can see it (needs the Unseen module). A
+	later change of the same kind to the same object replaces a waiting one,
+	whoever asked for it. Returns false when the object or target is missing.
+]]
+function Scenery.Prepare(context: Context, owner: string, change: Change, options: PrepareOptions?): boolean
+	local map = context.GetModule("MapRegistry")
+	local found = map:GetById("ChangeObject", change.Object)
+	local target = change.To and map:GetById("ChangeTarget", change.To)
+	if not found or (change.To and not target) then
+		context.Logger:Warn(
+			"No %s named '%s' on the map",
+			if found then Constants.Tags.ChangeTarget else Constants.Tags.ChangeObject,
+			if found then change.To :: string else change.Object
+		)
+		return false
+	end
+	local opts: PrepareOptions = options or {}
+	local object: PVInstance = found.Instance
+	local to: CFrame? = if target then map:GetCFrame(target) else nil
+	local id = string.format("Scenery/%s/%s", change.Object, Scenery.Aspect[change.Kind])
+	local ids = waiting[owner] or {}
+	waiting[owner] = ids
+	local unseen = context.GetModule("Unseen")
+	unseen:Cancel(id)
+	for _, other in waiting do
+		other[id] = nil
+	end
+	ids[id] = true
+	unseen:Change(id, object, function()
+		local objects = touched[owner] or {}
+		touched[owner] = objects
+		objects[object] = true
+		if change.Kind == "Move" then
+			if not homes[object] then
+				homes[object] = object:GetPivot()
+			end
+			object:PivotTo(to :: CFrame)
+		elseif change.Kind == "Show" then
+			Scenery.Show(context, object)
+		elseif change.Kind == "Hide" then
+			Scenery.Hide(context, object)
+		else
+			Scenery.SwitchLights(context, object, change.Kind == "LightOn")
+		end
+	end, {
+		To = to,
+		Points = if Scenery.Aspect[change.Kind] == "Light" then opts.Points else nil,
+		When = opts.When,
+		Delay = opts.Delay,
+		OnApplied = function()
+			ids[id] = nil
+			if opts.OnApplied then
+				opts.OnApplied()
+			end
+		end,
+	})
+	return true
+end
+
+-- Puts back everything this owner changed, in plain sight, and drops what it still waits for.
+function Scenery.Reset(context: Context, owner: string)
+	for id in waiting[owner] or {} :: any do
+		context.GetModule("Unseen"):Cancel(id)
+	end
+	waiting[owner] = nil
+	for object in touched[owner] or {} :: any do
+		resetLights(context, object)
+		local home = homes[object]
+		if home then
+			object:PivotTo(home)
+			homes[object] = nil
+		end
+		if object:GetAttribute("HK_Hidden") == true then
+			Scenery.Hide(context, object)
+		else
+			Scenery.Show(context, object)
+		end
+	end
+	touched[owner] = nil
+end
+
 -- Hides targets and objects with HK_Hidden. Safe to call twice for one object.
 local function hideAtStart(context: Context, object: any)
 	local isTarget = object.Kind == "ChangeTarget"
@@ -154,6 +266,10 @@ function Scenery.Start(context: Context)
 	context.Trove:Add(context.Events:Subscribe("Map.ObjectRemoved", function(object: any)
 		if not object.Instance:IsDescendantOf(workspace) then
 			looks[object.Instance] = nil
+			homes[object.Instance] = nil
+			for _, objects in touched do
+				objects[object.Instance] = nil
+			end
 		end
 	end))
 end

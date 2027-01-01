@@ -27,6 +27,8 @@
 	play almost nothing below 500 Hz: for a sound that has to be noticed there,
 	cut Low and raise Mid and High instead of the volume alone.
 
+	audio:Release(sound) ends a sound from PlayAt or PlayGlobal early.
+
 	Unknown keys return false and log a warning. Sound instances created by
 	the server are cleaned up when they finish (non-looped) or on shutdown.
 	Events: Audio.Played(key, mode)
@@ -165,6 +167,16 @@ function Audio.PlayAt(_self: any, key: string, target: Instance | Vector3): Soun
 	sound:Play()
 	ctx().Events:Publish("Audio.Played", key, "At")
 	return sound
+end
+
+-- Ends a sound at once, also a looped one, and removes the anchor PlayAt made for it.
+function Audio.Release(_self: any, sound: Sound)
+	local anchor = sound.Parent
+	sound:Stop()
+	ctx().Trove:Remove(sound)
+	if anchor and anchor.Name == "HK_SoundAnchor" then
+		ctx().Trove:Remove(anchor)
+	end
 end
 
 function Audio.PlayFor(_self: any, player: Player, key: string): boolean

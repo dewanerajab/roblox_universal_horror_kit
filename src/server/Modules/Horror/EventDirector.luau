@@ -28,7 +28,7 @@
 	triggers that event when a player touches it (HK_Once = true: only the
 	first time). Touch is detected on the server.
 
-	API: RegisterEvent, Trigger(name, info?) --> (ok, reason?), GetTension,
+	API: RegisterEvent, HasEvent(name), Trigger(name, info?) --> (ok, reason?), GetTension,
 	     SetTensionProvider(fn), SetRandom(fn(max) -> 1..max), Tick(dt)
 	Reasons: UnknownEvent, Cooldown, Used, HandlerError
 	Events: Director.EventTriggered(name, info)
@@ -125,6 +125,10 @@ function EventDirector.RegisterEvent(_self: any, name: string, handler: (info: E
 	assert(type(handler) == "function", "RegisterEvent needs a handler function")
 	assert(handlers[name] == nil, "Director event '" .. name .. "' is already registered")
 	handlers[name] = handler
+end
+
+function EventDirector.HasEvent(_self: any, name: string): boolean
+	return handlers[name] ~= nil
 end
 
 local function eligible(name: string, config: EventConfig, tension: number, phase: string): boolean

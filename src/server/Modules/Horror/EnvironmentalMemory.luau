@@ -93,16 +93,13 @@ type Room = {
 	Expecting: boolean, -- the next one in is coming back
 }
 
-local KINDS = { "Move", "Show", "Hide", "LightOn", "LightOff" }
-local LAYER = "EnvironmentalMemory"
+local OWNER = "EnvironmentalMemory" -- in Scenery and Perception
 
 local context: CoreTypes.ModuleContext? = nil
 local zones: { [string]: ZoneConfig } = {}
 local zoneIds: { string } = {}
 local rooms: { Room } = {}
 local seen: { [Player]: { Change } } = {} -- what Player zones have changed for each player
-local homes: { [PVInstance]: CFrame } = {}
-local waitingIds: { [string]: boolean } = {}
 local clock: () -> number = os.clock
 
 local seconds = Schema.Number({ Optional = true, Min = 0, Max = 3600 })
@@ -126,20 +123,7 @@ local EnvironmentalMemory = {
 				Stages = Schema.Array(Schema.Record({
 					Visit = Schema.Number({ Integer = true, Min = 2, Max = 1000 }),
 					OnReturn = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
-					Changes = Schema.Array(
-						Schema.Record({
-							Kind = Schema.Enum(KINDS),
-							Object = Schema.String({ MinLength = 1, MaxLength = 64 }),
-							To = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
-						}, {
-							Check = function(change)
-								return if (change.Kind == "Move") == (change.To ~= nil)
-									then nil
-									else "Move needs To, other kinds must not have it"
-							end,
-						}),
-						{ Optional = true }
-					),
+					Changes = Scenery.ChangesSchema,
 				})),
 			}),
 			{ Optional = true }
@@ -199,46 +183,12 @@ local function zoneCentres(zoneId: string): { Vector3 }
 end
 
 local function prepareChange(room: Room, visit: number, change: Change)
-	local map = get("MapRegistry")
-	local found = map:GetById("ChangeObject", change.Object)
-	local target = change.To and map:GetById("ChangeTarget", change.To)
-	if not found or (change.To and not target) then
-		ctx().Logger:Warn(
-			"Zone '%s': no %s named '%s' on the map",
-			room.Id,
-			if found then Constants.Tags.ChangeTarget else Constants.Tags.ChangeObject,
-			if found then change.To :: string else change.Object
-		)
-		return
-	end
-	local object: PVInstance = found.Instance
-	local to: CFrame? = if target then map:GetCFrame(target) else nil
-	local function apply()
-		if change.Kind == "Move" then
-			if not homes[object] then
-				homes[object] = object:GetPivot()
-			end
-			object:PivotTo(to :: CFrame)
-		elseif change.Kind == "Show" then
-			Scenery.Show(ctx(), object)
-		elseif change.Kind == "Hide" then
-			Scenery.Hide(ctx(), object)
-		else
-			Scenery.SwitchLights(ctx(), object, change.Kind == "LightOn")
-		end
-	end
-	local unseen = get("Unseen")
-	local id = string.format("Memory/%s/%s", change.Object, Scenery.Aspect[change.Kind])
-	unseen:Cancel(id)
-	waitingIds[id] = true
-	unseen:Change(id, object, apply, {
-		To = to,
-		Points = if Scenery.Aspect[change.Kind] == "Light" then zoneCentres(room.Id) else nil,
+	Scenery.Prepare(ctx(), OWNER, change, {
+		Points = zoneCentres(room.Id),
 		When = function()
 			return not EnvironmentalMemory.IsOccupied(EnvironmentalMemory, room.Id)
 		end,
 		OnApplied = function()
-			waitingIds[id] = nil
 			ctx().Events:Publish("Memory.Changed", room.Id, visit, change.Kind, change.Object)
 		end,
 	})
@@ -262,7 +212,7 @@ local function prepareForPlayer(player: Player, room: Room, visit: number, chang
 			Points = if Scenery.Aspect[change.Kind] == "Light" then zoneCentres(room.Id) else nil,
 		})
 	end
-	get("Perception"):SetLayer(player, LAYER, table.clone(list))
+	get("Perception"):SetLayer(player, OWNER, table.clone(list))
 	for _, change in changes do
 		ctx().Events:Publish("Memory.Changed", room.Id, visit, change.Kind, change.Object, player)
 	end
@@ -345,25 +295,9 @@ end
 
 -- Forgets every visit and puts everything back as it was at the start.
 function EnvironmentalMemory.Reset(_self: any)
-	local unseen = get("Unseen")
-	for id in waitingIds do
-		unseen:Cancel(id)
-	end
-	waitingIds = {}
-	Scenery.ResetLights(ctx())
-	for object, home in homes do
-		object:PivotTo(home)
-	end
-	homes = {}
-	for _, object in get("MapRegistry"):GetAll("ChangeObject") do
-		if object.Instance:GetAttribute("HK_Hidden") == true then
-			Scenery.Hide(ctx(), object.Instance)
-		else
-			Scenery.Show(ctx(), object.Instance)
-		end
-	end
+	Scenery.Reset(ctx(), OWNER)
 	for player in seen do
-		get("Perception"):SetLayer(player, LAYER, nil)
+		get("Perception"):SetLayer(player, OWNER, nil)
 	end
 	seen = {}
 	for _, room in rooms do
@@ -415,7 +349,7 @@ function EnvironmentalMemory.Init(_self: any, moduleContext: CoreTypes.ModuleCon
 	context = moduleContext
 	local s = moduleContext.Settings
 	zones = s.Zones or {}
-	zoneIds, rooms, homes, seen, waitingIds = {}, {}, {}, {}, {}
+	zoneIds, rooms, seen = {}, {}, {}
 	for id in zones do
 		table.insert(zoneIds, id)
 	end
@@ -453,11 +387,6 @@ end
 
 function EnvironmentalMemory.Start(_self: any, moduleContext: CoreTypes.ModuleContext)
 	Scenery.Start(moduleContext)
-	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Map.ObjectRemoved", function(object: any)
-		if not object.Instance:IsDescendantOf(workspace) then
-			homes[object.Instance] = nil
-		end
-	end))
 	checkMap()
 	if moduleContext.Settings.AutoTick ~= false then
 		moduleContext.Trove:Add(task.spawn(function()
@@ -470,7 +399,7 @@ function EnvironmentalMemory.Start(_self: any, moduleContext: CoreTypes.ModuleCo
 end
 
 function EnvironmentalMemory.Destroy(_self: any)
-	zoneIds, rooms, homes, seen, waitingIds = {}, {}, {}, {}, {}
+	zoneIds, rooms, seen = {}, {}, {}
 	context = nil
 end
 

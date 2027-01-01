@@ -62,6 +62,11 @@ clients. No existing module, kernel or profile behaviour changed.
   Example in `examples/UncannyMimic`, guide in docs/Presence.md.
 - Entities: `DefineType(name, config)` and an optional model for `Spawn`. AI:
   `GetBehavior(name)`.
+- Anticipation (`server/Modules/Horror`): a sign (sound, radio line or event), a
+  random wait, then an event, a small change or nothing. Sounds fall silent when
+  somebody comes close, and the number of false signs in a row is limited.
+  Guide in docs/Anticipation.md. Map tag `HK_CuePoint`.
+- Audio: `Release(sound)`. EventDirector: `HasEvent(name)`.
 - Unseen: `Change(id, object, apply, options?)` for any change to a part or a
   model, with `Points` and `When`. `Move` works as before.
 - Proximity: `IsInZone(player, zoneId)`. DynamicEvents: `SetLight`, `GetLight`.

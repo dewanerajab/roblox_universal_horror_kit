@@ -112,6 +112,12 @@ local definitions: { [string]: TagDefinition } = {
 		{},
 		"Ground point where Mimic may stand a silhouette at the edge of one player's view."
 	),
+	CuePoint = define(
+		"CuePoint",
+		POSITIONED,
+		{},
+		"Where a sound of Anticipation may come from; HK_Group says which ones belong together."
+	),
 	ChangeObject = define("ChangeObject", { "BasePart", "Model" }, {
 		HK_Hidden = Schema.Boolean({ Optional = true }),
 	}, "Something EnvironmentalMemory or Perception changes; HK_Hidden hides it until they show it."),
