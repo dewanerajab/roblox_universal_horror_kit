@@ -28,7 +28,10 @@
 	triggers that event when a player touches it (HK_Once = true: only the
 	first time). Touch is detected on the server.
 
-	API: RegisterEvent, HasEvent(name), Trigger(name, info?) --> (ok, reason?), GetTension,
+	SetPaused(true) holds back the automatic picks; Trigger and map triggers
+	still work, and cooldowns go on.
+
+	API: RegisterEvent, HasEvent(name), SetPaused(bool), IsPaused(), Trigger(name, info?) --> (ok, reason?), GetTension,
 	     SetTensionProvider(fn), SetRandom(fn(max) -> 1..max), Tick(dt)
 	Reasons: UnknownEvent, Cooldown, Used, HandlerError
 	Events: Director.EventTriggered(name, info)
@@ -67,6 +70,7 @@ local usedTriggers: { [Instance]: boolean } = {}
 local touchDebounce: { [Instance]: { [Player]: number } } = {}
 local interval = 20
 local autoTick = true
+local paused = false
 local elapsed = 0
 local now = 0
 local tensionProvider: (() -> number)? = nil
@@ -125,6 +129,14 @@ function EventDirector.RegisterEvent(_self: any, name: string, handler: (info: E
 	assert(type(handler) == "function", "RegisterEvent needs a handler function")
 	assert(handlers[name] == nil, "Director event '" .. name .. "' is already registered")
 	handlers[name] = handler
+end
+
+function EventDirector.SetPaused(_self: any, value: boolean)
+	paused = value
+end
+
+function EventDirector.IsPaused(_self: any): boolean
+	return paused
 end
 
 function EventDirector.HasEvent(_self: any, name: string): boolean
@@ -226,6 +238,9 @@ end
 -- Advances time by dt; picks an event every Interval seconds.
 function EventDirector.Tick(_self: any, dt: number)
 	now += dt
+	if paused then
+		return
+	end
 	elapsed += dt
 	if elapsed >= interval then
 		elapsed = 0
@@ -275,6 +290,7 @@ function EventDirector.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	autoTick = moduleContext.Settings.AutoTick ~= false
 	elapsed = 0
 	now = 0
+	paused = false
 	tensionProvider = nil
 end
 

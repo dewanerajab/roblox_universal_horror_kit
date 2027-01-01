@@ -67,6 +67,12 @@ Checked outside Studio only. PENDING in Studio: `examples/EmptyHouse`; whether a
 noticed at `StopsAt` 25, and a playtest of the waits,
 of `MaxFalse` and of how close a window light should let players come.
 
+## Unreleased: Suspense
+
+Checked outside Studio only. PENDING: a playtest with real players. The rates, the
+length of each phase and the tension per event are starting values that no player
+has tried yet.
+
 ## Phases
 
 | Phase | Status |

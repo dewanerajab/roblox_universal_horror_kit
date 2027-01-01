@@ -151,13 +151,14 @@ returned by `context.GetModule(name)`.
 | Hallucination | `Trigger(player, id, force?) -> (ok, reason?)`, `SetEnabled(bool)`, `IsEnabled()`, `Tick(dt)`, `SetSeed(seed)` |
 | Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `IsInZone(player, zoneId)`, `IsOccupied(zoneId)`, `GetNearestTo(position) -> (distance, player?)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
 | Radio | `Send({ To, From, Text, Values?, Mimic?, Kind? }) -> (ok, reason?)`, `GetLabel(player)`, `GetLog()` |
-| Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
+| Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `SetPaused(bool)`, `IsPaused()`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
 | Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?, Action?, Quirks?, Level? }?) -> (ok, reason?, quirks?)`, `SetLevel(level)`, `GetLevel()`, `Expose(observer) -> boolean`, `GetImpostor(observer) -> entity?`, `Hide(observer)`, `IsActive(observer)`; event `Mimic.Exposed(entity, player, cause)` |
 | Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `Change(id, object, apply, { To?, Points?, When?, Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, object)` |
 | EnvironmentalMemory | `GetVisits(zoneId, player?) -> number`, `IsOccupied(zoneId) -> boolean`, `Reset()`; events `Memory.Visited(zoneId, visit, player?)`, `Memory.Returned(zoneId, visit, player)`, `Memory.Changed(zoneId, visit, kind, objectId, player?)`, `Memory.Reset()` |
 | Perception | `GetVersion(player, set) -> version?`, `SetVersion(player, set, version?) -> (ok, reason?)`, `SetLayer(player, name, changes?)`, `Reshuffle()`, `SetSeed(seed)`; event `Perception.Assigned(player, set, version?)` |
 | Anticipation | `Run(name, player?) -> (ok, reason?)`, `Cancel(name)`, `IsRunning(name)`, `GetFalseCount(name)`, `Reset()`; events `Anticipation.Started`, `Reacted`, `Waiting`, `Resolved`. Guide: Anticipation.md |
 | Traces | `SetEnabled(bool)`, `IsEnabled()`, `IsActive(name)`, `GetTimes(name)`, `Hurry(name)`, `Reset()`; events `Traces.Left(name, kind, detail)`, `Traces.Vanished(name, player?)`. Guide: Traces.md |
+| Suspense | `GetTension()`, `GetPhase()`, `GetProgress()`, `SetProgress(0..1?)`, `AddTension(amount)`, `SetPhase(phase)`, `SetEnabled(bool)`, `IsEnabled()`, `Reset()`, `Tick(dt)`; event `Suspense.PhaseChanged(phase, previous?, reason)`. Guide: Suspense.md |
 | Journal | `Add(id, player?) -> (ok, reason?)`, `Has(id)`, `GetAll()`, `Reset()` |
 | Fear, Sanity | `Get(player)`, `Set(player, value, source?)`, `Add(player, amount, source?)`, `GetLevel(player)`, `GetAverage()`, `GetPlayers()`, `Tick(dt)`, field `Meter` |
 | Jumpscare | `Has(id)`, `Trigger(player, id, {Force}?) -> (ok, reason?)`, `TriggerMany(players, id) -> {Player}`, `SetClock(fn)` |
@@ -166,7 +167,7 @@ returned by `context.GetModule(name)`.
 | Entities | `Spawn(type, at?, model?) -> (Entity?, reason?)`, `Despawn(entity)`, `DespawnAll(type?) -> number`, `Get(id)`, `GetByModel(model)`, `GetAll(type?)`, `SetState(entity, state) -> (ok, reason?)`, `DefineType(name, config)`, `ValidateTemplates() -> {string}` |
 | AI | `RegisterBehavior(name, {Update, Start?})`, `GetBrain(entity)`, `GetBehavior(name)`, `GetRoot(entity)`, `CanSee(entity, player)`, `FindTarget(entity, range, requireSight?)`, `DistanceTo(entity, position)`, `MoveTo(entity, position, speed?)`, `AddVisibilityFilter(fn) -> remove`, `Tick(dt)` |
 | AI (Phase 4 additions) | `Stun(entity, seconds) -> boolean`, `Alert(entity, position, searchTime?) -> boolean`, `IsHidden(entity, player)` |
-| EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
+| EventDirector | `RegisterEvent(name, handler)`, `Trigger(name, info?) -> (ok, reason?)`, `PickAndRun() -> string?`, `HasEvent(name)`, `SetPaused(bool)`, `IsPaused()`, `Tick(dt)`, `GetTension()`, `SetTensionProvider(fn?)`, `SetRandom(fn)` |
 
 ## Gameplay (server, opt-in modules)
 

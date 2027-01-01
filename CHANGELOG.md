@@ -69,6 +69,10 @@ clients. No existing module, kernel or profile behaviour changed.
 - Traces (`server/Modules/Horror`): sounds in places that are empty, lights that go
   out before anybody arrives, and marks that appear unseen. Example in
   `examples/EmptyHouse`, guide in docs/Traces.md.
+- Suspense (`server/Modules/Horror`): tension that builds, peaks and lets players
+  rest, from fear, chases, separation, progress and time. It paces EventDirector,
+  Encounters, Traces, Atmosphere and ambience. Guide in docs/Suspense.md.
+- EventDirector and Encounters: `SetPaused(bool)`, `IsPaused()`.
 - Proximity: `IsOccupied(zoneId)`, `GetNearestTo(position)`.
 - Audio: `Release(sound)`. EventDirector: `HasEvent(name)`.
 - Unseen: `Change(id, object, apply, options?)` for any change to a part or a

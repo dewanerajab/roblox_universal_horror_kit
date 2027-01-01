@@ -46,6 +46,8 @@
 	Counts are kept per UserId, so rejoining does not reset them.
 
 	API: Register(name, definition), SetEnabled(bool), IsEnabled(),
+	     SetPaused(bool) (no automatic encounters for now; unlike SetEnabled,
+	     StartDelay does not begin again), IsPaused(),
 	     Trigger(name, player) --> (ok, reason?)  (checks every rule except timing)
 	     AddPressure(amount), GetPressure(), GetCount(player, name?),
 	     GetTeamCount(name), Reset(), SetClock(fn), Tick()
@@ -84,6 +86,7 @@ local pending: { Pending } = {}
 local lastTeamAt = 0
 local enabledAt = 0
 local enabled = false
+local paused = false
 local pressure = 0
 local rng = Rng.new(1)
 local clock: () -> number = os.clock
@@ -166,6 +169,14 @@ end
 
 function Encounters.IsEnabled(_self: any): boolean
 	return enabled
+end
+
+function Encounters.SetPaused(_self: any, value: boolean)
+	paused = value
+end
+
+function Encounters.IsPaused(_self: any): boolean
+	return paused
 end
 
 function Encounters.AddPressure(_self: any, amount: number)
@@ -340,7 +351,7 @@ function Encounters.Tick(_self: any)
 			settle(item, true)
 		end
 	end
-	if not enabled or now - enabledAt < settings.StartDelay then
+	if not enabled or paused or now - enabledAt < settings.StartDelay then
 		return
 	end
 	if teamReady(now) then
@@ -362,6 +373,7 @@ function Encounters.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 		Interval = s.Interval or 2,
 	}
 	enabled = s.Enabled ~= false
+	paused = false
 	rng = Rng.new(s.Seed)
 	Encounters.Reset(Encounters)
 	moduleContext.Trove:Add(moduleContext.Events:Subscribe("Player.Leaving", function(player: Player)
