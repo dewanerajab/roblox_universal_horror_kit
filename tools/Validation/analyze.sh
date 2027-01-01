@@ -25,3 +25,4 @@ check games/YangMemanggil server
 check games/YangMemanggil client
 check examples/EnvironmentalMemory server
 check examples/UncannyMimic server
+check examples/EmptyHouse server

@@ -2,7 +2,7 @@
 --[[
 	Scenery
 	Shared by the modules that change objects on the map (EnvironmentalMemory,
-	Anticipation, Perception): hides and shows an HK_ChangeObject with its collision, lights
+	Anticipation, Traces, Perception): hides and shows an HK_ChangeObject with its collision, lights
 	and effects, switches its lights, and remembers how everything began.
 	Prepare makes one change while nobody looks, Reset takes an owner's back.
 
@@ -160,6 +160,14 @@ function Scenery.Show(context: Context, object: Instance)
 			end
 		end
 	end
+end
+
+-- Switches the lights of an object at once, also in plain sight.
+function Scenery.Light(context: Context, owner: string, object: PVInstance, enabled: boolean)
+	local objects = touched[owner] or {}
+	touched[owner] = objects
+	objects[object] = true
+	Scenery.SwitchLights(context, object, enabled)
 end
 
 --[[

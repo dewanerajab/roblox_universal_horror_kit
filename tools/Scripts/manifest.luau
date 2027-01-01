@@ -36,6 +36,7 @@ local SKIP = {
 	["games/YangMemanggil/sourcemap.json"] = true,
 	["examples/EnvironmentalMemory/sourcemap.json"] = true,
 	["examples/UncannyMimic/sourcemap.json"] = true,
+	["examples/EmptyHouse/sourcemap.json"] = true,
 } -- generated, not shipped
 
 local files = {}

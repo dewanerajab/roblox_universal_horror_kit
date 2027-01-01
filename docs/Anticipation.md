@@ -59,6 +59,9 @@ Every cue is also an EventDirector event, so the director, an `HK_EventTrigger` 
 - `HK_ChangeObject` and `HK_ChangeTarget` for `Changes`, as in EnvironmentalMemory.md.
   They are made while nobody looks, and taken back when the session ends.
 
+`examples/EmptyHouse` has a road lamp whose flicker is a sign, next to the traces of
+Traces.md.
+
 ## Keeping a sign worth fearing
 
 - After `MaxFalse` empty results in a row the next one is real. With `MaxFalse = 0` a

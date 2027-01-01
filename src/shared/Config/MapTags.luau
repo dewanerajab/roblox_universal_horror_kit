@@ -116,7 +116,7 @@ local definitions: { [string]: TagDefinition } = {
 		"CuePoint",
 		POSITIONED,
 		{},
-		"Where a sound of Anticipation may come from; HK_Group says which ones belong together."
+		"Where a sound of Anticipation or Traces may come from; HK_Group says which ones belong together."
 	),
 	ChangeObject = define("ChangeObject", { "BasePart", "Model" }, {
 		HK_Hidden = Schema.Boolean({ Optional = true }),

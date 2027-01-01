@@ -10,4 +10,5 @@ echo "== Rojo build"; tools/Scripts/build.sh build/HorrorKit.rbxl
 tools/Scripts/build.sh build/YangMemanggil.rbxl games/YangMemanggil/default.project.json
 tools/Scripts/build.sh build/EnvironmentalMemoryDemo.rbxl examples/EnvironmentalMemory/default.project.json
 tools/Scripts/build.sh build/UncannyMimicDemo.rbxl examples/UncannyMimic/default.project.json
+tools/Scripts/build.sh build/EmptyHouseDemo.rbxl examples/EmptyHouse/default.project.json
 echo "All checks passed."

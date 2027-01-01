@@ -61,10 +61,11 @@ head and the lean on real R6 and R15 avatars, also with the avatar joint upgrade
 impostor turns (AlignOrientation) and walks with pathfinding; its look to two real
 clients; and a playtest of how well each quirk reads.
 
-## Unreleased: Anticipation
+## Unreleased: Anticipation and Traces
 
-Checked outside Studio only. PENDING in Studio: whether a sound that stops is
-noticed at `StopsAt` 25, and a playtest of the waits and of `MaxFalse`.
+Checked outside Studio only. PENDING in Studio: `examples/EmptyHouse`; whether a sound that stops is
+noticed at `StopsAt` 25, and a playtest of the waits,
+of `MaxFalse` and of how close a window light should let players come.
 
 ## Phases
 

@@ -186,17 +186,8 @@ local function isEmpty(result: Result): boolean
 	return result.Event == nil and #(result.Changes or {} :: { Scenery.Change }) == 0
 end
 
--- Distance from a place to the nearest living player.
 local function nearest(position: Vector3): (number, Player?)
-	local best, who = math.huge, nil :: Player?
-	for _, player in get("PlayerManager"):GetPlayers() do
-		local at = get("Proximity"):GetPosition(player)
-		local away = if at then (at - position).Magnitude else math.huge
-		if away < best then
-			best, who = away, player
-		end
-	end
-	return best, who
+	return get("Proximity"):GetNearestTo(position)
 end
 
 local function pickPlace(cue: Cue, player: Player): Vector3?

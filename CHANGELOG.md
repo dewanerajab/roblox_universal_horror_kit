@@ -66,6 +66,10 @@ clients. No existing module, kernel or profile behaviour changed.
   random wait, then an event, a small change or nothing. Sounds fall silent when
   somebody comes close, and the number of false signs in a row is limited.
   Guide in docs/Anticipation.md. Map tag `HK_CuePoint`.
+- Traces (`server/Modules/Horror`): sounds in places that are empty, lights that go
+  out before anybody arrives, and marks that appear unseen. Example in
+  `examples/EmptyHouse`, guide in docs/Traces.md.
+- Proximity: `IsOccupied(zoneId)`, `GetNearestTo(position)`.
 - Audio: `Release(sound)`. EventDirector: `HasEvent(name)`.
 - Unseen: `Change(id, object, apply, options?)` for any change to a part or a
   model, with `Points` and `When`. `Move` works as before.

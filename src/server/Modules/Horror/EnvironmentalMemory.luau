@@ -161,13 +161,7 @@ end
 
 -- True while a living player is inside.
 function EnvironmentalMemory.IsOccupied(_self: any, zoneId: string): boolean
-	local proximity = get("Proximity")
-	for _, player in get("PlayerManager"):GetPlayers() do
-		if proximity:IsInZone(player, zoneId) then
-			return true
-		end
-	end
-	return false
+	return get("Proximity"):IsOccupied(zoneId)
 end
 
 -- Stages ------------------------------------------------------------------------
