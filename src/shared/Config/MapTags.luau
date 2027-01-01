@@ -67,6 +67,7 @@ local definitions: { [string]: TagDefinition } = {
 		HK_HoldDuration = Schema.Number({ Optional = true, Min = 0, Max = 30 }),
 		HK_Cooldown = Schema.Number({ Optional = true, Min = 0, Max = 3600 }),
 		HK_Dialogue = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
+		HK_Entry = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
 	}, "Something players interact with; HK_Action names the registered action."),
 	HidingSpot = define("HidingSpot", POSITIONED, {
 		HK_Capacity = Schema.Number({ Optional = true, Integer = true, Min = 1, Max = 16 }),
@@ -102,6 +103,15 @@ local definitions: { [string]: TagDefinition } = {
 	Checkpoint = define("Checkpoint", POSITIONED, {
 		HK_Order = Schema.Number({ Optional = true, Integer = true }),
 	}, 'A respawn point players save by touching it (or interacting with HK_Action = "Checkpoint").'),
+	Zone = define("Zone", { "BasePart" }, {
+		HK_Label = Schema.String({ Optional = true, MinLength = 1, MaxLength = 64 }),
+	}, "A named volume (HK_Id) Proximity tracks players in; HK_Label is its display name."),
+	GlimpseSpot = define(
+		"GlimpseSpot",
+		POSITIONED,
+		{},
+		"Ground point where Mimic may stand a silhouette at the edge of one player's view."
+	),
 }
 
 -- Every Constants.Tags entry must have a definition (and vice versa).

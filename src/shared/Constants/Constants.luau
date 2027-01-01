@@ -90,6 +90,8 @@ Constants.Tags = table.freeze({
 	CameraPoint = "HK_CameraPoint",
 	EvidenceSpot = "HK_EvidenceSpot",
 	Checkpoint = "HK_Checkpoint",
+	Zone = "HK_Zone",
+	GlimpseSpot = "HK_GlimpseSpot",
 })
 
 -- Name of the folder the server creates in ReplicatedStorage to tell clients

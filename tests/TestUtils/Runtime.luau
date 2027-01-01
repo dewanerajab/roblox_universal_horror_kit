@@ -30,36 +30,47 @@ Runtime.__index = Runtime
 
 local SOURCEMAP_PATH = "sourcemap.json"
 
-local cachedSourcemap
+-- Lune 0.10.4 mirrors CFrame.lookAt for some directions; Roblox does not.
+function Runtime.lookAt(from, to)
+	local direction = (to - from).Unit
+	local yaw = math.atan2(-direction.X, -direction.Z)
+	return roblox.CFrame.new(from)
+		* roblox.CFrame.Angles(0, yaw, 0)
+		* roblox.CFrame.Angles(math.asin(math.clamp(direction.Y, -1, 1)), 0, 0)
+end
+local CFrameGlobal = table.freeze(setmetatable({ lookAt = Runtime.lookAt }, { __index = roblox.CFrame }))
 
-local function loadSourcemap()
-	if not cachedSourcemap then
-		if not fs.isFile(SOURCEMAP_PATH) then
-			error("sourcemap.json not found. Run tools/Scripts/test.sh (it runs rojo sourcemap first).")
+local cachedSourcemaps = {}
+
+local function loadSourcemap(path)
+	if not cachedSourcemaps[path] then
+		if not fs.isFile(path) then
+			error(path .. " not found. Run tools/Scripts/test.sh (it runs rojo sourcemap first).")
 		end
-		cachedSourcemap = serde.decode("json", fs.readFile(SOURCEMAP_PATH))
+		cachedSourcemaps[path] = serde.decode("json", fs.readFile(path))
 	end
-	return cachedSourcemap
+	return cachedSourcemaps[path]
 end
 
-local function sourcePath(node)
+-- File paths in a sourcemap are relative to its project folder.
+local function sourcePath(node, folder)
 	for _, path in node.filePaths or {} do
 		if string.match(path, "%.luau?$") then
-			return path
+			return folder .. path
 		end
 	end
 	return nil
 end
 
-local function build(node, parent)
+local function build(node, parent, folder)
 	local instance = FakeInstance.new(node.className, node.name)
-	local path = sourcePath(node)
+	local path = sourcePath(node, folder)
 	if path then
 		instance._FilePath = path
 	end
 	instance.Parent = parent
 	for _, child in node.children or {} do
-		build(child, instance)
+		build(child, instance, folder)
 	end
 	return instance
 end
@@ -67,6 +78,9 @@ end
 --[[
 	Creates a fresh runtime.
 	options.Environment: "Server" (default) or "Client", controls RunService.
+	options.Sourcemap: another project's sourcemap, e.g. a game under games/.
+	options.Geometry: true makes workspace:Raycast hit the parts in the workspace
+	(boxes only); otherwise it returns nil unless runtime.raycastHandler is set.
 ]]
 function Runtime.new(options)
 	options = options or {}
@@ -98,10 +112,14 @@ function Runtime.new(options)
 	})
 	game.Loaded = FakeInstance.makeSignal()
 	game.JobId = options.JobId or "test-job"
+	-- A public server; a reserved server has an id and owner 0.
+	game.PrivateServerId = options.PrivateServerId or ""
+	game.PrivateServerOwnerId = 0
 
-	local sourcemap = loadSourcemap()
-	for _, child in sourcemap.children or {} do
-		build(child, game)
+	local sourcemapPath = options.Sourcemap or SOURCEMAP_PATH
+	local folder = string.match(sourcemapPath, "^(.*/)") or ""
+	for _, child in loadSourcemap(sourcemapPath).children or {} do
+		build(child, game, folder)
 	end
 
 	local httpService = FakeInstance.new("HttpService", "HttpService", {
@@ -126,6 +144,9 @@ function Runtime.new(options)
 			return false
 		end,
 	})
+
+	services.UserInputService = FakeInstance.new("UserInputService", "UserInputService")
+	services.UserInputService.InputBegan = FakeInstance.makeSignal()
 
 	local workspace = FakeInstance.new("Workspace", "Workspace")
 	workspace.Parent = game
@@ -214,6 +235,7 @@ function Runtime:_createInstance(className)
 		humanoid.JumpHeight = 7.2
 		humanoid.JumpPower = 50
 		humanoid.HipHeight = 2
+		humanoid.RigType = roblox.Enum.HumanoidRigType.R15
 		humanoid.Jump = false
 		return humanoid
 	elseif className == "Sound" then
@@ -287,6 +309,9 @@ function Runtime:_createInstance(className)
 		part.Size = roblox.Vector3.new(2, 2, 1)
 		part.Touched = FakeInstance.makeSignal()
 		part.Anchored = false
+		part.Transparency = 0
+		part.CanQuery = true
+		part.CanCollide = true
 		return part
 	elseif className == "Model" then
 		local model
@@ -313,7 +338,12 @@ function Runtime:_createInstance(className)
 			end,
 		})
 		model._pivot = roblox.CFrame.new()
+		model.Archivable = true
 		return model
+	elseif className == "TextButton" then
+		local button = FakeInstance.new("TextButton")
+		button.Activated = FakeInstance.makeSignal()
+		return button
 	elseif className == "Attachment" then
 		local attachment = FakeInstance.new("Attachment")
 		attachment.WorldPosition = roblox.Vector3.new(0, 0, 0)
@@ -352,6 +382,11 @@ function Runtime:_installWorldServices()
 	local serverStorage = FakeInstance.new("ServerStorage", "ServerStorage")
 	serverStorage.Parent = self.game
 	self.services.ServerStorage = serverStorage
+
+	-- Only the failure signal; tests that teleport give PlaceTravel a transport.
+	local teleportService = FakeInstance.new("TeleportService", "TeleportService")
+	teleportService.TeleportInitFailed = FakeInstance.makeSignal()
+	self.services.TeleportService = teleportService
 
 	-- Tweens apply their goals immediately when played.
 	self.services.TweenService = FakeInstance.new("TweenService", "TweenService", {
@@ -420,6 +455,32 @@ function Runtime:_installWorldServices()
 	-- PathfindingService: straight 3-waypoint paths unless runtime.pathHandler(start, goal)
 	-- returns a list of positions (or nil for "no path").
 	self.pathsComputed = 0
+	-- runtime.chat.Open: the chat window can be read; Messages: system messages shown.
+	local chat = { Open = true, Messages = {} }
+	self.chat = chat
+	self.services.StarterGui = FakeInstance.new("StarterGui", "StarterGui", {
+		GetCoreGuiEnabled = function()
+			return true
+		end,
+		GetCore = function(_, name)
+			assert(name == "ChatActive", "Runtime: GetCore(" .. tostring(name) .. ") is not modelled")
+			return chat.Open
+		end,
+	})
+	self.services.TextChatService = FakeInstance.new("TextChatService", "TextChatService", {
+		CanUserChatAsync = function()
+			return true
+		end,
+	})
+	local channels = FakeInstance.new("Folder", "TextChannels")
+	channels.Parent = self.services.TextChatService
+	FakeInstance.new("TextChannel", "RBXGeneral", {
+		DisplaySystemMessage = function(_, text)
+			table.insert(chat.Messages, text)
+		end,
+	}).Parent =
+		channels
+
 	self.services.PathfindingService = FakeInstance.new("PathfindingService", "PathfindingService", {
 		CreatePath = function(_, params)
 			local path =
@@ -460,7 +521,31 @@ function Runtime:_installWorldServices()
 			if runtime.raycastHandler then
 				return runtime.raycastHandler(origin, direction, params)
 			end
+			if runtime._options.Geometry then
+				return runtime:_raycastParts(origin, direction, params)
+			end
 			return nil
+		end,
+		-- Compares the box around each part, so a turned part counts as bigger.
+		GetPartBoundsInBox = function(workspace, cframe, size)
+			local found = {}
+			for _, part in workspace:GetDescendants() do
+				if part:IsA("BasePart") and part.CanQuery then
+					local apart = false
+					local offset = part.CFrame.Position - cframe.Position
+					for _, axis in { "X", "Y", "Z" } do
+						local half = part.Size / 2
+						local reach = math.abs(part.CFrame.RightVector[axis]) * half.X
+							+ math.abs(part.CFrame.UpVector[axis]) * half.Y
+							+ math.abs(part.CFrame.LookVector[axis]) * half.Z
+						apart = apart or math.abs(offset[axis]) >= reach + size[axis] / 2
+					end
+					if not apart then
+						table.insert(found, part)
+					end
+				end
+			end
+			return found
 		end,
 	}
 	FakeInstance.addMethods(self.workspace, workspaceMethods)
@@ -468,9 +553,50 @@ function Runtime:_installWorldServices()
 	camera.CameraType = roblox.Enum.CameraType.Custom
 	camera.CFrame = roblox.CFrame.new()
 	camera.FieldOfView = 70
+	camera.ViewportSize = roblox.Vector2.new(1920, 1080)
 	camera.CameraSubject = nil
 	camera.Parent = self.workspace
 	self.workspace.CurrentCamera = camera
+end
+
+-- Nearest box hit by a ray. Like Roblox, a ray starting inside a part misses it.
+function Runtime:_raycastParts(origin, direction, params)
+	local nearest, hitPart = 1, nil
+	for _, part in self.workspace:GetDescendants() do
+		if part:IsA("BasePart") and part.CanQuery then
+			local excluded = false
+			for _, instance in params.FilterDescendantsInstances do
+				if part == instance or part:IsDescendantOf(instance) then
+					excluded = true
+					break
+				end
+			end
+			if not excluded then
+				local from = part.CFrame:PointToObjectSpace(origin)
+				local along = part.CFrame:VectorToObjectSpace(direction)
+				local enter, leave = -math.huge, math.huge
+				for _, axis in { "X", "Y", "Z" } do
+					local half = part.Size[axis] / 2
+					if math.abs(along[axis]) < 1e-6 then
+						if math.abs(from[axis]) > half then
+							enter = math.huge
+						end
+					else
+						local a = (-half - from[axis]) / along[axis]
+						local b = (half - from[axis]) / along[axis]
+						enter, leave = math.max(enter, math.min(a, b)), math.min(leave, math.max(a, b))
+					end
+				end
+				if enter >= 0 and enter <= leave and enter <= nearest then
+					nearest, hitPart = enter, part
+				end
+			end
+		end
+	end
+	if not hitPart then
+		return nil
+	end
+	return { Instance = hitPart, Position = origin + direction * nearest, Distance = direction.Magnitude * nearest }
 end
 
 function Runtime:_installPlayers()
@@ -537,6 +663,7 @@ function Runtime:addPlayer(options)
 		end,
 	})
 	player.UserId = options.UserId or (1000 + self._playerIds)
+	player.DisplayName = options.DisplayName or player.Name
 	player.CharacterAdded = FakeInstance.makeSignal()
 	local playerGui = FakeInstance.new("PlayerGui", "PlayerGui")
 	playerGui.Parent = player
@@ -653,9 +780,11 @@ function Runtime:_environment(scriptInstance)
 		workspace = self.workspace,
 		Instance = self.Instance,
 		Vector3 = roblox.Vector3,
-		CFrame = roblox.CFrame,
+		CFrame = CFrameGlobal,
 		Color3 = roblox.Color3,
+		UDim = roblox.UDim,
 		UDim2 = roblox.UDim2,
+		Vector2 = roblox.Vector2,
 		Enum = roblox.Enum,
 		TweenInfo = table.freeze({
 			new = function(time, style, direction)

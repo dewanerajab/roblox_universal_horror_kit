@@ -10,6 +10,7 @@
 		Objectives.List    { {Id, Text, Progress, Required, Status, Optional} }
 		Progression.Data   { Level, XP, XPToNext, Unlocks }
 		Stealth.Hidden     boolean
+		Journal.Entries    { {Id, Title, Text, Category} } in the order found
 	Client events: Puzzle.Result(id, result), Puzzle.Solved(id)
 
 	Requests (no-ops when the server module is disabled):
@@ -31,6 +32,7 @@ local STATE_REMOTES: { [string]: string } = {
 	["Objectives.Update"] = "Objectives.List",
 	["Progression.Update"] = "Progression.Data",
 	["Stealth.Update"] = "Stealth.Hidden",
+	["Journal.Update"] = "Journal.Entries",
 }
 
 local GameplayController = {

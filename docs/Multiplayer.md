@@ -114,3 +114,19 @@ ModuleSettings = {
 	Objectives = { List = { { Id = "Generators", Required = 5, Event = "Puzzle.Solved" }, { Id = "Escape", Requires = { "Generators" } } } },
 },
 ```
+
+## Rooms and PlaceTravel (lobby servers)
+
+`Rooms` keeps a fixed number of rooms in one lobby server. The first player in
+a room leads it, sets the limit, access and choice (for example a chapter),
+and starts the countdown once everyone is ready. When it ends,
+`Rooms.Departing(id, members, choice)` is published and the game decides what
+happens; call `Rooms:Reopen(id)` when it fails.
+
+`PlaceTravel:Send(players, { PlaceId, Data })` moves a group to a new reserved
+server of a place in the same experience. It retries, and publishes
+`PlaceTravel.Failed(player, reason)` when a player cannot be moved. `Data` is
+readable by clients; do not trust it.
+
+Not covered yet: returning to a running server after a disconnect. Settings,
+reasons and events are listed at the top of each module.

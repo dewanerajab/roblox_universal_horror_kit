@@ -45,5 +45,9 @@ globals:
     any: true
   RaycastParams:
     any: true
+  UDim:
+    any: true
   UDim2:
+    any: true
+  Vector2:
     any: true

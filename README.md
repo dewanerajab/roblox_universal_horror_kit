@@ -22,6 +22,11 @@ tools/Scripts/build.sh        # → build/HorrorKit.rbxl
 tools/Scripts/release.sh      # → build/release/HorrorKit-<version>.zip + manifest.json
 ```
 
+## Games built on it
+
+[`games/YangMemanggil`](games/YangMemanggil/README.md) has its own Rojo project
+and builds to a separate place file. HorrorKit itself knows nothing about it.
+
 ## Write a module
 
 ```lua
@@ -54,6 +59,7 @@ Enable it in your profile: `Modules = { Fear = true, CreakyFloor = true }`.
 | [Advanced](docs/Advanced.md) | Procedural, AdvancedAI, DynamicEvents, Evidence, Dialogue, Cutscene |
 | [Multiplayer](docs/Multiplayer.md) | Roles, PlayerSync, Rounds, Coop, Asymmetric, Spectator |
 | [Gameplay](docs/Gameplay.md) | Combat, Stamina, Flashlight, Inventory, Objectives, Puzzle, Stealth, Progression |
+| [Presence](docs/Presence.md) | Proximity, Radio, Encounters, Mimic, Journal: separation, false messages and look-alikes |
 | [HorrorEngine](docs/HorrorEngine.md) | Fear, Sanity, Jumpscare, Audio, Atmosphere, Entities, AI, Event Director |
 | [MapIntegration](docs/MapIntegration.md) | CollectionService tags and attributes |
 | [RemoteCommunication](docs/RemoteCommunication.md) | handshake, server authority |
