@@ -3,11 +3,11 @@
 	Mimic (server, opt-in: Modules = { Mimic = true })
 	Shows one player something nobody else sees:
 	  - a figure with a teammate's look, that walks into view from behind
-	    cover, says one line and is gone when the player looks away
+	    cover, says one line and walks off again
 	  - a walker, somebody crossing the distance between two hiding places who
 	    never comes out again
 	  - a watcher, somebody standing still behind the player, in plain sight
-	    once they turn around and gone when they look away again
+	    once they turn around, who walks off when they look away again
 	  - a glimpse, a dark silhouette at the edge of the screen that is gone
 	    when the player turns towards it
 	  - a double, a teammate's look that comes closer, follows or just stands
@@ -29,7 +29,8 @@
 	chase or harm anyone, and no other client is told. Only an impostor can.
 
 	A figure is refused unless the observer cannot see the real player, and is
-	removed as soon as the real player comes near or into view.
+	sent off as soon as the real player comes near or into view. It leaves on
+	foot if the observer can see it: nothing but a glimpse vanishes in view.
 
 	Settings (ModuleSettings.Mimic):
 		MinDistance, MaxDistance  studs from observer to start point (15, 25)
@@ -57,7 +58,18 @@
 		Seed, AutoTick
 
 	API:
-		ShowFigure(observer, subject, { Line?, OnEnded? }) --> (ok, reason?)
+		ShowFigure(observer, subject, { Line?, OnEnded?, Acts?, Items?, Held?, Duration? }) --> (ok, reason?)
+			Acts is what it does once it is there, instead of standing and saying Line;
+			then it leaves. It keeps looking about a little, like somebody at a mouse.
+			  { Do = "Walk", At, Stop?, Time? }  to a point, or Stop studs short of it
+			  { Do = "Follow", Time }            keeps up with the player
+			  { Do = "Wait", Time, At? | Player? }  looks at a point, the player, or about
+			  { Do = "Say", Line, Time? }        stands still for Time, as if typing
+			  { Do = "Take", Item? }             another of Items in the hand, or nothing
+			  { Do = "Flash" }                   the Light named "Flash" in that item
+			  { Do = "Jump" }
+			Items are Tools to copy, by name; Held is the one in its hand at first. R6 only.
+			Duration is the longest all that may take
 		ShowWalker(observer, subject, { Dress?, OnEnded? }) --> (ok, reason?)
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
@@ -68,6 +80,11 @@
 			pass it as At to show teammates the same one. Ahead looks for a
 			place in front of the observer: it still never pops up in view,
 			so cover the screen for a moment (client State "View.Covered")
+			Manner, for a walker or watcher: how it behaves, so that it is not always
+			the same. "Walk" (default); "Backward", it leaves without turning its
+			back; "Turn", a walker stops halfway and looks, a watcher stands with its
+			back to the player and turns round before it leaves; "Mirror", a watcher
+			moves aside when the player does and stops when they stop
 		ShowGlimpse(observer, { OnEnded? }) --> (ok, reason?)
 		ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?,
 			Action?, Quirks?, Level? }) --> (ok, reason?, quirks?)
@@ -104,6 +121,20 @@ export type Options = {
 	Dress: ((rig: Model) -> ())?,
 	At: CFrame?,
 	Ahead: boolean?,
+	Manner: string?,
+	Acts: { Act }?,
+	Items: { Tool }?,
+	Held: string?,
+	Duration: number?,
+}
+export type Act = {
+	Do: string,
+	At: Vector3?,
+	Stop: number?,
+	Player: boolean?,
+	Time: number?,
+	Line: string?,
+	Item: string?,
 }
 export type DoubleOptions = {
 	Line: string?,
@@ -128,6 +159,7 @@ type Active = {
 local RIG_FOLDER = "HorrorKitMimicRigs"
 local ANSWER_TIME = 25 -- extra seconds for walking in and out, and latency
 local MAX_SPOTS = 12
+local CHEST, SHOULDER = Vector3.new(0, 3.5, 0), 1.3
 local HEAD, KNEE = Vector3.new(0, 4.5, 0), Vector3.new(0, 1.5, 0)
 local EYE = Vector3.new(0, 1.5, 0) -- from the root part
 local MAX_STEP = 6 -- highest ground difference between observer and figure
@@ -260,6 +292,17 @@ local function walkable(from: Vector3, to: Vector3): boolean
 		and near:IsClear(to + KNEE, from + KNEE)
 end
 
+-- Head, knees and both shoulders; the client does not let anybody appear who shows.
+local function isHidden(eye: Vector3, feet: Vector3): boolean
+	local near = proximity()
+	local flat = (feet - eye) * Vector3.new(1, 0, 1)
+	local side = Vector3.new(-flat.Z, 0, flat.X).Unit * SHOULDER
+	return not near:IsClear(eye, feet + HEAD)
+		and not near:IsClear(eye, feet + KNEE)
+		and not near:IsClear(eye, feet + CHEST + side)
+		and not near:IsClear(eye, feet + CHEST - side)
+end
+
 --[[
 	Finds a start point hidden from the observer and a nearby point in view
 	the figure can walk to in a straight line, both roughly ahead.
@@ -280,7 +323,7 @@ local function findPath(root: BasePart): (Vector3?, Vector3?)
 		local distance = settings.MinDistance + rng:NextNumber() * (settings.MaxDistance - settings.MinDistance)
 		local direction = Vector3.new(math.sin(facing + angle), 0, math.cos(facing + angle))
 		local start = groundAt(root.Position + direction * distance, floor)
-		if start and not near:IsClear(eye, start + HEAD) and not near:IsClear(eye, start + KNEE) then
+		if start and isHidden(eye, start) then
 			for step = 0, 7 do
 				local turn = facing + angle + math.pi / 4 * step
 				local reach = 5 + rng:NextNumber() * 4
@@ -349,7 +392,7 @@ local function findCrossing(root: BasePart): { Vector3 }?
 			root.Position + Vector3.new(math.sin(facing + angle), 0, math.cos(facing + angle)) * distance,
 			floor
 		)
-		if not start or not hidden(start) then
+		if not start or not isHidden(eye, start) then
 			continue
 		end
 		local first = rng:NextInteger(0, 7)
@@ -440,6 +483,8 @@ local function buildRig(character: Model, living: boolean?): Model?
 	if not rig then
 		return nil
 	end
+	-- R6 pivots on the head: the copy would stand waist-deep and lean with its neck.
+	rig.PrimaryPart = rig:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for _, item in rig:GetDescendants() do
 		if item:IsA("BaseScript") or item:IsA("ForceField") or item:IsA("BillboardGui") or item:IsA("Sound") then
 			item:Destroy()
@@ -452,13 +497,40 @@ local function buildRig(character: Model, living: boolean?): Model?
 			item.Anchored = item.Name == "HumanoidRootPart"
 		end
 	end
-	for _, state in { "walk", "idle" } do
+	for _, state in { "walk", "idle", "toolnone", "jump" } do
 		local id = animationId(character, state)
 		if id then
 			rig:SetAttribute("HK_Animation_" .. state, id)
 		end
 	end
 	return rig
+end
+
+-- What it carries lies in a folder until the client puts it in the hand. What the real
+-- one holds goes, and the light of that with it.
+local function pack(rig: Model, items: { Tool }, held: string?)
+	for _, item in rig:GetDescendants() do
+		if item:IsA("Tool") or item:IsA("Light") or item.Name == "RightGrip" then
+			item:Destroy()
+		end
+	end
+	local pocket = Instance.new("Folder")
+	pocket.Name = "HK_Items"
+	for _, tool in items do
+		local copy = tool:Clone()
+		for _, item in copy:GetDescendants() do
+			if item:IsA("BaseScript") or item:IsA("Sound") then
+				item:Destroy()
+			elseif item:IsA("BasePart") then
+				-- A player who touches a loose Tool would pick it up.
+				item.CanTouch, item.CanCollide, item.CanQuery = false, false, false
+				item.Massless, item.Anchored = true, false
+			end
+		end
+		copy.Parent = pocket
+	end
+	pocket.Parent = rig
+	rig:SetAttribute("HK_Held", held)
 end
 
 local function hipOffset(humanoid: Humanoid, root: BasePart): number
@@ -501,7 +573,11 @@ function Mimic.ShowFigure(_self: any, observer: Player, subject: Player, options
 		return false, "NoCharacter"
 	end
 	local opts: Options = options or {}
-	local token = begin(observer, "Figure", settings.Duration, opts, { Subject = subject, Rig = rig })
+	if opts.Acts then
+		pack(rig, opts.Items or {}, opts.Held)
+	end
+	local duration = opts.Duration or settings.Duration
+	local token = begin(observer, "Figure", duration, opts, { Subject = subject, Rig = rig })
 	rig.Name = "Rig" .. token
 	rig.Parent = folder
 	ctx().GetModule("RemoteManager"):FireClient("Mimic.Show", observer, {
@@ -511,8 +587,10 @@ function Mimic.ShowFigure(_self: any, observer: Player, subject: Player, options
 		From = start,
 		To = target,
 		Height = hipOffset(humanoid, character:FindFirstChild("HumanoidRootPart") :: BasePart),
+		Speed = humanoid.WalkSpeed,
 		Line = opts.Line,
-		Duration = settings.Duration,
+		Acts = opts.Acts,
+		Duration = duration,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Figure", observer, subject)
 	return true, nil
@@ -566,7 +644,9 @@ function Mimic.ShowWalker(_self: any, observer: Player, subject: Player, options
 		Rig = rig.Name,
 		Path = path,
 		Height = hipOffset(humanoid, root),
+		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WalkerWindow,
+		Manner = opts.Manner,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Walker", observer, subject)
 	return true, nil
@@ -626,7 +706,9 @@ function Mimic.ShowWatcher(
 		Rig = rig.Name,
 		At = at,
 		Height = hipOffset(humanoid, root),
+		Speed = if opts.Dress then nil else humanoid.WalkSpeed,
 		Window = settings.WatcherWindow,
+		Manner = opts.Manner,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Watcher", observer, subject)
 	return true, nil, at
@@ -802,7 +884,7 @@ function Mimic.Expose(_self: any, observer: Player): boolean
 	return item ~= nil and item.Entity ~= nil and Impostor.Expose(item.Entity, observer, "Called")
 end
 
--- Asks the client to remove whatever it shows, or sends an impostor away; it answers with Mimic.Finished.
+-- Sends off whatever the client shows, or the impostor; it answers with Mimic.Finished.
 function Mimic.Hide(_self: any, observer: Player)
 	local item = active[observer]
 	if item and item.Entity then

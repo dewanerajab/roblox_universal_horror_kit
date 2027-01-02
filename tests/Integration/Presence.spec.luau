@@ -557,13 +557,31 @@ return function(t)
 			env.glimpse = function()
 				return env.runtime.workspace:FindFirstChild("Glimpse")
 			end
+			-- Keeps the camera on somebody until they are gone. Returns whether they
+			-- went, and whether their chest was in clear view just before that.
+			env.stare = function(name, seconds)
+				local eye = env.camera.CFrame.Position
+				local last = nil
+				local gone = env.frames(seconds, function()
+					local model = env.runtime.workspace:FindFirstChild(name)
+					if not model then
+						return true
+					end
+					last = model:GetPivot().Position
+					env.camera.CFrame = lookAt(eye, Vector3.new(last.X, eye.Y, last.Z))
+					return false
+				end)
+				return gone, last ~= nil and env.get("Proximity"):IsClear(eye, last + Vector3.new(0, 0.5, 0))
+			end
 			return env
 		end
 
 		it("walks a teammate's look into view from behind cover, for one player only", function()
 			local env = scene()
 			local lines = {}
-			env.kernel.Events:Subscribe("Mimic.Line", function(text)
+			local speaker = nil
+			env.kernel.Events:Subscribe("Mimic.Line", function(text, model)
+				speaker = model
 				table.insert(lines, text)
 			end)
 			local mimic, proximity = env.get("Mimic"), env.get("Proximity")
@@ -591,20 +609,114 @@ return function(t)
 			expect(lines[1]).toBe("Lagi cari apa?")
 			env.frames(0.5)
 			local figure = env.figure()
+			expect(speaker).toBe(figure)
 			expect(figure.HumanoidRootPart.Anchored).toBe(true)
 			expect(figure.HumanoidRootPart.CanCollide).toBe(false)
 			local at = figure:GetPivot().Position
 			expect((at - to).Magnitude < 4).toBe(true)
 
-			-- Look away: gone, and the server hears that it was seen.
+			-- A look away does not make it vanish; in the end it walks off.
 			env.camera.CFrame = lookAt(eye, eye - (Vector3.new(to.X, 4.5, to.Z) - eye))
-			env.frames(0.05)
-			expect(env.figure()).toBeNil()
+			env.frames(2)
+			expect(env.figure()).toBeTruthy()
+			env.camera.CFrame = lookAt(eye, Vector3.new(to.X, 4.5, to.Z))
+			env.frames(1)
+			expect((env.figure():GetPivot().Position - to).Magnitude < 4).toBe(true)
+			local gone, popped = env.stare("Figure", 30)
+			expect(gone).toBe(true)
+			expect(popped).toBe(false)
 			expect(#env.ended).toBe(1)
 			expect(env.ended[1]).toBe(true)
 			expect(mimic:IsActive(env.observer)).toBe(false)
 			expect(#env.runtime:find("ReplicatedStorage.HorrorKitMimicRigs"):GetChildren()).toBe(0)
 			expect(env.all("Mimic.Ended")[1][3]).toBe(true)
+		end)
+
+		it("does its errand with things in its hand, then leaves", function()
+			local env = scene()
+			local runtime = env.runtime
+			local character = env.subject.Character
+			local arm = runtime.Instance.new("Part")
+			arm.Name, arm.Size, arm.Parent = "Right Arm", Vector3.new(1, 2, 1), character
+			local function tool(name)
+				local item = runtime.Instance.new("Tool")
+				item.Name, item.Grip = name, CFrame.new()
+				local handle = runtime.Instance.new("Part")
+				handle.Name, handle.Parent = "Handle", item
+				local lamp = runtime.Instance.new("PointLight")
+				lamp.Name, lamp.Enabled, lamp.Parent = "Flash", false, handle
+				return item
+			end
+			tool("Radio").Parent = character -- what the real one holds is not taken over
+			local log, started = {}, nil
+			env.kernel.Events:Subscribe("Mimic.Line", function(text)
+				table.insert(log, text)
+			end)
+			local ok = env.get("Mimic"):ShowFigure(env.observer, env.subject, {
+				Items = { tool("Torch"), tool("Camera") },
+				Held = "Torch",
+				Duration = 40,
+				OnEnded = env.onEnded,
+				Acts = {
+					{ Do = "Wait", Time = 1, Player = true },
+					{ Do = "Take", Item = "Camera" },
+					{ Do = "Flash" },
+					{ Do = "Jump" },
+					{ Do = "Say", Line = "sini", Time = 2 },
+					{ Do = "Walk", At = Vector3.new(30, 0, -20), Stop = 3 },
+					{ Do = "Take" },
+				},
+			})
+			expect(ok).toBe(true)
+			local data = env.sent("Mimic.Show")[1].args[1]
+			local eye = Vector3.new(0, 4.5, 0)
+			env.camera.CFrame = lookAt(eye, Vector3.new(data.To.X, 4.5, data.To.Z))
+			env.frames(0.1)
+			local figure = env.figure()
+			expect(figure:FindFirstChild("HK_Items")).toBeNil() -- or they would drop to the ground
+			expect(figure:FindFirstChild("Torch")).toBeTruthy()
+			expect(figure:FindFirstChild("Radio")).toBeNil()
+			local flashed, highest, heldCamera = false, 0, false
+			local done = env.frames(40, function()
+				if #env.ended > 0 then
+					return true
+				end
+				local camera = figure:FindFirstChild("Camera")
+				heldCamera = heldCamera or camera ~= nil
+				expect(camera == nil or figure:FindFirstChild("Torch") == nil).toBe(true) -- one hand
+				flashed = flashed or (camera ~= nil and camera.Handle.Flash.Enabled)
+				started = started or figure:GetPivot().Position.Y
+				highest = math.max(highest, figure:GetPivot().Position.Y - started)
+				return false
+			end)
+			expect(done).toBe(true)
+			expect(heldCamera and flashed).toBe(true)
+			expect(highest > 3 and highest < 8).toBe(true)
+			expect(#log).toBe(1)
+			expect(log[1]).toBe("sini")
+			expect(figure:FindFirstChildWhichIsA("Tool")).toBeNil()
+			expect((figure:GetPivot().Position * Vector3.new(1, 0, 1) - Vector3.new(30, 0, -20)).Magnitude < 5).toBe(
+				true
+			)
+		end)
+
+		it("leaves its errand when the player walks up to touch it", function()
+			local env = scene()
+			env.get("Mimic"):ShowFigure(env.observer, env.subject, {
+				OnEnded = env.onEnded,
+				Acts = { { Do = "Wait", Time = 60, Player = true } },
+			})
+			local to = env.sent("Mimic.Show")[1].args[1].To
+			env.camera.CFrame = lookAt(Vector3.new(0, 4.5, 0), Vector3.new(to.X, 4.5, to.Z))
+			env.frames(5)
+			expect(#env.ended).toBe(0)
+			env.runtime:placeCharacter(env.observer, to + Vector3.new(0, 3, 6)) -- close, as people stand
+			env.frames(3)
+			expect(#env.ended).toBe(0)
+			env.runtime:placeCharacter(env.observer, to + Vector3.new(0, 3, 2))
+			env.frames(0.2)
+			expect(#env.ended).toBe(1)
+			expect(env.figure()).toBeTruthy() -- on foot
 		end)
 
 		it("walks back behind cover when watched, and is dropped when never seen", function()
@@ -637,13 +749,49 @@ return function(t)
 			expect(env.figure()).toBeTruthy()
 			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 50)) -- in front of the wall
 			env.pass(0.25, 0.25)
+			env.frames(6) -- it was not in view: dropped without a walk, or off the screen
 			expect(env.figure()).toBeNil()
 			expect(#env.ended).toBe(1)
 			expect(select(2, mimic:ShowFigure(env.observer, env.subject))).toBe("SubjectVisible")
 			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 100))
 			mimic:ShowFigure(env.observer, env.subject)
 			env.runtime:removePlayer(env.subject) -- a player who left is not shown any more
+			env.frames(6)
 			expect(env.figure()).toBeNil()
+		end)
+
+		it("leaves on foot when the real player comes while it is watched, also without cover", function()
+			local env = scene()
+			local mimic = env.get("Mimic")
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			local to = env.sent("Mimic.Show")[1].args[1].To
+			env.camera.CFrame = lookAt(Vector3.new(0, 4.5, 0), Vector3.new(to.X, 4.5, to.Z))
+			env.frames(3)
+			env.runtime.workspace.Cover.Parent = nil -- nowhere to hide any more
+			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 50))
+			env.pass(0.25, 0.25)
+			expect(env.ended[1]).toBe(true)
+			expect(mimic:IsActive(env.observer)).toBe(false)
+			local from = env.figure():GetPivot().Position
+			expect((env.stare("Figure", 3))).toBe(false)
+			local now = env.figure():GetPivot().Position
+			expect(now.Magnitude > from.Magnitude + 10).toBe(true) -- away from the player
+			expect((env.stare("Figure", 60))).toBe(true) -- far off it fades
+		end)
+
+		it("does not take an invisible wall for cover", function()
+			local env = scene()
+			local mimic = env.get("Mimic")
+			mimic:ShowFigure(env.observer, env.subject, { OnEnded = env.onEnded })
+			local to = env.sent("Mimic.Show")[1].args[1].To
+			env.camera.CFrame = lookAt(Vector3.new(0, 4.5, 0), Vector3.new(to.X, 4.5, to.Z))
+			env.frames(2)
+			local fence = part(env.runtime, "Fence", Vector3.new(80, 30, 1), Vector3.new(0, 15, -5))
+			fence.Transparency = 1
+			env.runtime.workspace.Cover.Parent = nil
+			mimic:Hide(env.observer)
+			env.frames(2)
+			expect(env.figure()).toBeTruthy()
 		end)
 
 		it("refuses figures without cover and ignores forged answers", function()
@@ -755,6 +903,26 @@ return function(t)
 				return data
 			end
 
+			it("may stop halfway to look, and go on", function()
+				local env = scene({ covers })
+				local data = start(env, env.subject, { Manner = "Turn" })
+				local still, before = 0, nil
+				for _ = 1, 400 do
+					env.frames(0.05)
+					local model = walker(env)
+					if not model then
+						break
+					end
+					env.camera.CFrame =
+						lookAt(EYE, Vector3.new(model:GetPivot().Position.X, 4.5, model:GetPivot().Position.Z))
+					local now = model:GetPivot().Position
+					still += if before and (now - before).Magnitude < 0.01 then 0.05 else 0
+					before = now
+				end
+				expect(data.Manner).toBe("Turn")
+				expect(still > 1.8 and still < 4).toBe(true)
+			end)
+
 			it("crosses the distance once, and is gone when something hides it", function()
 				local env = scene({ covers })
 				local data = start(env, env.subject)
@@ -795,7 +963,7 @@ return function(t)
 				expect(env.ended[1]).toBe(false)
 			end)
 
-			it("is gone when the player turns away, or when the real one appears", function()
+			it("walks on when the player turns away, and leaves when the real one appears", function()
 				local env = scene({ covers })
 				start(env, env.subject)
 				env.frames(12, function()
@@ -807,6 +975,8 @@ return function(t)
 				expect(walker(env)).toBeTruthy()
 				env.camera.CFrame = lookAt(EYE, EYE + Vector3.new(0, 0, 10))
 				env.frames(0.05)
+				expect(walker(env)).toBeTruthy() -- it walks on, and is dropped later
+				env.frames(12)
 				expect(walker(env)).toBeNil()
 				expect(env.ended[1]).toBe(true)
 
@@ -816,7 +986,10 @@ return function(t)
 				expect(walker(other)).toBeTruthy()
 				other.runtime:placeCharacter(other.subject, Vector3.new(0, 3, 20))
 				other.get("Mimic"):Tick()
-				expect(walker(other)).toBeNil()
+				expect(other.get("Mimic"):IsActive(other.observer)).toBe(false)
+				local gone, popped = other.stare("Walker", 30)
+				expect(gone).toBe(true)
+				expect(popped).toBe(false)
 			end)
 
 			it("solo: the player's own rig in another look, and refused without cover", function()
@@ -855,7 +1028,7 @@ return function(t)
 				return env, at, turn
 			end
 
-			it("stands behind the player, and is gone once they look away", function()
+			it("stands behind the player, and walks off once they look away", function()
 				local env, at, turn = start()
 				local feet = at.Position
 				expect(feet.Z > 5).toBe(true) -- the player faces -Z
@@ -869,8 +1042,12 @@ return function(t)
 				expect(watcher(env)).toBeTruthy()
 				turn(-feet)
 				env.frames(0.1)
-				expect(watcher(env)).toBeNil()
 				expect(env.ended[1]).toBe(true)
+				expect(watcher(env)).toBeTruthy() -- a quick look back still finds it, walking off
+				env.frames(1)
+				expect((watcher(env):GetPivot().Position - feet).Magnitude > 3.5).toBe(true)
+				env.frames(5)
+				expect(watcher(env)).toBeNil()
 			end)
 
 			it("is not there when it would pop up in view, and leaves a player who stares", function()
@@ -884,8 +1061,10 @@ return function(t)
 				env.frames(3)
 				expect(watcher(env)).toBeTruthy()
 				env.frames(1.5)
-				expect(watcher(env)).toBeNil()
 				expect(env.ended[1]).toBe(true)
+				local from = watcher(env):GetPivot().Position
+				env.stare("Watcher", 2)
+				expect((watcher(env):GetPivot().Position - from).Magnitude > 5).toBe(true)
 			end)
 
 			it("costs nothing when the player never turns, and can be shared", function()
@@ -915,9 +1094,61 @@ return function(t)
 				env.frames(1)
 				expect(watcher(env)).toBeTruthy()
 				env.camera.CFrame = lookAt(EYE, Vector3.new(0, 4.5, 10))
-				env.frames(0.1)
+				env.frames(6)
 				expect(watcher(env)).toBeNil()
 				expect(env.ended[1]).toBe(true)
+			end)
+
+			it("has other manners: turning round, moving along, leaving backwards", function()
+				local function meet(manner)
+					local env = scene()
+					local _, _, at = env.get("Mimic"):ShowWatcher(env.observer, env.observer, {
+						OnEnded = env.onEnded,
+						Dress = function() end,
+						Manner = manner,
+					})
+					local feet = at.Position
+					env.camera.CFrame = lookAt(EYE, Vector3.new(-feet.X, 4.5, -feet.Z))
+					env.frames(0.2)
+					env.camera.CFrame = lookAt(EYE, Vector3.new(feet.X, 4.5, feet.Z))
+					return env
+				end
+				local function facing(env)
+					local pivot = watcher(env):GetPivot()
+					return pivot.LookVector:Dot(((EYE - pivot.Position) * Vector3.new(1, 0, 1)).Unit)
+				end
+
+				local env = meet("Turn")
+				env.frames(1)
+				expect(facing(env) < -0.99).toBe(true)
+				env.frames(3.8)
+				expect(facing(env) > 0.99).toBe(true)
+				expect(#env.ended).toBe(0)
+				env.frames(1.5)
+				expect(env.ended[1]).toBe(true)
+
+				env = meet("Mirror")
+				env.frames(1)
+				local stood = watcher(env):GetPivot().Position
+				for step = 1, 20 do
+					env.runtime:placeCharacter(env.observer, Vector3.new(step * 0.2, 3, 0))
+					env.frames(1 / 30)
+				end
+				local aside = watcher(env):GetPivot().Position - stood
+				expect(aside.Magnitude > 2 and aside.Magnitude < 5).toBe(true)
+				env.frames(3)
+				expect(#env.ended).toBe(0) -- it stays longer than the others
+				env.frames(7)
+				expect(env.ended[1]).toBe(true)
+
+				env = meet("Backward")
+				env.frames(4)
+				expect(env.ended[1]).toBe(true)
+				local from = watcher(env):GetPivot().Position
+				env.stare("Watcher", 1)
+				local pivot = watcher(env):GetPivot()
+				expect((pivot.Position - from).Magnitude > 4).toBe(true)
+				expect(pivot.LookVector:Dot((pivot.Position - from).Unit) < -0.9).toBe(true)
 			end)
 
 			it("as an undisguised double keeps to the rules of a figure", function()

@@ -7,8 +7,9 @@ YANG MEMANGGIL built on them. Run in Studio by script with one and two test
 clients. No existing module, kernel or profile behaviour changed.
 
 **Not yet tested in Roblox Studio:** EnvironmentalMemory, Perception, Anticipation,
-Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble`. They
-pass the tests outside Studio only, and are off unless a profile enables them.
+Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble` with
+Behavior "Attack". They pass the tests outside Studio only, and are off unless a profile
+enables them. ShowDouble with "Interact" was run in Studio by script, one player.
 
 ### Added
 - Proximity (`server/Modules/Multiplayer`): who is separated, who can see
@@ -23,7 +24,13 @@ pass the tests outside Studio only, and are off unless a profile enables them.
   camera sweeps away within a quarter second counts as not seen.
   `ShowWatcher` puts somebody in plain sight behind the player, or ahead of
   them while the game covers the screen (`Ahead`, client State `View.Covered`).
+  `Manner` changes how a walker or watcher behaves: backwards, turning round, or
+  moving along with the player.
+  `ShowFigure` takes `Acts` and `Items`: what it does once it is there (walk to things,
+  follow, look about, type, jump, swap tools, fire a flash), not only stand and speak.
 - Audio: `Equalizer` per sound, so that a sound can be shaped for phone speakers.
+- Audio: a finished sound stays for two seconds. Short sounds were removed on the
+  server before clients had played them.
 - Journal (`server/Modules/Gameplay`): shared findings, each recorded once;
   GameplayController keeps them in client State `Journal.Entries`.
 - Rooms (`server/Modules/Multiplayer`): rooms inside one lobby server, with a
@@ -38,6 +45,11 @@ pass the tests outside Studio only, and are off unless a profile enables them.
 - Audio: `Hush(player, seconds, level?)`, `RollOffMinDistance`, `RollOffMode`.
 - Mimic: `GlimpseAnywhere` lets a glimpse find its place from the player's
   camera, besides `HK_GlimpseSpot` parts.
+- Mimic: figures, walkers and watchers pass for a person. They start only where the
+  camera cannot see them, move at their teammate's `WalkSpeed`, turn instead of
+  snapping round, hold their tool, and leave on foot around obstacles until they are out
+  of sight. Before, they were removed or faded in view, also behind invisible walls.
+  `Mimic.Line` now passes the model as well, for a chat bubble above it.
 - Mimic: `ShowWalker`, somebody who crosses the distance and is gone when
   something hides them; `Dress` changes the look for solo play.
 - Radio: `MimicHintChance` marks a share of the mimic messages for a small
@@ -96,6 +108,7 @@ pass the tests outside Studio only, and are off unless a profile enables them.
   Position and CFrame in step, correct `CFrame.lookAt`.
 
 ### Fixed
+- Mimic: a copy of an R6 character pivoted on its head, so it stood 1.5 studs in the ground.
 - Audio: finished sounds and their anchor parts are released at once instead of
   being kept until shutdown.
 

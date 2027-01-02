@@ -42,7 +42,10 @@ encounters:Register("FamiliarStranger", {
   to that share of the mimics. The origin exists only in `Radio:GetLog()` and `Radio.Sent` on the
   server, and a mimic record has no `SenderUserId`.
 - **The real player and the look-alike never share a view.** Mimic refuses to
-  start, and stops, when the real one is near or visible.
+  start, and sends the look-alike off, when the real one is near or visible.
+- **Nobody vanishes in view.** Figures, walkers and watchers start out of sight, leave on
+  foot for a place out of sight, and are removed only there. Invisible walls do not count
+  as cover. A glimpse is the exception: it is meant to be doubted.
 - **Radio is one-way text written by the game.** Players cannot type into it. A
   game may show it in the chat window with `TextChannel:DisplaySystemMessage`,
   but then mark every line (for example `[RADIO]`), so it never passes for
@@ -89,6 +92,28 @@ nothing but the surprise.
 A figure needs no markers, only cover 15 to 25 studs ahead of the player with
 open ground beside it. Without cover it is refused (`NoPlace`), at no cost.
 
+A figure that only comes, speaks and goes is soon recognised as a program. Give it
+`Acts`, done one after the other, and `Items`, Tools to copy into its hand (R6):
+
+```lua
+mimic:ShowFigure(player, teammate, {
+	Items = { torch, camera }, Held = "Torch", Duration = 40,
+	Acts = {
+		{ Do = "Walk", At = door, Stop = 5 },
+		{ Do = "Take", Item = "Camera" },
+		{ Do = "Wait", Time = 1.5, At = door },
+		{ Do = "Flash" }, -- the Light named "Flash" in the camera
+		{ Do = "Take", Item = "Torch" },
+		{ Do = "Say", Line = "got it", Time = 2 }, -- types for two seconds
+		{ Do = "Follow", Time = 8 },
+	},
+})
+```
+
+`Take` without an item empties the hand; `Wait` with `Player = true` looks at the
+player; `Jump` jumps. With `Acts` it lets the player come closer than usual, and
+leaves before they can walk through it. Vary the order and the items per visit.
+
 A walker (`Mimic:ShowWalker(observer, subject, { Dress, OnEnded })`) needs cover 35
 to 70 studs away. It starts out of sight, waits until the player looks that way,
 crosses the open ground and never comes out from behind the next cover. It has a
@@ -98,15 +123,24 @@ observer as the subject and change the rig in `Dress`.
 A watcher (`Mimic:ShowWatcher(observer, subject, { Dress, OnEnded, At })`) needs
 no cover: it stands 16 to 30 studs behind the player on open ground and waits.
 Give the player a reason to turn around, such as a sound. Once seen for over half
-a second it is gone when they look away, come close, or after a few seconds.
+a second it walks off when they look away, come close, or after a few seconds.
 Pass the returned place as `At` to show teammates the same one.
 Of a teammate without `Dress` it is that teammate's double, and follows the rules
-of a figure: refused while the real one is near or in view, and gone when they
+of a figure: refused while the real one is near or in view, and leaving when they
 come back.
 With `Ahead = true` it stands in front of the player instead. It still never pops
 up in view: cover the screen for a moment and set the client State `View.Covered`
 to true meanwhile, and it is there when the view comes back. Players who never
 turn around do not miss this one.
+
+Both take a `Manner`, so that players do not learn what such a figure does:
+
+| Manner | Walker | Watcher |
+| --- | --- | --- |
+| `Walk` (default) | crosses without a look | turns and walks off |
+| `Backward` | crosses with its back first | leaves without turning its back |
+| `Turn` | stops halfway and looks for two seconds | stands with its back to the player, turns round slowly, leaves |
+| `Mirror` | as `Walk` | moves aside when the player does, and stays up to 9 seconds |
 
 ## Doubles that are not quite right
 

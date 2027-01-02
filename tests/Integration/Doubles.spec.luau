@@ -100,9 +100,12 @@ return function(t)
 		env.client = client.Kernel
 		env.controller = client.Kernel:GetModule("DoubleController")
 		env.controller.AutoRun = false
+		local leavers = client.Kernel:GetModule("MimicController")
+		leavers.AutoRun = false
 		function env.frames(seconds, each)
 			for _ = 1, math.ceil(seconds * 20) do
 				env.controller:Tick(0.05)
+				leavers:Tick(0.05)
 				if each and each() then
 					return true
 				end
@@ -286,9 +289,14 @@ return function(t)
 			expect(Vector3.new(at.X, 0, at.Z).Magnitude < 6).toBe(true)
 			expect(#env.ended).toBe(0)
 			env.frames(5)
-			expect(env.double()).toBeNil()
 			expect(env.ended[1]).toBe(true)
 			expect(env.get("Mimic"):IsActive(env.observer)).toBe(false)
+			-- It does not vanish before their eyes, it walks off.
+			expect(env.double()).toBeTruthy()
+			expect((env.double():GetPivot().Position - at).Magnitude > 3).toBe(true)
+			env.face(-env.double():GetPivot().Position)
+			env.frames(6)
+			expect(env.double()).toBeNil()
 			expect(math.abs(env.get("Mimic"):GetLevel() - 0.15) < 1e-6).toBe(true)
 		end)
 
@@ -304,16 +312,16 @@ return function(t)
 			env.frames(2)
 			expect(env.double()).toBeTruthy() -- still watched
 			env.face(-to)
-			env.frames(0.1)
-			expect(env.double()).toBeNil()
 			expect(env.ended[1]).toBe(true)
+			env.frames(6)
+			expect(env.double()).toBeNil()
 		end)
 
 		it("costs nothing unseen, and never shares a view with the real one", function()
 			local env = boot()
 			env.face(Vector3.new(0, 0, 10))
 			env.show({ Action = "Stand" })
-			env.frames(16)
+			env.frames(21)
 			expect(env.double()).toBeNil()
 			expect(env.ended[1]).toBe(false)
 			expect(env.get("Mimic"):GetLevel()).toBe(0)
@@ -321,6 +329,7 @@ return function(t)
 			expect(env.show({ Action = "Follow" })).toBe(true)
 			env.runtime:placeCharacter(env.subject, Vector3.new(0, 3, 50))
 			env.get("Mimic"):Tick()
+			env.frames(6)
 			expect(env.double()).toBeNil()
 			expect(select(2, env.show())).toBe("SubjectVisible")
 			-- Somebody in another look has no real one to meet.

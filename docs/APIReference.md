@@ -152,7 +152,7 @@ returned by `context.GetModule(name)`.
 | Proximity | `IsSeparated(player)`, `GetSeparatedTime(player)`, `CanSee(a, b)`, `IsClear(from, to)`, `GetNearest(player)`, `GetDistance(a, b)`, `GetPosition(player)`, `GetZone(player)`, `IsInZone(player, zoneId)`, `IsOccupied(zoneId)`, `GetNearestTo(position) -> (distance, player?)`, `GetZoneLabel(id)`, `GetZonesBetween(player, minAgo, maxAgo)` |
 | Radio | `Send({ To, From, Text, Values?, Mimic?, Kind? }) -> (ok, reason?)`, `GetLabel(player)`, `GetLog()` |
 | Encounters | `Register(name, definition)`, `Trigger(name, player) -> (ok, reason?)`, `SetEnabled(bool)`, `SetPaused(bool)`, `IsPaused()`, `AddPressure(amount)`, `GetCount(player, name?)`, `GetTeamCount(name)`, `Reset()` |
-| Mimic | `ShowFigure(observer, subject, options?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?, Action?, Quirks?, Level? }?) -> (ok, reason?, quirks?)`, `SetLevel(level)`, `GetLevel()`, `Expose(observer) -> boolean`, `GetImpostor(observer) -> entity?`, `Hide(observer)`, `IsActive(observer)`; event `Mimic.Exposed(entity, player, cause)` |
+| Mimic | `ShowFigure(observer, subject, { Line?, OnEnded?, Acts?, Items?, Held?, Duration? }?) -> (ok, reason?)`, `CanShowFigure(observer, subject)`, `ShowWalker(observer, subject, options?)`, `ShowWatcher(observer, subject, options?) -> (ok, reason?, at?)`, `ShowGlimpse(observer, options?)`, `ShowDouble(observer, subject, { Line?, OnEnded?, Dress?, Behavior?, Action?, Quirks?, Level? }?) -> (ok, reason?, quirks?)`, `SetLevel(level)`, `GetLevel()`, `Expose(observer) -> boolean`, `GetImpostor(observer) -> entity?`, `Hide(observer)`, `IsActive(observer)`; event `Mimic.Exposed(entity, player, cause)` |
 | Unseen | `Move(id, part, cframe, { Delay?, MaxDistance?, OnApplied? }) -> boolean`, `Change(id, object, apply, { To?, Points?, When?, Delay?, MaxDistance?, OnApplied? }) -> boolean`, `IsWaiting(id)`, `Cancel(id)`; event `Unseen.Applied(id, object)` |
 | EnvironmentalMemory | `GetVisits(zoneId, player?) -> number`, `IsOccupied(zoneId) -> boolean`, `Reset()`; events `Memory.Visited(zoneId, visit, player?)`, `Memory.Returned(zoneId, visit, player)`, `Memory.Changed(zoneId, visit, kind, objectId, player?)`, `Memory.Reset()` |
 | Perception | `HasVersion(set, version)`, `GetVersion(player, set) -> version?`, `SetVersion(player, set, version?) -> (ok, reason?)`, `SetLayer(player, name, changes?)`, `Reshuffle()`, `SetSeed(seed)`; event `Perception.Assigned(player, set, version?)` |
@@ -215,7 +215,7 @@ Get, Set, Add, GetLevel, LevelFor, GetPlayers, GetAverage, Clear) and
 
 Client controllers (`client/Controllers/Horror`): HallucinationController
 (`SetPresenter(kind, fn)`, `Tick(dt)`, `Clear()`; State `Hallucination.Active`), MimicController
-(`Tick(dt)`; client event `Mimic.Line(text)`), DoubleController (`Tick(dt)`; doubles and impostors, same client event), HorrorStateController
+(`Tick(dt)`; client event `Mimic.Line(text, model)`), DoubleController (`Tick(dt)`; doubles and impostors, same client event), HorrorStateController
 (writes `Fear.Value/Level`, `Sanity.Value/Level` to client State),
 JumpscareController (`SetPresenter(fn(id, definition))`, client event
 `Jumpscare.Play`), AudioController (client event `Audio.Play`; fades the ambience on the remote `Audio.Hush`).

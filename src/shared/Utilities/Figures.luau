@@ -8,6 +8,9 @@
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 
+local MAX_SEE_THROUGH = 8
+local SEE_THROUGH = 0.5 -- Transparency, as in Proximity
+
 local Figures = {}
 
 export type Pose = { [Instance]: { Base: CFrame, Written: CFrame } }
@@ -27,21 +30,36 @@ function Figures.OnScreen(position: Vector3): (number, boolean)
 	return x, math.abs(x) <= 1 and math.abs(y) <= 1
 end
 
--- Nothing between the camera and position, except the player and `ignore`.
+--[[
+	Nothing between the camera and position, except `ignore`. Invisible walls do
+	not hide anybody, and nor do players, who walk on the next moment.
+]]
 function Figures.IsClear(position: Vector3, ignore: Instance?): boolean
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local excluded: { Instance } = {}
-	local character = Players.LocalPlayer and Players.LocalPlayer.Character
-	if character then
-		table.insert(excluded, character)
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(excluded, player.Character)
+		end
 	end
 	if ignore then
 		table.insert(excluded, ignore)
 	end
-	params.FilterDescendantsInstances = excluded
 	local eye = Workspace.CurrentCamera.CFrame.Position
-	return Workspace:Raycast(eye, position - eye, params) == nil
+	for _ = 1, MAX_SEE_THROUGH do
+		params.FilterDescendantsInstances = excluded
+		local hit = Workspace:Raycast(eye, position - eye, params)
+		if not hit then
+			return true
+		end
+		local part = hit.Instance :: BasePart
+		if part:IsA("Terrain") or part.Transparency < SEE_THROUGH then
+			return false
+		end
+		table.insert(excluded, part)
+	end
+	return true
 end
 
 -- At from, turned towards a point, upright.

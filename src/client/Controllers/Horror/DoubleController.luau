@@ -7,16 +7,18 @@
 	A double (Mimic:ShowDouble, Behavior "Interact") exists only here. It walks
 	in from behind cover, then stands, comes closer or follows. It walks in
 	straight lines and stops at walls and ledges. Nobody can touch it and it
-	harms nobody. It is gone
-	  - at once, fading, when the player stayed close to it for CloseTime
-	  - out of sight, once Duration is over (fading after LEAVE_TIME)
+	harms nobody. It leaves
+	  - when the player stayed close to it for CloseTime
+	  - once Duration is over
 	  - when it only stood somewhere and nobody saw it for UNSEEN_TIME
-	The server is told once whether the player saw it.
+	It never pops up or vanishes in view: it starts only out of sight, and leaves on
+	foot (MimicController.SendOff). The server is told once, when it starts to leave,
+	whether the player saw it.
 
 	An impostor (Behavior "Attack") is an entity on the server. This adds its
 	head and lean, from the attributes the server sets on the model.
 
-	Client event: Mimic.Line(text) when a double speaks.
+	Client event: Mimic.Line(text, model) when a double speaks.
 	Runs in RunService.PreSimulation, after animations and before physics.
 	controller:Tick(dt) runs automatically unless controller.AutoRun = false.
 ]]
@@ -39,6 +41,7 @@ type Head = {
 	Pose: Figures.Pose,
 	Yaw: number,
 	Pitch: number,
+	Lean: number,
 	Time: number,
 	Samples: { { Time: number, At: Vector3 } },
 }
@@ -57,19 +60,17 @@ type Double = {
 	Age: number,
 	Seen: number,
 	Close: number,
-	Leaving: number?, -- seconds since its time was up
-	Fade: number?,
 	Head: Head,
 	Walk: AnimationTrack?,
 	Walking: boolean,
 }
+type Leaving = { Model: Model, Head: Head }
 type Impostor = { Model: Model, Head: Head, Fade: number? }
 
 local IMPOSTOR_TAG = Constants.Runtime.ImpostorTag
 local WALK_SPEED, HURRY_SPEED, HURRY_DISTANCE = 8, 14, 22
 local SEEN_TIME = 0.25
 local UNSEEN_TIME = 15
-local LEAVE_TIME = 8
 local FADE_TIME = 0.6
 local CLOSE = 7 -- studs
 local MAX_STEP = 1.6 -- studs it can climb or drop per step
@@ -77,16 +78,18 @@ local ROOM = 1.5 -- studs kept free in front of it
 local TURN_SPEED = 360 -- degrees per second
 local HEAD_LIMIT, PITCH_LIMIT = 70, 35 -- degrees
 local HEAD_SPEED, LATE_SPEED = 400, 120 -- degrees per second
+local LEAN_SPEED = 15 -- degrees per second, back to upright
 local CHEST, KNEE, EYES = Vector3.new(0, 3.5, 0), Vector3.new(0, 1.8, 0), Vector3.new(0, 1.5, 0)
 
 local context: CoreTypes.ModuleContext? = nil
 local double: Double? = nil
+local leaving: { Leaving } = {}
 local impostors: { [Model]: Impostor } = {}
 local connection: RBXScriptConnection? = nil
 
 local DoubleController = {
 	Name = "DoubleController",
-	Dependencies = { "RemoteClient" },
+	Dependencies = { "RemoteClient", "MimicController" },
 	AutoRun = true,
 }
 
@@ -98,7 +101,7 @@ end
 
 local function newHead(model: Model): Head
 	local neck, root = Figures.FindJoints(model)
-	return { Neck = neck, Root = root, Pose = {}, Yaw = 0, Pitch = 0, Time = 0, Samples = {} }
+	return { Neck = neck, Root = root, Pose = {}, Yaw = 0, Pitch = 0, Lean = 0, Time = 0, Samples = {} }
 end
 
 local function approach(from: number, to: number, step: number): number
@@ -132,8 +135,9 @@ local function poseHead(head: Head, quirks: Quirks.Set, body: CFrame, target: Ve
 		local turn = CFrame.Angles(0, math.rad(head.Yaw), 0) * CFrame.Angles(math.rad(head.Pitch), 0, 0)
 		Figures.Turn(head.Neck, turn, head.Pose)
 	end
-	if head.Root and quirks.Tilted then
-		Figures.Turn(head.Root, CFrame.Angles(0, 0, math.rad(quirks.Tilted)), head.Pose)
+	if head.Root and (quirks.Tilted or head.Lean > 0) then
+		head.Lean = quirks.Tilted or approach(head.Lean, 0, LEAN_SPEED * dt)
+		Figures.Turn(head.Root, CFrame.Angles(0, 0, math.rad(head.Lean)), head.Pose)
 	end
 end
 
@@ -141,8 +145,11 @@ local function endDouble(seen: boolean?)
 	local current = double
 	if current then
 		double = nil
-		current.Model:Destroy()
 		if context then
+			table.insert(leaving, { Model = current.Model, Head = current.Head })
+			context
+				.GetModule("MimicController")
+				:SendOff(current.Model, current.Feet, current.Look, current.Lift, current.Walk)
 			context
 				.GetModule("RemoteClient")
 				:Fire("Mimic.Finished", current.Token, if seen ~= nil then seen else current.Seen >= SEEN_TIME)
@@ -154,10 +161,10 @@ local function startDouble(data: any)
 	local folder = ReplicatedStorage:FindFirstChild("HorrorKitMimicRigs")
 	local source = folder and folder:WaitForChild(data.Rig, 5)
 	local model = if source then source:Clone() :: Model else nil
-	if not model then
-		if context then
-			context.GetModule("RemoteClient"):Fire("Mimic.Finished", data.Token, false)
-		end
+	if not context then
+		return
+	elseif not model or context.GetModule("MimicController"):InView(data.From) then
+		context.GetModule("RemoteClient"):Fire("Mimic.Finished", data.Token, false)
 		return
 	end
 	local offset = data.To - data.From
@@ -170,6 +177,11 @@ local function startDouble(data: any)
 	local idle = if data.Quirks.Still then nil else Figures.LoadTrack(model, "idle")
 	if idle then
 		idle:Play()
+	end
+	local hold = if model:FindFirstChildWhichIsA("Tool") then Figures.LoadTrack(model, "toolnone") else nil
+	if hold then
+		hold.Priority = Enum.AnimationPriority.Action
+		hold:Play()
 	end
 	double = {
 		Token = data.Token,
@@ -193,8 +205,6 @@ local function startDouble(data: any)
 		Age = 0,
 		Seen = 0,
 		Close = 0,
-		Leaving = nil,
-		Fade = nil,
 		Head = newHead(model),
 		Walk = Figures.LoadTrack(model, "walk"),
 		Walking = false,
@@ -279,7 +289,7 @@ local function tickDouble(current: Double, dt: number)
 
 	if step.Settled and current.Line and not current.Quirks.Unresponsive then
 		if context then
-			context.Events:Publish("Mimic.Line", current.Line)
+			context.Events:Publish("Mimic.Line", current.Line, model)
 		end
 		current.Line = nil
 	end
@@ -297,21 +307,8 @@ local function tickDouble(current: Double, dt: number)
 		endDouble(false)
 		return
 	end
-	local found = current.Close >= current.CloseTime
-	if current.Age >= current.Duration or found then
-		current.Leaving = (current.Leaving or 0) + dt
-		if not visible then
-			endDouble()
-			return
-		end
-	end
-	if current.Fade or found or (current.Leaving and current.Leaving >= LEAVE_TIME) then
-		local fade = (current.Fade or 0) + dt
-		current.Fade = fade
-		Figures.Fade(model, fade / FADE_TIME)
-		if fade >= FADE_TIME then
-			endDouble()
-		end
+	if current.Age >= current.Duration or current.Close >= current.CloseTime then
+		endDouble()
 	end
 end
 
@@ -351,6 +348,15 @@ function DoubleController.Tick(_self: any, dt: number)
 	if double then
 		tickDouble(double, dt)
 	end
+	for index = #leaving, 1, -1 do
+		local current = leaving[index]
+		if current.Model.Parent then
+			-- It straightens up and looks where it goes.
+			poseHead(current.Head, {}, current.Model:GetPivot(), nil, dt)
+		else
+			table.remove(leaving, index)
+		end
+	end
 	for _, impostor in impostors do
 		tickImpostor(impostor, dt)
 	end
@@ -367,7 +373,7 @@ end
 local function run()
 	if DoubleController.AutoRun and not connection then
 		connection = RunService.PreSimulation:Connect(function(dt: number)
-			if double or next(impostors) then
+			if double or #leaving > 0 or next(impostors) then
 				DoubleController.Tick(DoubleController, dt)
 			else
 				pause()
@@ -379,6 +385,7 @@ end
 function DoubleController.Init(_self: any, moduleContext: CoreTypes.ModuleContext)
 	context = moduleContext
 	double = nil
+	leaving = {}
 	impostors = {}
 	connection = nil
 	local client = moduleContext.GetModule("RemoteClient")
@@ -420,6 +427,7 @@ function DoubleController.Destroy(_self: any)
 		double.Model:Destroy()
 		double = nil
 	end
+	leaving = {}
 	impostors = {}
 	context = nil
 end
