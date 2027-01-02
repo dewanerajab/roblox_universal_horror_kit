@@ -632,6 +632,93 @@ return function(t)
 			expect(env.all("Mimic.Ended")[1][3]).toBe(true)
 		end)
 
+		it("does its errand with things in its hand, then leaves", function()
+			local env = scene()
+			local runtime = env.runtime
+			local character = env.subject.Character
+			local arm = runtime.Instance.new("Part")
+			arm.Name, arm.Size, arm.Parent = "Right Arm", Vector3.new(1, 2, 1), character
+			local function tool(name)
+				local item = runtime.Instance.new("Tool")
+				item.Name, item.Grip = name, CFrame.new()
+				local handle = runtime.Instance.new("Part")
+				handle.Name, handle.Parent = "Handle", item
+				local lamp = runtime.Instance.new("PointLight")
+				lamp.Name, lamp.Enabled, lamp.Parent = "Flash", false, handle
+				return item
+			end
+			tool("Radio").Parent = character -- what the real one holds is not taken over
+			local log, started = {}, nil
+			env.kernel.Events:Subscribe("Mimic.Line", function(text)
+				table.insert(log, text)
+			end)
+			local ok = env.get("Mimic"):ShowFigure(env.observer, env.subject, {
+				Items = { tool("Torch"), tool("Camera") },
+				Held = "Torch",
+				Duration = 40,
+				OnEnded = env.onEnded,
+				Acts = {
+					{ Do = "Wait", Time = 1, Player = true },
+					{ Do = "Take", Item = "Camera" },
+					{ Do = "Flash" },
+					{ Do = "Jump" },
+					{ Do = "Say", Line = "sini", Time = 2 },
+					{ Do = "Walk", At = Vector3.new(30, 0, -20), Stop = 3 },
+					{ Do = "Take" },
+				},
+			})
+			expect(ok).toBe(true)
+			local data = env.sent("Mimic.Show")[1].args[1]
+			local eye = Vector3.new(0, 4.5, 0)
+			env.camera.CFrame = lookAt(eye, Vector3.new(data.To.X, 4.5, data.To.Z))
+			env.frames(0.1)
+			local figure = env.figure()
+			expect(figure:FindFirstChild("HK_Items")).toBeNil() -- or they would drop to the ground
+			expect(figure:FindFirstChild("Torch")).toBeTruthy()
+			expect(figure:FindFirstChild("Radio")).toBeNil()
+			local flashed, highest, heldCamera = false, 0, false
+			local done = env.frames(40, function()
+				if #env.ended > 0 then
+					return true
+				end
+				local camera = figure:FindFirstChild("Camera")
+				heldCamera = heldCamera or camera ~= nil
+				expect(camera == nil or figure:FindFirstChild("Torch") == nil).toBe(true) -- one hand
+				flashed = flashed or (camera ~= nil and camera.Handle.Flash.Enabled)
+				started = started or figure:GetPivot().Position.Y
+				highest = math.max(highest, figure:GetPivot().Position.Y - started)
+				return false
+			end)
+			expect(done).toBe(true)
+			expect(heldCamera and flashed).toBe(true)
+			expect(highest > 3 and highest < 8).toBe(true)
+			expect(#log).toBe(1)
+			expect(log[1]).toBe("sini")
+			expect(figure:FindFirstChildWhichIsA("Tool")).toBeNil()
+			expect((figure:GetPivot().Position * Vector3.new(1, 0, 1) - Vector3.new(30, 0, -20)).Magnitude < 5).toBe(
+				true
+			)
+		end)
+
+		it("leaves its errand when the player walks up to touch it", function()
+			local env = scene()
+			env.get("Mimic"):ShowFigure(env.observer, env.subject, {
+				OnEnded = env.onEnded,
+				Acts = { { Do = "Wait", Time = 60, Player = true } },
+			})
+			local to = env.sent("Mimic.Show")[1].args[1].To
+			env.camera.CFrame = lookAt(Vector3.new(0, 4.5, 0), Vector3.new(to.X, 4.5, to.Z))
+			env.frames(5)
+			expect(#env.ended).toBe(0)
+			env.runtime:placeCharacter(env.observer, to + Vector3.new(0, 3, 6)) -- close, as people stand
+			env.frames(3)
+			expect(#env.ended).toBe(0)
+			env.runtime:placeCharacter(env.observer, to + Vector3.new(0, 3, 2))
+			env.frames(0.2)
+			expect(#env.ended).toBe(1)
+			expect(env.figure()).toBeTruthy() -- on foot
+		end)
+
 		it("walks back behind cover when watched, and is dropped when never seen", function()
 			local env = scene()
 			local mimic = env.get("Mimic")
