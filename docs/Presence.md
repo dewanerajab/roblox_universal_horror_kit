@@ -92,6 +92,28 @@ nothing but the surprise.
 A figure needs no markers, only cover 15 to 25 studs ahead of the player with
 open ground beside it. Without cover it is refused (`NoPlace`), at no cost.
 
+A figure that only comes, speaks and goes is soon recognised as a program. Give it
+`Acts`, done one after the other, and `Items`, Tools to copy into its hand (R6):
+
+```lua
+mimic:ShowFigure(player, teammate, {
+	Items = { torch, camera }, Held = "Torch", Duration = 40,
+	Acts = {
+		{ Do = "Walk", At = door, Stop = 5 },
+		{ Do = "Take", Item = "Camera" },
+		{ Do = "Wait", Time = 1.5, At = door },
+		{ Do = "Flash" }, -- the Light named "Flash" in the camera
+		{ Do = "Take", Item = "Torch" },
+		{ Do = "Say", Line = "got it", Time = 2 }, -- types for two seconds
+		{ Do = "Follow", Time = 8 },
+	},
+})
+```
+
+`Take` without an item empties the hand; `Wait` with `Player = true` looks at the
+player; `Jump` jumps. With `Acts` it lets the player come closer than usual, and
+leaves before they can walk through it. Vary the order and the items per visit.
+
 A walker (`Mimic:ShowWalker(observer, subject, { Dress, OnEnded })`) needs cover 35
 to 70 studs away. It starts out of sight, waits until the player looks that way,
 crosses the open ground and never comes out from behind the next cover. It has a

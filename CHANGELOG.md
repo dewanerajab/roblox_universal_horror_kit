@@ -26,6 +26,8 @@ enables them. ShowDouble with "Interact" was run in Studio by script, one player
   them while the game covers the screen (`Ahead`, client State `View.Covered`).
   `Manner` changes how a walker or watcher behaves: backwards, turning round, or
   moving along with the player.
+  `ShowFigure` takes `Acts` and `Items`: what it does once it is there (walk to things,
+  follow, look about, type, jump, swap tools, fire a flash), not only stand and speak.
 - Audio: `Equalizer` per sound, so that a sound can be shaped for phone speakers.
 - Audio: a finished sound stays for two seconds. Short sounds were removed on the
   server before clients had played them.

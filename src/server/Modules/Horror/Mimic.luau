@@ -58,7 +58,18 @@
 		Seed, AutoTick
 
 	API:
-		ShowFigure(observer, subject, { Line?, OnEnded? }) --> (ok, reason?)
+		ShowFigure(observer, subject, { Line?, OnEnded?, Acts?, Items?, Held?, Duration? }) --> (ok, reason?)
+			Acts is what it does once it is there, instead of standing and saying Line;
+			then it leaves. It keeps looking about a little, like somebody at a mouse.
+			  { Do = "Walk", At, Stop?, Time? }  to a point, or Stop studs short of it
+			  { Do = "Follow", Time }            keeps up with the player
+			  { Do = "Wait", Time, At? | Player? }  looks at a point, the player, or about
+			  { Do = "Say", Line, Time? }        stands still for Time, as if typing
+			  { Do = "Take", Item? }             another of Items in the hand, or nothing
+			  { Do = "Flash" }                   the Light named "Flash" in that item
+			  { Do = "Jump" }
+			Items are Tools to copy, by name; Held is the one in its hand at first. R6 only.
+			Duration is the longest all that may take
 		ShowWalker(observer, subject, { Dress?, OnEnded? }) --> (ok, reason?)
 			subject may be the observer, for solo play: then Dress(rig) should
 			change the look, or the player meets themselves
@@ -111,6 +122,19 @@ export type Options = {
 	At: CFrame?,
 	Ahead: boolean?,
 	Manner: string?,
+	Acts: { Act }?,
+	Items: { Tool }?,
+	Held: string?,
+	Duration: number?,
+}
+export type Act = {
+	Do: string,
+	At: Vector3?,
+	Stop: number?,
+	Player: boolean?,
+	Time: number?,
+	Line: string?,
+	Item: string?,
 }
 export type DoubleOptions = {
 	Line: string?,
@@ -473,13 +497,40 @@ local function buildRig(character: Model, living: boolean?): Model?
 			item.Anchored = item.Name == "HumanoidRootPart"
 		end
 	end
-	for _, state in { "walk", "idle", "toolnone" } do
+	for _, state in { "walk", "idle", "toolnone", "jump" } do
 		local id = animationId(character, state)
 		if id then
 			rig:SetAttribute("HK_Animation_" .. state, id)
 		end
 	end
 	return rig
+end
+
+-- What it carries lies in a folder until the client puts it in the hand. What the real
+-- one holds goes, and the light of that with it.
+local function pack(rig: Model, items: { Tool }, held: string?)
+	for _, item in rig:GetDescendants() do
+		if item:IsA("Tool") or item:IsA("Light") or item.Name == "RightGrip" then
+			item:Destroy()
+		end
+	end
+	local pocket = Instance.new("Folder")
+	pocket.Name = "HK_Items"
+	for _, tool in items do
+		local copy = tool:Clone()
+		for _, item in copy:GetDescendants() do
+			if item:IsA("BaseScript") or item:IsA("Sound") then
+				item:Destroy()
+			elseif item:IsA("BasePart") then
+				-- A player who touches a loose Tool would pick it up.
+				item.CanTouch, item.CanCollide, item.CanQuery = false, false, false
+				item.Massless, item.Anchored = true, false
+			end
+		end
+		copy.Parent = pocket
+	end
+	pocket.Parent = rig
+	rig:SetAttribute("HK_Held", held)
 end
 
 local function hipOffset(humanoid: Humanoid, root: BasePart): number
@@ -522,7 +573,11 @@ function Mimic.ShowFigure(_self: any, observer: Player, subject: Player, options
 		return false, "NoCharacter"
 	end
 	local opts: Options = options or {}
-	local token = begin(observer, "Figure", settings.Duration, opts, { Subject = subject, Rig = rig })
+	if opts.Acts then
+		pack(rig, opts.Items or {}, opts.Held)
+	end
+	local duration = opts.Duration or settings.Duration
+	local token = begin(observer, "Figure", duration, opts, { Subject = subject, Rig = rig })
 	rig.Name = "Rig" .. token
 	rig.Parent = folder
 	ctx().GetModule("RemoteManager"):FireClient("Mimic.Show", observer, {
@@ -534,7 +589,8 @@ function Mimic.ShowFigure(_self: any, observer: Player, subject: Player, options
 		Height = hipOffset(humanoid, character:FindFirstChild("HumanoidRootPart") :: BasePart),
 		Speed = humanoid.WalkSpeed,
 		Line = opts.Line,
-		Duration = settings.Duration,
+		Acts = opts.Acts,
+		Duration = duration,
 	})
 	ctx().Events:Publish("Mimic.Shown", "Figure", observer, subject)
 	return true, nil

@@ -102,8 +102,8 @@ function methods:GetDescendants()
 	return result
 end
 
-function methods:FindFirstChild(name)
-	for _, child in stateOf(self).children do
+function methods:FindFirstChild(name, recursive)
+	for _, child in if recursive then self:GetDescendants() else stateOf(self).children do
 		if stateOf(child).props.Name == name then
 			return child
 		end
