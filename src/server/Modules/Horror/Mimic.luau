@@ -459,6 +459,8 @@ local function buildRig(character: Model, living: boolean?): Model?
 	if not rig then
 		return nil
 	end
+	-- R6 pivots on the head: the copy would stand waist-deep and lean with its neck.
+	rig.PrimaryPart = rig:FindFirstChild("HumanoidRootPart") :: BasePart?
 	for _, item in rig:GetDescendants() do
 		if item:IsA("BaseScript") or item:IsA("ForceField") or item:IsA("BillboardGui") or item:IsA("Sound") then
 			item:Destroy()

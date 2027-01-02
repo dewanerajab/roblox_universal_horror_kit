@@ -7,8 +7,9 @@ YANG MEMANGGIL built on them. Run in Studio by script with one and two test
 clients. No existing module, kernel or profile behaviour changed.
 
 **Not yet tested in Roblox Studio:** EnvironmentalMemory, Perception, Anticipation,
-Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble`. They
-pass the tests outside Studio only, and are off unless a profile enables them.
+Traces, Suspense, Narrative, Journal versions per player and `Mimic:ShowDouble` with
+Behavior "Attack". They pass the tests outside Studio only, and are off unless a profile
+enables them. ShowDouble with "Interact" was run in Studio by script, one player.
 
 ### Added
 - Proximity (`server/Modules/Multiplayer`): who is separated, who can see
@@ -105,6 +106,7 @@ pass the tests outside Studio only, and are off unless a profile enables them.
   Position and CFrame in step, correct `CFrame.lookAt`.
 
 ### Fixed
+- Mimic: a copy of an R6 character pivoted on its head, so it stood 1.5 studs in the ground.
 - Audio: finished sounds and their anchor parts are released at once instead of
   being kept until shutdown.
 
