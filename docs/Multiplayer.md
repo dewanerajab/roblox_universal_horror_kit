@@ -128,5 +128,9 @@ server of a place in the same experience. It retries, and publishes
 `PlaceTravel.Failed(player, reason)` when a player cannot be moved. `Data` is
 readable by clients; do not trust it.
 
+`ServerId = "..."` sends players into the private server with that id instead of a
+new one, for somebody who lost the connection; the id is `game.PrivateServerId`
+there. `Public = true` sends them to any public server of the place.
+
 Not covered yet: returning to a running server after a disconnect. Settings,
 reasons and events are listed at the top of each module.

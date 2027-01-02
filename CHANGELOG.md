@@ -37,6 +37,8 @@ enables them. ShowDouble with "Interact" was run in Studio by script, one player
   leader, ready, limit, friends-only access and a countdown.
 - PlaceTravel (`server/Modules/Multiplayer`): sends a group to a new private
   server and retries failed teleports.
+  `ServerId` goes back into a private server that is already running, `Public` to any
+  public server of the place. Both not yet tested on live servers.
 - `games/YangMemanggil` lobby: dock with six boats, room panel (R), StartMode
   (lobby or chapter in one place). Run in Studio by script with one and two
   clients, see Status.md; a group teleport on live servers is not yet tested.

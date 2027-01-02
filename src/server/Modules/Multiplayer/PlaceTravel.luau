@@ -9,6 +9,11 @@
 			Data = { Chapter = "1" },  -- optional
 		}) --> (ok, reason?)           -- yields until Roblox accepted or refused
 
+	ServerId = "..." sends them into the private server with that id instead of a new
+	one, for a player who lost the connection: it is what game.PrivateServerId says
+	there. Roblox starts that server again when it has closed meanwhile. Public = true
+	sends them to any public server of the place, e.g. back to a lobby.
+
 	Data reaches the other server through Player:GetJoinData(). Clients can
 	read it, so never put anything there that has to be trusted.
 
@@ -22,7 +27,7 @@
 
 	API: Send(players, options), SetTransport(transport) for tests
 	Reasons: NoPlayers, TeleportFailed
-	Events: PlaceTravel.Sent(players, serverId)
+	Events: PlaceTravel.Sent(players, serverId)   serverId is nil when Public
 	        PlaceTravel.Failed(player, reason)
 ]]
 
@@ -32,12 +37,17 @@ local HorrorKit = ReplicatedStorage.HorrorKit
 local CoreTypes = require(HorrorKit.Types.CoreTypes)
 local Schema = require(HorrorKit.Utilities.Schema)
 
-export type SendOptions = { PlaceId: number?, Data: { [string]: any }? }
-type Trip = { PlaceId: number, ServerId: string, Data: { [string]: any }?, Tries: number }
+export type SendOptions = {
+	PlaceId: number?,
+	ServerId: string?,
+	Public: boolean?,
+	Data: { [string]: any }?,
+}
+type Trip = { PlaceId: number, ServerId: string?, Data: { [string]: any }?, Tries: number }
 export type Transport = {
 	NewServerId: () -> string,
-	-- Errors when Roblox refuses the teleport.
-	Teleport: (placeId: number, players: { Player }, serverId: string, data: { [string]: any }?) -> (),
+	-- Errors when Roblox refuses the teleport. Without a serverId: a public server.
+	Teleport: (placeId: number, players: { Player }, serverId: string?, data: { [string]: any }?) -> (),
 	-- Calls back when an accepted teleport fails later.
 	OnFailed: (callback: (player: Player, result: string) -> ()) -> RBXScriptConnection,
 	Wait: (seconds: number) -> (),
@@ -73,7 +83,9 @@ local function robloxTransport(): Transport
 		end,
 		Teleport = function(placeId, players, serverId, data)
 			local options = Instance.new("TeleportOptions")
-			options.ReservedServerId = serverId
+			if serverId then
+				options.ReservedServerId = serverId
+			end
 			if data then
 				options:SetTeleportData(data)
 			end
@@ -125,7 +137,7 @@ function PlaceTravel.Send(_self: any, players: { Player }, options: SendOptions?
 	local opts: SendOptions = options or {}
 	local trip: Trip = {
 		PlaceId = opts.PlaceId or game.PlaceId,
-		ServerId = transport.NewServerId(),
+		ServerId = if opts.Public then nil else opts.ServerId or transport.NewServerId(),
 		Data = opts.Data,
 		Tries = 1,
 	}
